@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:accessibilityEventTypes="typeWindowStateChanged|typeWindowContentChanged"
+    android:accessibilityFeedbackType="feedbackGeneric"
+    android:accessibilityFlags="flagReportViewIds"
+    android:canRetrieveWindowContent="true"
+    android:description="@string/accessibility_service_desc"
+    android:notificationTimeout="400"
+    android:packageNames="com.android.chrome,com.google.android.chrome,com.google.android.apps.chrome,org.mozilla.firefox,org.mozilla.focus,org.mozilla.fenix,com.sec.android.app.sbrowser,com.android.browser,com.opera.browser,com.opera.mini.native,com.microsoft.emmx,com.brave.browser,com.duckduckgo.mobile.android,com.UCMobile,com.uc.browser,com.naver.whale,net.oneplus.browser,com.yandex.browser"
+    android:settingsActivity="ir.parentalcontrol.app.MainActivity" />

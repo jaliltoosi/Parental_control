@@ -1,0 +1,298 @@
+package ir.parentalcontrol.app.recorder
+
+import android.Manifest
+import android.content.pm.PackageManager
+import android.media.MediaPlayer
+import android.media.MediaRecorder
+import android.os.Build
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.widget.Button
+import android.widget.TextView
+import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AlertDialog
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.lifecycleScope
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
+import ir.parentalcontrol.app.R
+import ir.parentalcontrol.core.time.PersianDigits
+import ir.parentalcontrol.core.time.TimeUtil
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+/**
+ * ضبط صدای محیط به‌صورت «دستی و آشکار» والدین.
+ *
+ * حریم خصوصی:
+ *  - فقط با لمس دکمه «شروع ضبط» فعال می‌شود؛ هیچ ضبط خودکار/پنهانی وجود ندارد.
+ *  - فایل‌ها در filesDir/recordings ذخیره می‌شوند: فضای خصوصی برنامه که
+ *    هیچ برنامه دیگری بدون دسترسی روت به آن دسترسی ندارد (بدون MediaStore/حافظه عمومی).
+ *  - نام فایل شامل تاریخ و ساعت: rec_20261205_203015.m4a
+ */
+class RecorderActivity : AppCompatActivity() {
+
+    private var recorder: MediaRecorder? = null
+    private var isRecording = false
+    private var startedAt = 0L
+
+    private var player: MediaPlayer? = null
+    private var playingPath: String? = null
+
+    private val timerHandler = Handler(Looper.getMainLooper())
+    private val timerTick = object : Runnable {
+        override fun run() {
+            if (isRecording) {
+                val elapsed = System.currentTimeMillis() - startedAt
+                findViewById<TextView>(R.id.txtRecordStatus).text =
+                    getString(R.string.recording_status, TimeUtil.formatDuration(elapsed))
+                timerHandler.postDelayed(this, 1000)
+            }
+        }
+    }
+
+    private val micPermission =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            if (granted) startRecording()
+            else Toast.makeText(this, R.string.perm_mic_missing, Toast.LENGTH_LONG).show()
+        }
+
+    private lateinit var adapter: RecordingAdapter
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContentView(R.layout.activity_recorder)
+        supportActionBar?.setDisplayHomeAsUpEnabled(true)
+        title = getString(R.string.recorder_title)
+
+        adapter = RecordingAdapter(
+            onPlay = { file -> togglePlay(file) },
+            onDelete = { file -> confirmDelete(file) }
+        )
+        findViewById<RecyclerView>(R.id.recordingsList).apply {
+            layoutManager = LinearLayoutManager(this@RecorderActivity)
+            adapter = this@RecorderActivity.adapter
+        }
+
+        findViewById<Button>(R.id.btnToggleRecord).setOnClickListener { toggleRecording() }
+        refreshList()
+    }
+
+    override fun onDestroy() {
+        timerHandler.removeCallbacks(timerTick)
+        stopPlayback()
+        if (isRecording) stopRecording(silent = true)
+        super.onDestroy()
+    }
+
+    override fun onSupportNavigateUp(): Boolean {
+        finish()
+        return true
+    }
+
+    // ---------- ضبط ----------
+
+    private fun toggleRecording() {
+        if (isRecording) {
+            stopRecording(silent = false)
+        } else {
+            val granted = ContextCompat.checkSelfPermission(
+                this, Manifest.permission.RECORD_AUDIO
+            ) == PackageManager.PERMISSION_GRANTED
+            if (granted) startRecording() else micPermission.launch(Manifest.permission.RECORD_AUDIO)
+        }
+    }
+
+    private fun recordingsDir(): File =
+        File(filesDir, "recordings").apply { mkdirs() }
+
+    private fun startRecording() {
+        if (isRecording) return
+        val stamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
+        val file = File(recordingsDir(), "rec_$stamp.m4a")
+        try {
+            val rec = if (Build.VERSION.SDK_INT >= 31) MediaRecorder(this) else MediaRecorder()
+            rec.setAudioSource(MediaRecorder.AudioSource.MIC)
+            rec.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
+            rec.setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
+            rec.setAudioEncodingBitRate(64_000)
+            rec.setAudioSamplingRate(44_100)
+            rec.setOutputFile(file.absolutePath)
+            rec.prepare()
+            rec.start()
+
+            recorder = rec
+            isRecording = true
+            startedAt = System.currentTimeMillis()
+            // نمایش ادامه‌دار تا ضبط قابل‌اطمینان بماند
+            window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+
+            findViewById<Button>(R.id.btnToggleRecord).text = getString(R.string.record_stop)
+            findViewById<TextView>(R.id.txtRecordStatus).text =
+                getString(R.string.recording_status, "۰ ثانیه")
+            timerHandler.postDelayed(timerTick, 1000)
+        } catch (e: Exception) {
+            file.delete()
+            Toast.makeText(this, R.string.record_failed, Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun stopRecording(silent: Boolean) {
+        try {
+            recorder?.stop()
+        } catch (e: Exception) {
+            // ضبط ناموفق/خالی: فایل ناقص حذف می‌شود
+        }
+        try {
+            recorder?.release()
+        } catch (e: Exception) {
+            // نادیده
+        }
+        recorder = null
+        isRecording = false
+        timerHandler.removeCallbacks(timerTick)
+        window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+
+        findViewById<Button>(R.id.btnToggleRecord).text = getString(R.string.record_start)
+        findViewById<TextView>(R.id.txtRecordStatus).text = getString(R.string.recorder_idle)
+        if (!silent) Toast.makeText(this, R.string.record_saved, Toast.LENGTH_SHORT).show()
+        refreshList()
+    }
+
+    // ---------- پخش ----------
+
+    private fun togglePlay(file: File) {
+        if (playingPath == file.absolutePath) {
+            stopPlayback()
+            adapter.notifyPlayingChanged(null)
+            return
+        }
+        stopPlayback()
+        try {
+            val mp = MediaPlayer()
+            mp.setDataSource(file.absolutePath)
+            mp.setOnCompletionListener {
+                stopPlayback()
+                adapter.notifyPlayingChanged(null)
+            }
+            mp.setOnErrorListener { _, _, _ ->
+                stopPlayback()
+                adapter.notifyPlayingChanged(null)
+                true
+            }
+            mp.prepareAsync()
+            mp.setOnPreparedListener { it.start() }
+            player = mp
+            playingPath = file.absolutePath
+            adapter.notifyPlayingChanged(file.absolutePath)
+        } catch (e: Exception) {
+            Toast.makeText(this, R.string.play_failed, Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun stopPlayback() {
+        try {
+            player?.release()
+        } catch (e: Exception) {
+            // نادیده
+        }
+        player = null
+        playingPath = null
+    }
+
+    // ---------- حذف ----------
+
+    private fun confirmDelete(file: File) {
+        AlertDialog.Builder(this)
+            .setMessage(R.string.delete_rec_confirm)
+            .setPositiveButton(android.R.string.ok) { _, _ ->
+                lifecycleScope.launch {
+                    withContext(Dispatchers.IO) {
+                        if (playingPath == file.absolutePath) stopPlayback()
+                        file.delete()
+                    }
+                    refreshList()
+                }
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    // ---------- فهرست ----------
+
+    private fun refreshList() {
+        lifecycleScope.launch {
+            val files = withContext(Dispatchers.IO) {
+                recordingsDir().listFiles { f -> f.isFile && f.name.endsWith(".m4a") }
+                    ?.sortedByDescending { it.lastModified() }
+                    ?: emptyList()
+            }
+            adapter.submit(files)
+            findViewById<TextView>(R.id.txtEmptyRecordings).visibility =
+                if (files.isEmpty()) android.view.View.VISIBLE else android.view.View.GONE
+        }
+    }
+}
+
+/** ردیف یک فایل ضبط‌شده */
+private class RecordingAdapter(
+    val onPlay: (File) -> Unit,
+    val onDelete: (File) -> Unit
+) : RecyclerView.Adapter<RecordingAdapter.VH>() {
+
+    private val items = mutableListOf<File>()
+    private var playingPath: String? = null
+
+    fun submit(files: List<File>) {
+        items.clear()
+        items.addAll(files)
+        notifyDataSetChanged()
+    }
+
+    fun notifyPlayingChanged(path: String?) {
+        playingPath = path
+        notifyDataSetChanged()
+    }
+
+    class VH(view: android.view.View) : RecyclerView.ViewHolder(view) {
+        val title: TextView = view.findViewById(R.id.txtRecTitle)
+        val sub: TextView = view.findViewById(R.id.txtRecSub)
+        val play: Button = view.findViewById(R.id.btnRecPlay)
+        val delete: Button = view.findViewById(R.id.btnRecDelete)
+    }
+
+    override fun onCreateViewHolder(parent: android.view.ViewGroup, viewType: Int): VH {
+        val view = android.view.LayoutInflater.from(parent.context)
+            .inflate(R.layout.item_recording, parent, false)
+        return VH(view)
+    }
+
+    override fun getItemCount(): Int = items.size
+
+    override fun onBindViewHolder(holder: VH, position: Int) {
+        val file = items[position]
+        val ctx = holder.itemView.context
+        // تاریخ و ساعت از روی زمان فایل (نام فایل هم خودِ تاریخ را دارد)
+        holder.title.text =
+            "${TimeUtil.formatDateFa(TimeUtil.dayKey(file.lastModified()))} — " +
+                TimeUtil.formatTime(file.lastModified())
+        holder.sub.text = buildString {
+            append(file.name)
+            append(" • ")
+            append(PersianDigits.of(file.length() / 1024))
+            append(" KB")
+        }
+        val isPlaying = playingPath == file.absolutePath
+        holder.play.text = ctx.getString(if (isPlaying) R.string.btn_stop_play else R.string.btn_play)
+        holder.play.setOnClickListener { onPlay(file) }
+        holder.delete.setOnClickListener { onDelete(file) }
+    }
+}

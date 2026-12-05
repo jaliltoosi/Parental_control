@@ -1,0 +1,90 @@
+# معماری (ARCHITECTURE)
+
+## نمای کلی ماژول‌ها
+
+```
+┌────────────────────────────────────────────────────────┐
+│  :app  (ir.parentalcontrol.app)                       │
+│  MainActivity · OnboardingActivity · ۴ Fragment       │
+│  BarChartView · ParentalAuth/ParentalGate · Guide     │
+└──────────────┬───────────────────────┬────────────────┘
+               │                       │
+┌──────────────▼───────────┐  ┌────────▼────────────────┐
+│  :monitor                │  │  :core                  │
+│  MonitorService (FGS)    │  │  Models · ReportCodec   │
+│  BrowserAccessibility    │──►  ReportRepository        │
+│  AlertManager            │  │  AesCipher (Keystore)   │
+│  UsageCollector          │  │  SettingsStore · Jalali │
+│  BootReceiver            │  │  DomainUtil · Exporter  │
+└──────────────────────────┘  └─────────────────────────┘
+```
+
+قانون وابستگی: `app → monitor → core` و `app → core`؛ `core` هیچ وابستگی به UI یا سرویس ندارد.
+
+## جریان داده (یک چرخه پایش)
+
+```
+هر ۱۵ دقیقه (MonitorService)
+   │
+   ├─ UsageCollector.collect(from=نیمه‌شب, to=الان)
+   │     ├─ queryUsageStats(INTERVAL_DAILY) → مدت استفاده هر برنامه + جمع صفحه
+   │     └─ queryEvents(MOVE_TO_FOREGROUND) → تعداد باز شدن + اولین/آخرین اجرا
+   │
+   ├─ ReportRepository.mutate(today) → به‌روزرسانی apps/screenTime
+   │     └─ JSON فشرده → AES-256-GCM → filesDir/reports/r_yyyyMMdd.enc
+   │
+   ├─ AlertManager.compute(settings, report, accessibilityOn)
+   │     ├─ SCREEN_LIMIT / APP_LIMIT / BLOCKED_SITE / ANON_MODE / SERVICE_OFF
+   │     └─ هر کلید فقط یک بار در روز → اعلان سیستمی (کانال alerts)
+   │
+   └─ به‌روزرسانی اعلان پایدار (کانال monitor)
+
+BrowserAccessibilityService (همیشه، محدود به بسته مرورگرها)
+   │
+   ├─ پیمایش گره‌های UI (حداکثر ۸۰ گره، عمق ۶)
+   │     ├─ استخراج میزبان دامنه → DomainUtil.normalizeHost
+   │     │     └─ رد هرچیزی شبیه ایمیل/رمز/آدرس غیرمرورگری
+   │     └─ کلیدواژه‌های حالت ناشناس (Incognito/ناشناس/…)
+   │
+   └─ رشته پس‌زمینه:
+         ├─ ثبت SiteVisit (بدون رد debounce ۴۵ ثانیه)
+         ├─ بررسی فهرست مسدود → ثبت «تلاش» + هشدار
+         └─ شمارش anonSessions (حداکثر هر ۱۰ دقیقه) + هشدار
+```
+
+## ذخیره‌سازی
+
+| مورد | پیاده‌سازی |
+|------|-----------|
+| فایل گزارش | یک فایل به‌ازای هر روز: `filesDir/reports/r_14051205.enc` (نام تاریخ میلادی فشرده → مرتب‌سازی طبیعی) |
+| رمزنگاری | AES-256-GCM با کلید `AndroidKeyStore` (سخت‌افزاری)؛ ساختار: `۱۲ بایت IV + ciphertext` |
+| همروندی | `ReentrantLock` در `ReportRepository` (سرویس و UI همزمان می‌نویسند) |
+| مرتب‌سازی | apps بر اساس مصرف، sites/alerts/notes بر اساس زمان (الزام بخش ۷) |
+| رمز والدین | PBKDF2-HMAC-SHA256 با نمک تصادفی و ۱۲۰٬۰۰۰ تکرار — هرگز رمز خام ذخیره نمی‌شود |
+| حجم | JSON تک‌خطی + داده‌های تجمیعی؛ گزارش یک روز معمولاً ۱ تا ۵ کیلوبایت |
+
+## سرویس‌ها و مجوزها
+
+| جزء | مجوز | چرایی |
+|-----|------|-------|
+| `MonitorService` | `FOREGROUND_SERVICE_SPECIAL_USE` (+property) | اجرای قانونی پایش در پس‌زمینه اندروید ۱۴+ |
+| `BrowserAccessibilityService` | `BIND_ACCESSIBILITY_SERVICE` + `packageNames` در XML | فقط مرورگرهای شناخته‌شده؛ بدون `QUERY_ALL_PACKAGES` |
+| آمار استفاده | `PACKAGE_USAGE_STATS` (appops) | استانداردترین API برای مدت/تعداد باز شدن |
+| اعلان | `POST_NOTIFICATIONS` (۳۳+) | هشدارهای عبور از محدودیت |
+| راه‌اندازی مجدد | `RECEIVE_BOOT_COMPLETED` | پایش پس از ریبوت دستگاه |
+
+**طراحی کم‌مصرف باتری:** بدون WakeLock، همگام‌سازی هر ۱۵ دقیقه روی Executor جدا، کوئری‌های تجمیعی (نه رهگیری لحظه‌ای)، پیمایش محدود گره‌های UI.
+
+## تصمیم‌های کلیدی
+
+1. **بدون کتابخانه چارت سنگین** → `BarChartView` اختصاصی با Canvas (کم‌حجم و بدون وابستگی).
+2. **بدون security-crypto** → رمزنگاری مستقیم با `javax.crypto` + Keystore (کنترل کامل، حذف وابستگی).
+3. **بدون QueryAllPackages** → فهرست برنامه‌ها با intent `MAIN/LAUNCHER` (سازگار با سیاست Play).
+4. **JSON دستی (org.json)** → بدون افزونه سریال‌ساز، باینری کوچک‌تر.
+5. **ارجاع رمزگاری به نام فایل** → نوشتن مستقیم (بدون rename) چون نام فایل بخشی از AAD است.
+
+## نقطه‌های توسعه (پروژه‌های پیشنهادی)
+
+- `UsageCollector` → افزودن دسته «بازی/آموزش» با برچسب‌گذاری بسته‌ها
+- `AlertManager` → کانال اعلان جدا برای هر نوع هشدار + اقدام سریع (Actions)
+- `ReportRepository` → لایه `DataSource` برای آینده (پشتیبان‌گیری رمزگذاری‌شده اختیاری)

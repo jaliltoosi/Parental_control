@@ -1,0 +1,75 @@
+package ir.parentalcontrol.app
+
+import android.content.Intent
+import android.os.Bundle
+import androidx.appcompat.app.AppCompatActivity
+import androidx.fragment.app.Fragment
+import com.google.android.material.bottomnavigation.BottomNavigationView
+import com.google.android.material.appbar.MaterialToolbar
+import ir.parentalcontrol.app.ui.ParentalGate
+import ir.parentalcontrol.app.ui.alerts.AlertsFragment
+import ir.parentalcontrol.app.ui.dashboard.DashboardFragment
+import ir.parentalcontrol.app.ui.reports.ReportsFragment
+import ir.parentalcontrol.app.ui.settings.SettingsFragment
+import ir.parentalcontrol.core.store.SettingsStore
+import ir.parentalcontrol.monitor.MonitorService
+
+/** فعالیت اصلی: پیمایش بین چهار بخش داشبورد، گزارش‌ها، هشدارها و تنظیمات */
+class MainActivity : AppCompatActivity() {
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+
+        val settings = SettingsStore(this)
+        if (!settings.onboardingDone) {
+            startActivity(Intent(this, OnboardingActivity::class.java))
+            finish()
+            return
+        }
+
+        setContentView(R.layout.activity_main)
+        setSupportActionBar(findViewById(R.id.toolbar))
+
+        // عنوان: پیش از لاگین نام کوتاه روی گوشی؛ پس از لاگین موفق «برنامه کنترل والدین»
+        ParentalGate.onUnlock = { runOnUiThread { updateToolbarTitle() } }
+        updateToolbarTitle()
+
+        val bottom = findViewById<BottomNavigationView>(R.id.bottomNav)
+        bottom.setOnItemSelectedListener { item ->
+            val fragment: Fragment = when (item.itemId) {
+                R.id.nav_dashboard -> DashboardFragment()
+                R.id.nav_reports -> ReportsFragment()
+                R.id.nav_alerts -> AlertsFragment()
+                else -> SettingsFragment()
+            }
+            supportFragmentManager.beginTransaction()
+                .replace(R.id.container, fragment)
+                .commit()
+            true
+        }
+
+        if (savedInstanceState == null) {
+            bottom.selectedItemId = R.id.nav_dashboard
+        }
+
+        if (settings.monitoringEnabled) {
+            MonitorService.start(this)
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        updateToolbarTitle()
+    }
+
+    override fun onDestroy() {
+        ParentalGate.onUnlock = null
+        super.onDestroy()
+    }
+
+    private fun updateToolbarTitle() {
+        findViewById<MaterialToolbar>(R.id.toolbar)?.title = getString(
+            if (ParentalGate.isUnlocked()) R.string.app_display_name else R.string.app_name
+        )
+    }
+}

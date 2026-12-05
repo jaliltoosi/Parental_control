@@ -1,0 +1,150 @@
+package ir.parentalcontrol.core.store
+
+import android.content.Context
+import ir.parentalcontrol.core.model.DailyReport
+import ir.parentalcontrol.core.model.SiteVisit
+import java.io.File
+import java.util.concurrent.locks.ReentrantLock
+import kotlin.concurrent.withLock
+
+/**
+ * مخزن گزارش‌ها: یک فایل رمزگذاری‌شده برای هر روز، مرتب‌شده بر اساس تاریخ.
+ *
+ * - مسیر: filesDir/reports/r_yyyyMMdd.enc
+ * - رمزنگاری: AES-256-GCM با کلید سخت‌افزاری ([AesCipher])
+ * - همه عملیات با قفل همروند (سرویس پایش و رابط کاربری همزمان می‌نویسند)
+ */
+object ReportRepository {
+
+    private const val DIR = "reports"
+    private const val PREFIX = "r_"
+    private const val SUFFIX = ".enc"
+
+    private val lock = ReentrantLock()
+    @Volatile
+    private var appContext: Context? = null
+    private var reportsDir: File? = null
+
+    fun attach(context: Context) {
+        appContext = context.applicationContext
+        reportsDir = File(context.applicationContext.filesDir, DIR).apply { mkdirs() }
+    }
+
+    private fun dir(): File {
+        reportsDir?.let { return it }
+        val ctx = appContext ?: throw IllegalStateException(
+            "ReportRepository.attach(context) باید قبل از استفاده فراخوانی شود"
+        )
+        return File(ctx.filesDir, DIR).apply { mkdirs() }
+    }
+
+    /** نام فایل از کلید روز */
+    fun fileFor(dateKey: String): File {
+        val compact = dateKey.replace("-", "")
+        return File(dir(), "$PREFIX$compact$SUFFIX")
+    }
+
+    fun get(dateKey: String): DailyReport = lock.withLock {
+        val file = fileFor(dateKey)
+        if (!file.exists()) return@withLock emptyReport(dateKey)
+        try {
+            val json = String(AesCipher.decrypt(file.readBytes()), Charsets.UTF_8)
+            ReportCodec.fromJson(json)
+        } catch (e: Exception) {
+            // فایل خراب/ناسازگار: گزارش خالی برمی‌گردانیم تا رابط کاربری از کار نیفتد
+            emptyReport(dateKey)
+        }
+    }
+
+    fun put(report: DailyReport) = lock.withLock {
+        writeLocked(sort(report))
+    }
+
+    /** تغییر اتمی گزارش یک روز */
+    fun mutate(dateKey: String, transform: (DailyReport) -> DailyReport): DailyReport =
+        lock.withLock {
+            val current = getLocked(dateKey)
+            val next = sort(transform(current))
+            writeLocked(next)
+            next
+        }
+
+    /** لیست کلیدهای موجود در بازه (مرتب صعودی) */
+    fun listDates(from: String, to: String): List<String> = lock.withLock {
+        dir().listFiles { f -> f.name.startsWith(PREFIX) && f.name.endsWith(SUFFIX) }
+            ?.mapNotNull { file ->
+                val compact = file.name.removePrefix(PREFIX).removeSuffix(SUFFIX)
+                if (compact.length != 8) return@mapNotNull null
+                val key = "${compact.substring(0, 4)}-${compact.substring(4, 6)}-${compact.substring(6, 8)}"
+                if (key in from..to) key else null
+            }
+            ?.sorted()
+            ?: emptyList()
+    }
+
+    fun loadRange(from: String, to: String): List<DailyReport> =
+        listDates(from, to).map { get(it) }.sortedByDescending { it.date }
+
+    fun delete(dateKey: String): Boolean = lock.withLock {
+        fileFor(dateKey).delete()
+    }
+
+    fun deleteAll(): Int = lock.withLock {
+        dir().listFiles { f -> f.name.startsWith(PREFIX) && f.name.endsWith(SUFFIX) }
+            ?.count { it.delete() } ?: 0
+    }
+
+    fun totalSizeBytes(): Long = lock.withLock {
+        dir().listFiles { f -> f.name.startsWith(PREFIX) }?.sumOf { it.length() } ?: 0L
+    }
+
+    /** ثبت بازدید جدید (توسط سرویس دسترسی‌پذیری مرورگر) */
+    fun recordSiteVisit(dateKey: String, visit: SiteVisit): DailyReport =
+        mutate(dateKey) { report ->
+            val existing = report.sites.find { it.host == visit.host && it.blocked == visit.blocked }
+            val sites = if (existing == null) {
+                report.sites + visit
+            } else {
+                report.sites.map {
+                    if (it.host == visit.host && it.blocked == visit.blocked) {
+                        it.copy(
+                            visits = it.visits + 1,
+                            firstAt = minOf(it.firstAt, visit.firstAt),
+                            lastAt = maxOf(it.lastAt, visit.lastAt)
+                        )
+                    } else it
+                }
+            }
+            report.copy(sites = sites, updatedAt = System.currentTimeMillis())
+        }
+
+    // ---------- داخل قفل ----------
+
+    private fun getLocked(dateKey: String): DailyReport {
+        val file = fileFor(dateKey)
+        if (!file.exists()) return emptyReport(dateKey)
+        return try {
+            ReportCodec.fromJson(String(AesCipher.decrypt(file.readBytes()), Charsets.UTF_8))
+        } catch (e: Exception) {
+            emptyReport(dateKey)
+        }
+    }
+
+    private fun writeLocked(report: DailyReport) {
+        val file = fileFor(report.date)
+        val bytes = ReportCodec.toJson(report).toByteArray(Charsets.UTF_8)
+        // نوشتن مستقیم: نام فایل بخشی از کلید GCM است، بنابراین rename ممکن نیست
+        file.writeBytes(AesCipher.encrypt(bytes))
+    }
+
+    private fun emptyReport(dateKey: String) =
+        DailyReport(date = dateKey, updatedAt = 0L)
+
+    /** مرتب‌سازی داخلی بر اساس تاریخ و ساعت (الزام بخش ۷) */
+    private fun sort(r: DailyReport): DailyReport = r.copy(
+        apps = r.apps.sortedWith(compareByDescending<ir.parentalcontrol.core.model.AppUsage> { it.usageMs }.thenBy { it.label }),
+        sites = r.sites.sortedByDescending { it.lastAt },
+        alerts = r.alerts.sortedByDescending { it.at },
+        notes = r.notes.sortedByDescending { it.at }
+    )
+}

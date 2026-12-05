@@ -1,0 +1,29 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "build-debug",
+      "type": "shell",
+      "command": "build.bat assembleDebug",
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      },
+      "problemMatcher": ["$gradle"]
+    },
+    {
+      "label": "test",
+      "type": "shell",
+      "command": "build.bat testDebugUnitTest",
+      "group": "test",
+      "problemMatcher": ["$gradle"]
+    },
+    {
+      "label": "install-apk",
+      "type": "shell",
+      "command": "C:\\Sdk\\platform-tools\\adb.exe install -r app\\build\\outputs\\apk\\debug\\app-debug.apk",
+      "group": "none",
+      "problemMatcher": []
+    }
+  ]
+}

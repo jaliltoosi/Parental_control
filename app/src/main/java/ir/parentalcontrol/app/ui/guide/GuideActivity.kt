@@ -1,0 +1,20 @@
+package ir.parentalcontrol.app.ui.guide
+
+import android.os.Bundle
+import androidx.appcompat.app.AppCompatActivity
+import ir.parentalcontrol.app.R
+
+/** راهنمای حریم خصوصی و راهکارهای قانونی (محدودیت حالت ناشناس، گروه‌ها و کانال‌ها) */
+class GuideActivity : AppCompatActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContentView(R.layout.activity_guide)
+        supportActionBar?.setDisplayHomeAsUpEnabled(true)
+        title = getString(R.string.guide_title)
+    }
+
+    override fun onSupportNavigateUp(): Boolean {
+        finish()
+        return true
+    }
+}

@@ -1,0 +1,150 @@
+package ir.parentalcontrol.core.store
+
+import ir.parentalcontrol.core.model.AlertEntry
+import ir.parentalcontrol.core.model.AppUsage
+import ir.parentalcontrol.core.model.DailyReport
+import ir.parentalcontrol.core.model.NoteEntry
+import ir.parentalcontrol.core.model.SiteVisit
+import org.json.JSONArray
+import org.json.JSONObject
+
+/**
+ * کدگذاری JSON گزارش روزانه (بدون وابستگی خارجی — از org.json خود اندروید).
+ * خروجی فشرده و تک‌خطی تا حجم فایل کم بماند.
+ */
+object ReportCodec {
+
+    fun toJson(r: DailyReport): String {
+        val root = JSONObject()
+        root.put("v", 1)
+        root.put("date", r.date)
+        root.put("updatedAt", r.updatedAt)
+        root.put("screenTimeMs", r.screenTimeMs)
+        root.put("anon", r.anonSessions)
+
+        root.put("apps", JSONArray().apply {
+            r.apps.forEach { a ->
+                put(JSONObject().apply {
+                    put("p", a.pkg)
+                    put("l", a.label)
+                    put("ms", a.usageMs)
+                    put("o", a.opens)
+                    put("f", a.firstOpenAt)
+                    put("u", a.lastOpenAt)
+                })
+            }
+        })
+
+        root.put("sites", JSONArray().apply {
+            r.sites.forEach { s ->
+                put(JSONObject().apply {
+                    put("h", s.host)
+                    put("n", s.visits)
+                    put("f", s.firstAt)
+                    put("u", s.lastAt)
+                    if (s.blocked) put("b", 1)
+                })
+            }
+        })
+
+        root.put("alerts", JSONArray().apply {
+            r.alerts.forEach { a ->
+                put(JSONObject().apply {
+                    put("t", a.at)
+                    put("k", a.type)
+                    put("m", a.message)
+                    put("id", a.key)
+                })
+            }
+        })
+
+        root.put("notes", JSONArray().apply {
+            r.notes.forEach { n ->
+                put(JSONObject().apply {
+                    put("t", n.at)
+                    put("m", n.text)
+                })
+            }
+        })
+
+        return root.toString()
+    }
+
+    fun fromJson(json: String): DailyReport {
+        val root = JSONObject(json)
+        return DailyReport(
+            date = root.getString("date"),
+            updatedAt = root.optLong("updatedAt", 0L),
+            screenTimeMs = root.optLong("screenTimeMs", 0L),
+            anonSessions = root.optInt("anon", 0),
+            apps = root.optJSONArray("apps").toAppList(),
+            sites = root.optJSONArray("sites").toSiteList(),
+            alerts = root.optJSONArray("alerts").toAlertList(),
+            notes = root.optJSONArray("notes").toNoteList()
+        )
+    }
+
+    private fun JSONArray?.toAppList(): List<AppUsage> {
+        if (this == null) return emptyList()
+        val out = ArrayList<AppUsage>(length())
+        for (i in 0 until length()) {
+            val o = getJSONObject(i)
+            out.add(
+                AppUsage(
+                    pkg = o.getString("p"),
+                    label = o.optString("l", o.getString("p")),
+                    usageMs = o.optLong("ms"),
+                    opens = o.optInt("o"),
+                    firstOpenAt = o.optLong("f"),
+                    lastOpenAt = o.optLong("u")
+                )
+            )
+        }
+        return out
+    }
+
+    private fun JSONArray?.toSiteList(): List<SiteVisit> {
+        if (this == null) return emptyList()
+        val out = ArrayList<SiteVisit>(length())
+        for (i in 0 until length()) {
+            val o = getJSONObject(i)
+            out.add(
+                SiteVisit(
+                    host = o.getString("h"),
+                    visits = o.optInt("n", 1),
+                    firstAt = o.optLong("f"),
+                    lastAt = o.optLong("u"),
+                    blocked = o.optInt("b", 0) == 1
+                )
+            )
+        }
+        return out
+    }
+
+    private fun JSONArray?.toAlertList(): List<AlertEntry> {
+        if (this == null) return emptyList()
+        val out = ArrayList<AlertEntry>(length())
+        for (i in 0 until length()) {
+            val o = getJSONObject(i)
+            out.add(
+                AlertEntry(
+                    at = o.optLong("t"),
+                    type = o.optString("k"),
+                    message = o.optString("m"),
+                    key = o.optString("id")
+                )
+            )
+        }
+        return out
+    }
+
+    private fun JSONArray?.toNoteList(): List<NoteEntry> {
+        if (this == null) return emptyList()
+        val out = ArrayList<NoteEntry>(length())
+        for (i in 0 until length()) {
+            val o = getJSONObject(i)
+            out.add(NoteEntry(at = o.optLong("t"), text = o.optString("m")))
+        }
+        return out
+    }
+}

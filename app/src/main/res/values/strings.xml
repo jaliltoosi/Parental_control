@@ -1,0 +1,164 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">controller</string>
+    <string name="app_display_name">برنامه کنترل والدین</string>
+
+    <!-- پیمایش -->
+    <string name="nav_dashboard">داشبورد</string>
+    <string name="nav_reports">گزارش‌ها</string>
+    <string name="nav_alerts">هشدارها</string>
+    <string name="nav_settings">تنظیمات</string>
+
+    <!-- آشناسازی -->
+    <string name="onboard_title">پایش شفاف و قانونی خانواده</string>
+    <string name="onboard_intro">این برنامه با اطلاع و رضایت والدین نصب می‌شود و فقط داده‌های کم‌حجم و غیرحساس زیر را به‌صورت محلی و رمزگذاری‌شده ثبت می‌کند:</string>
+    <string name="onboard_do">چه چیزی ثبت می‌شود</string>
+    <string name="onboard_dont">چه چیزی هرگز ثبت نمی‌شود</string>
+    <string name="onboard_item_do_1">• مدت استفاده، زمان اجرا و تعداد باز شدن هر برنامه</string>
+    <string name="onboard_item_do_2">• دامنه سایت‌های بازدیدشده در مرورگر (بدون آدرس کامل)</string>
+    <string name="onboard_item_do_3">• تلاش برای ورود به سایت‌های فهرست مسدود</string>
+    <string name="onboard_item_do_4">• هشدار عبور از محدودیت‌ها و شناسایی حالت ناشناس</string>
+    <string name="onboard_item_dont_1">• متن پیام‌ها، رمزهای عبور و اطلاعات خصوصی</string>
+    <string name="onboard_item_dont_2">• محتوای صفحات، تصاویر و فایل‌های کاربران</string>
+    <string name="onboard_item_dont_3">• داده‌ای خارج از دستگاه — همه چیز محلی و رمزگذاری‌شده</string>
+    <string name="onboard_item_dont_4">• گزارش گروه‌ها و کانال‌ها بدون رضایت صاحب حساب</string>
+    <string name="perm_usage_title">دسترسی آمار استفاده</string>
+    <string name="perm_usage_desc">برای مدت استفاده و تعداد باز شدن برنامه‌ها</string>
+    <string name="perm_notif_title">مجوز اعلان‌ها</string>
+    <string name="perm_notif_desc">برای نمایش هشدارهای عبور از محدودیت</string>
+    <string name="perm_a11y_title">سرویس دسترسی‌پذیری مرورگر</string>
+    <string name="perm_a11y_desc">فقط برای خواندن دامنه سایت بازدیدشده (شفاف و محدود به مرورگرها)</string>
+    <string name="perm_pin_title">رمز عبور والدین</string>
+    <string name="perm_pin_desc">برای محافظت از تنظیمات و حذف گزارش‌ها</string>
+    <string name="btn_enable">فعال‌سازی</string>
+    <string name="btn_set_pin">تنظیم رمز</string>
+    <string name="btn_change_pin">تغییر رمز</string>
+    <string name="btn_start">فعال‌سازی و شروع پایش</string>
+    <string name="status_granted">✓ فعال</string>
+    <string name="status_missing">✗ غیرفعال</string>
+    <string name="onboard_requires_usage">برای شروع، «دسترسی آمار استفاده» را فعال کنید.</string>
+    <string name="onboard_requires_pin">ابتدا یک رمز عبور والدین تعیین کنید.</string>
+
+    <!-- داشبورد -->
+    <string name="dashboard_empty">هنوز داده‌ای ثبت نشده است. پس از چند دقیقه استفاده، آمار اینجا نمایش داده می‌شود.</string>
+    <string name="today_screen_time">مصرف امروز صفحه</string>
+    <string name="of_limit">سقف: %1$s دقیقه</string>
+    <string name="week_chart_title">مصرف هفتگی (دقیقه)</string>
+    <string name="section_top_apps">پرمصرف‌ترین برنامه‌ها</string>
+    <string name="section_social">شبکه‌های اجتماعی زیر پایش</string>
+    <string name="section_browser">مرورگر و سایت‌های بازدیدشده</string>
+    <string name="section_summary">خلاصه امروز</string>
+    <string name="opens_count">%1$s بار باز شده</string>
+    <string name="last_run">آخرین اجرا %1$s</string>
+    <string name="no_data">بدون داده</string>
+    <string name="sites_count">%1$s بازدید از %2$s دامنه</string>
+    <string name="blocked_count">%1$s تلاش مسدود</string>
+    <string name="alerts_count">%1$s هشدار ثبت شده</string>
+    <string name="no_social_selected">در تنظیمات، برنامه‌های اجتماعی را انتخاب کنید.</string>
+
+    <!-- گزارش‌ها -->
+    <string name="search_hint">جست‌وجو در گزارش‌ها…</string>
+    <string name="range_today">امروز</string>
+    <string name="range_week">۷ روز</string>
+    <string name="range_month">۳۰ روز</string>
+    <string name="range_all">همه</string>
+    <string name="btn_export">خروجی CSV</string>
+    <string name="btn_delete_selected">حذف انتخابی</string>
+    <string name="btn_add_note">یادداشت جدید</string>
+    <string name="reports_empty">گزارشی مطابق جست‌وجو یا بازه انتخابی یافت نشد.</string>
+    <string name="selected_count"> %1$s مورد انتخاب شده</string>
+    <string name="export_done">فایل خروجی آماده اشتراک‌گذاری است.</string>
+    <string name="export_failed">خروجی ناموفق بود.</string>
+    <string name="note_prompt">متن یادداشت (مثلاً نام کانالی که فرزند با رضایت به اشتراک گذاشته):</string>
+    <string name="note_saved">یادداشت ذخیره شد.</string>
+    <string name="delete_confirm">این موارد برای همیشه حذف شوند؟</string>
+    <string name="deleted_count">%1$s مورد حذف شد.</string>
+    <string name="type_app">برنامه</string>
+    <string name="type_site">سایت</string>
+    <string name="type_blocked">سایت مسدود</string>
+    <string name="type_alert">هشدار</string>
+    <string name="type_note">یادداشت</string>
+    <string name="type_anon">حالت ناشناس</string>
+    <string name="type_screen">جمع صفحه</string>
+
+    <!-- هشدارها -->
+    <string name="alerts_empty">هشداری ثبت نشده است.</string>
+    <string name="alerts_range">هشدارهای ۳۰ روز گذشته</string>
+
+    <!-- تنظیمات -->
+    <string name="settings_locked">برای دسترسی به تنظیمات، احراز هویت والدین لازم است.</string>
+    <string name="settings_unlock">ورود به تنظیمات</string>
+    <string name="set_monitoring">فعال بودن سرویس پایش</string>
+    <string name="limit_screen">محدودیت روزانه صفحه (دقیقه)</string>
+    <string name="limit_social">محدودیت روزانه هر برنامه اجتماعی (دقیقه)</string>
+    <string name="btn_save">ذخیره</string>
+    <string name="saved">ذخیره شد.</string>
+    <string name="social_packages">برنامه‌های اجتماعی زیر پایش</string>
+    <string name="btn_add_social">＋ افزودن / ویرایش برنامه‌های تحت پایش</string>
+    <string name="social_packages_desc">%1$s برنامه انتخاب شده</string>
+    <string name="social_no_selection">هنوز برنامه‌ای انتخاب نشده — «افزودن» را بزنید.</string>
+    <string name="social_pick_title">برنامه‌های قابل پایش (نصب‌شده‌ها)</string>
+    <string name="social_removed">از فهرست پایش حذف شد.</string>
+    <string name="blocklist">فهرست سایت‌های مسدود</string>
+    <string name="blocklist_desc">%1$s دامنه</string>
+    <string name="blocklist_add_hint">دامنه جدید (مثلاً example.ir)</string>
+    <string name="blocklist_dialog_title">افزودن دامنه به فهرست مسدود</string>
+    <string name="block_categories">دسته‌بندی خودکار سایت‌های نامناسب</string>
+    <string name="block_categories_desc">تشخیص خودکار دامنه‌های دسته مسدود + فهرست دستی شما</string>
+    <string name="biometric">ورود با اثر انگشت / قفل صفحه</string>
+    <string name="guide_link">راهنمای حریم خصوصی و راهکارهای قانونی</string>
+    <string name="storage_title">گزارش‌های ذخیره‌شده</string>
+    <string name="storage_size">حجم: %1$s کیلوبایت — رمزگذاری‌شده (AES-256)</string>
+    <string name="btn_delete_all">حذف همه گزارش‌ها</string>
+    <string name="delete_all_confirm">همه گزارش‌ها برای همیشه حذف شوند؟ این عمل برگشت‌پذیر نیست.</string>
+    <string name="deleted_all">%1$s فایل گزارش حذف شد.</string>
+    <string name="about_title">درباره برنامه</string>
+    <string name="about_text">نسخه %1$s — پایش خانوادگی، نسخه MVP.\n\nاین برنامه بدون جمع‌آوری مخفیانه داده، بدون ارسال اطلاعات به سرور و با رمزنگاری محلی کار می‌کند. توسعه و بازبینی کد در مستندات پروژه (docs/) انجام شده است.</string>
+
+    <!-- احراز هویت -->
+    <string name="auth_title">احراز هویت والدین</string>
+    <string name="auth_subtitle">برای ادامه، رمز عبور والدین را وارد کنید</string>
+    <string name="auth_pin_hint">رمز عبور (۴ تا ۸ رقم)</string>
+    <string name="auth_wrong">رمز نادرست است.</string>
+    <string name="auth_cancelled">لغو شد.</string>
+    <string name="pin_new_title">رمز عبور والدین</string>
+    <string name="pin_new_hint">رمز جدید (۴ تا ۸ رقم)</string>
+    <string name="pin_confirm_hint">تکرار رمز</string>
+    <string name="pin_mismatch">رمزها یکسان نیستند.</string>
+    <string name="pin_too_short">رمز باید حداقل ۴ رقم باشد.</string>
+    <string name="pin_set">رمز عبور تنظیم شد.</string>
+
+    <!-- ضبط صدا -->
+    <string name="recorder_title">ضبط صدا</string>
+    <string name="recorder_idle">آماده ضبط</string>
+    <string name="record_start">▶ شروع ضبط صدای محیط</string>
+    <string name="record_stop">■ توقف ضبط</string>
+    <string name="recording_status">در حال ضبط… %1$s</string>
+    <string name="record_saved">ضبط ذخیره شد.</string>
+    <string name="record_failed">ضبط آغاز نشد؛ مجوز میکروفون را بررسی کنید.</string>
+    <string name="perm_mic_missing">برای ضبط صدا، مجوز میکروفون لازم است.</string>
+    <string name="recorder_privacy">این ضبط فقط با لمس دکمه بالا و به‌صورت آشکار انجام می‌شود (بدون ضبط خودکار یا پنهانی). فایل‌ها با تاریخ و ساعت، در فضای خصوصی برنامه ذخیره می‌شوند و از بیرون برنامه قابل دسترسی نیستند.</string>
+    <string name="recorder_files">فایل‌های ضبط‌شده</string>
+    <string name="recordings_empty">هنوز فایلی ضبط نشده است.</string>
+    <string name="btn_play">▶ پخش</string>
+    <string name="btn_stop_play">■ توقف</string>
+    <string name="btn_delete_rec">حذف</string>
+    <string name="delete_rec_confirm">این فایل ضبط برای همیشه حذف شود؟</string>
+    <string name="play_failed">پخش ناموفق بود.</string>
+    <string name="btn_recorder">♪ ضبط صدا (فایل خصوصی)</string>
+
+    <!-- راهنما -->
+    <string name="guide_title">حریم خصوصی و راهکارهای قانونی</string>
+    <string name="guide_h1">۱. محدودیت ثبت تاریخچه در حالت ناشناس</string>
+    <string name="guide_p1">مرورگرها در حالت ناشناس (Incognito) تاریخچه را ذخیره نمی‌کنند و هیچ برنامه‌ای حق ندارد این محدودیت را دور بزند. این برنامه فقط «وجود» چنین حالتی را گزارش می‌کند و راهکارهای شفاف و قانونی زیر را پیشنهاد می‌دهد:</string>
+    <string name="guide_p1a">• استفاده از حساب کودک/نوجوان نظارت‌شده (Google Family Link یا معادل آن) با اطلاع کامل فرزند.</string>
+    <string name="guide_p1b">• تنظیم فیلتر سطح شبکه: DNS خانگی (مثل 1.1.1.1 for Families یا 9.9.9.9) روی روتر یا گوشی.</string>
+    <string name="guide_p1c">• توافق خانوادگی مکتوب: قوانین استفاده، ساعات مجاز و پیامدهای عبور از محدودیت.</string>
+    <string name="guide_p1d">• برای مقاطع حساس‌تر، استفاده از راهکارهای سازمانی/مدرسه‌ای مجاز با قرارداد روشن.</string>
+    <string name="guide_h2">۲. گروه‌ها و کانال‌ها</string>
+    <string name="guide_p2">این برنامه گروه‌ها و کانال‌ها را فقط از طریق اطلاعاتی ثبت می‌کند که صاحب حساب آگاهانه و با رضایت در اختیار خانواده می‌گذارد (بخش «یادداشت» در گزارش‌ها). هیچ پیام، رمز یا داده خصوصی جمع‌آوری نمی‌شود.</string>
+    <string name="guide_h3">۳. حقوق کاربر</string>
+    <string name="guide_p3">همه داده‌ها فقط روی همین دستگاه و به‌صورت رمزگذاری‌شده نگهداری می‌شوند؛ در هر لحظه قابل مشاهده، جست‌وجو و حذف کامل هستند. برنامه هیچ داده‌ای را به اینترنت ارسال نمی‌کند.</string>
+    <string name="guide_h4">۴. محدودیت قانونی</string>
+    <string name="guide_p4">نظارت بر استفاده فرزندانِ کمتر از ۱۸ سال در چارچوب حقوق خانواده و با رعایت اصل تناسب و اطلاع‌رسانی شفاف مجاز است. برای افراد بالغ، رضایت صریح الزامی است.</string>
+</resources>

@@ -1,0 +1,74 @@
+package ir.parentalcontrol.core.model
+
+/**
+ * مدل‌های داده گزارش‌ها (دسته‌بندی‌شده و کم‌حجم).
+ *
+ * اصل حریم خصوصی: هیچ پیام، رمز عبور، متن صفحه یا محتوای خصوصی ذخیره نمی‌شود.
+ * تنها «میزبان دامنه»، «مدت استفاده» و «تعداد باز شدن» ثبت می‌شود.
+ */
+
+/** مصرف یک برنامه در یک روز */
+data class AppUsage(
+    val pkg: String,
+    val label: String,
+    val usageMs: Long,
+    val opens: Int,
+    val firstOpenAt: Long,
+    val lastOpenAt: Long
+)
+
+/** بازدید از یک دامنه در مرورگر (فقط دامنه، بدون آدرس کامل و بدون پارامترها) */
+data class SiteVisit(
+    val host: String,
+    val visits: Int,
+    val firstAt: Long,
+    val lastAt: Long,
+    /** تلاش برای ورود به سایت دسته‌بندی‌شده در فهرست مسدود */
+    val blocked: Boolean = false
+)
+
+/** انواع هشدار — هرکدام کلید جداگانه برای جلوگیری از اعلان تکراری دارند */
+object AlertType {
+    const val SCREEN_LIMIT = "SCREEN_LIMIT"       // عبور از محدودیت زمان کل صفحه
+    const val APP_LIMIT = "APP_LIMIT"             // عبور از محدودیت یک برنامه
+    const val BLOCKED_SITE = "BLOCKED_SITE"       // تلاش برای ورود به سایت نامناسب
+    const val ANON_MODE = "ANON_MODE"             // محدودیت ثبت تاریخچه در حالت ناشناس
+    const val SERVICE_OFF = "SERVICE_OFF"         // غیرفعال شدن سرویس پایش یا دسترسی‌ها
+    const val SUSPICIOUS = "SUSPICIOUS"           // فعالیت مشکوک
+}
+
+/** یک رکورد هشدار در یک روز */
+data class AlertEntry(
+    val at: Long,
+    val type: String,
+    val message: String,
+    /** کلید یکتا برای هر دوره (مثلاً SCREEN_LIMIT@1405-12-04) تا تکرار نشود */
+    val key: String
+)
+
+/** یادداشت رضایت‌مند (مثلاً نام کانال/گروهی که فرزند آگاهانه با خانواده به اشتراک گذاشته) */
+data class NoteEntry(
+    val at: Long,
+    val text: String
+)
+
+/** گزارش یک روز — در یک فایل رمزگذاری‌شده جداگانه ذخیره می‌شود */
+data class DailyReport(
+    /** کلید مرتب‌شدنی: yyyy-MM-dd */
+    val date: String,
+    val updatedAt: Long,
+    val screenTimeMs: Long = 0,
+    val apps: List<AppUsage> = emptyList(),
+    val sites: List<SiteVisit> = emptyList(),
+    val alerts: List<AlertEntry> = emptyList(),
+    val notes: List<NoteEntry> = emptyList(),
+    /** تعداد نشست‌های شناسایی‌شده در حالت ناشناس */
+    val anonSessions: Int = 0
+) {
+    fun appUsage(pkg: String): AppUsage? = apps.find { it.pkg == pkg }
+
+    fun hasAlert(key: String): Boolean = alerts.any { it.key == key }
+
+    /** تعداد تلاش‌های ثبت‌شده برای ورود به سایت‌های مسدود */
+    val blockedAttempts: Int get() = sites.count { it.blocked }
+}
