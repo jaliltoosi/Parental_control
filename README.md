@@ -54,7 +54,7 @@ build.bat testDebugUnitTest assembleDebug
 C:\Sdk\platform-tools\adb.exe install -r app\build\outputs\apk\debug\app-debug.apk
 ```
 
-خروجی: `app/build/outputs/apk/debug/app-debug.apk` (≈۵.۹ MB)
+خروجی: `app/build/outputs/apk/debug/app-debug.apk` 
 
 ### فعال‌سازی در گوشی (۳ مرحله در صفحه آشناسازی)
 
