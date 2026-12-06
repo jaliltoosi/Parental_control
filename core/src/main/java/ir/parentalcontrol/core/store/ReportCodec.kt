@@ -31,6 +31,9 @@ object ReportCodec {
                     put("o", a.opens)
                     put("f", a.firstOpenAt)
                     put("u", a.lastOpenAt)
+                    if (a.openTimes.isNotEmpty()) {
+                        put("ot", JSONArray().apply { a.openTimes.forEach { t -> put(t) } })
+                    }
                 })
             }
         })
@@ -43,6 +46,9 @@ object ReportCodec {
                     put("f", s.firstAt)
                     put("u", s.lastAt)
                     if (s.blocked) put("b", 1)
+                    if (s.times.isNotEmpty()) {
+                        put("t", JSONArray().apply { s.times.forEach { t -> put(t) } })
+                    }
                 })
             }
         })
@@ -96,7 +102,8 @@ object ReportCodec {
                     usageMs = o.optLong("ms"),
                     opens = o.optInt("o"),
                     firstOpenAt = o.optLong("f"),
-                    lastOpenAt = o.optLong("u")
+                    lastOpenAt = o.optLong("u"),
+                    openTimes = o.optJSONArray("ot").toLongList()
                 )
             )
         }
@@ -114,7 +121,8 @@ object ReportCodec {
                     visits = o.optInt("n", 1),
                     firstAt = o.optLong("f"),
                     lastAt = o.optLong("u"),
-                    blocked = o.optInt("b", 0) == 1
+                    blocked = o.optInt("b", 0) == 1,
+                    times = o.optJSONArray("t").toLongList()
                 )
             )
         }
@@ -145,6 +153,13 @@ object ReportCodec {
             val o = getJSONObject(i)
             out.add(NoteEntry(at = o.optLong("t"), text = o.optString("m")))
         }
+        return out
+    }
+
+    private fun JSONArray?.toLongList(): List<Long> {
+        if (this == null) return emptyList()
+        val out = ArrayList<Long>(length())
+        for (i in 0 until length()) out.add(getLong(i))
         return out
     }
 }

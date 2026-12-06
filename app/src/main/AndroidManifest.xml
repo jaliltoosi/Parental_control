@@ -55,6 +55,11 @@
             android:exported="false"
             android:label="@string/recorder_title" />
 
+        <activity
+            android:name=".ui.reports.ReportDetailActivity"
+            android:exported="false"
+            android:label="@string/type_app" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

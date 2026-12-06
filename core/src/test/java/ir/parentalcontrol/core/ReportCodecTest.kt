@@ -22,11 +22,19 @@ class ReportCodecTest {
             updatedAt = 1764900000000L,
             screenTimeMs = 7_500_000L,
             apps = listOf(
-                AppUsage("org.telegram.messenger", "تلگرام", 3_000_000L, 12, 100L, 200L)
+                AppUsage(
+                    pkg = "org.telegram.messenger",
+                    label = "تلگرام",
+                    usageMs = 3_000_000L,
+                    opens = 12,
+                    firstOpenAt = 100L,
+                    lastOpenAt = 200L,
+                    openTimes = listOf(100L, 150L, 200L)
+                )
             ),
             sites = listOf(
-                SiteVisit("example.com", 4, 100L, 200L, blocked = false),
-                SiteVisit("bad.example.org", 1, 150L, 160L, blocked = true)
+                SiteVisit("example.com", 4, 100L, 200L, blocked = false, times = listOf(110L, 190L)),
+                SiteVisit("bad.example.org", 1, 150L, 160L, blocked = true, times = listOf(155L))
             ),
             alerts = listOf(AlertEntry(300L, "SCREEN_LIMIT", "عبور از محدودیت", "SCREEN_LIMIT@2026-12-05")),
             notes = listOf(NoteEntry(400L, "کانال X با رضایت فرزند")),
@@ -42,6 +50,18 @@ class ReportCodecTest {
         assertEquals("2026-12-05", back.date)
         assertEquals(0, back.apps.size)
         assertTrue(back.alerts.isEmpty())
+    }
+
+    /** فایل‌های قدیمی (بدون زمان‌های دقیق) باید بدون خطا خوانده شوند */
+    @Test
+    fun backwardCompatibleJson() {
+        val legacy = """{"v":1,"date":"2026-12-05","apps":[{"p":"com.x","l":"X","ms":1000,"o":2,"f":1,"u":2}],""" +
+            """"sites":[{"h":"a.com","n":1,"f":1,"u":2}]}"""
+        val back = ReportCodec.fromJson(legacy)
+        assertEquals(1, back.apps.size)
+        assertTrue(back.apps[0].openTimes.isEmpty())
+        assertEquals(1, back.sites.size)
+        assertTrue(back.sites[0].times.isEmpty())
     }
 
     @Test

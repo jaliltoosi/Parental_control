@@ -4,6 +4,7 @@ import android.app.usage.UsageEvents
 import android.app.usage.UsageStatsManager
 import android.content.Context
 import android.content.pm.PackageManager
+import ir.parentalcontrol.core.model.MAX_TIMELINE_POINTS
 import ir.parentalcontrol.core.model.AppUsage
 
 /**
@@ -22,10 +23,11 @@ object UsageCollector {
     fun collect(context: Context, fromMs: Long, toMs: Long): Snapshot {
         val usm = context.getSystemService(UsageStatsManager::class.java) ?: return Snapshot(0, emptyList())
 
-        // تعداد دفعات باز شدن + اولین/آخرین زمان اجرا
+        // تعداد دفعات باز شدن + اولین/آخرین زمان اجرا + زمان‌های دقیق باز شدن
         val opens = HashMap<String, Int>()
         val firsts = HashMap<String, Long>()
         val lasts = HashMap<String, Long>()
+        val times = HashMap<String, ArrayList<Long>>()
         try {
             val events = usm.queryEvents(fromMs, toMs)
             val event = UsageEvents.Event()
@@ -38,6 +40,8 @@ object UsageCollector {
                 opens[pkg] = (opens[pkg] ?: 0) + 1
                 firsts[pkg] = minOf(firsts[pkg] ?: ts, ts)
                 lasts[pkg] = maxOf(lasts[pkg] ?: ts, ts)
+                val list = times.getOrPut(pkg) { ArrayList() }
+                if (list.size < MAX_TIMELINE_POINTS) list.add(ts)
             }
         } catch (e: SecurityException) {
             // دسترسی آمار استفاده داده نشده؛ آمار خالی برمی‌گردد
@@ -73,7 +77,8 @@ object UsageCollector {
                 usageMs = ms,
                 opens = count,
                 firstOpenAt = firsts[pkg] ?: 0L,
-                lastOpenAt = lasts[pkg] ?: 0L
+                lastOpenAt = lasts[pkg] ?: 0L,
+                openTimes = times[pkg]?.sorted() ?: emptyList()
             )
         }.sortedWith(
             compareByDescending<AppUsage> { it.usageMs }.thenByDescending { it.opens }

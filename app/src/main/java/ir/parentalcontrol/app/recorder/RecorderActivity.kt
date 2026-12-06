@@ -70,8 +70,6 @@ class RecorderActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_recorder)
-        supportActionBar?.setDisplayHomeAsUpEnabled(true)
-        title = getString(R.string.recorder_title)
 
         adapter = RecordingAdapter(
             onPlay = { file -> togglePlay(file) },
@@ -83,7 +81,13 @@ class RecorderActivity : AppCompatActivity() {
         }
 
         findViewById<Button>(R.id.btnToggleRecord).setOnClickListener { toggleRecording() }
+        findViewById<Button>(R.id.btnRecBack).setOnClickListener { finish() }
         refreshList()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        ir.parentalcontrol.app.ui.ParentalAuth.GateGuard.enforce(this)
     }
 
     override fun onDestroy() {
@@ -91,11 +95,6 @@ class RecorderActivity : AppCompatActivity() {
         stopPlayback()
         if (isRecording) stopRecording(silent = true)
         super.onDestroy()
-    }
-
-    override fun onSupportNavigateUp(): Boolean {
-        finish()
-        return true
     }
 
     // ---------- ضبط ----------

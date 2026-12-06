@@ -81,6 +81,55 @@
     <string name="type_anon">حالت ناشناس</string>
     <string name="type_screen">جمع صفحه</string>
 
+    <!-- جزئیات گزارش -->
+    <string name="detail_day_title">جزئیات روز %1$s</string>
+    <string name="detail_day_summary">خلاصه روز</string>
+    <string name="detail_total_screen">جمع استفاده صفحه</string>
+    <string name="detail_app_count">تعداد برنامه‌های ثبت‌شده</string>
+    <string name="detail_site_count">دامنه‌های بازدیدشده</string>
+    <string name="detail_blocked_count">تلاش‌های مسدود</string>
+    <string name="detail_alert_count">هشدارها</string>
+    <string name="detail_anon_count">نشست حالت ناشناس</string>
+    <string name="detail_top_apps">پرمصرف‌ترین برنامه‌ها</string>
+    <string name="detail_day_sites">سایت‌های بازدیدشده</string>
+    <string name="detail_blocked_mark">(مسدود)</string>
+    <string name="detail_usage_stats">آمار استفاده</string>
+    <string name="detail_usage">مدت استفاده</string>
+    <string name="detail_opens">دفعات باز شدن</string>
+    <string name="detail_first_run">اولین اجرا</string>
+    <string name="detail_last_run">آخرین اجرا</string>
+    <string name="detail_share">سهم از کل زمان صفحه</string>
+    <string name="detail_open_times">زمان‌های باز شدن برنامه</string>
+    <string name="detail_browser_sites">سایت‌های بازدیدشده در مرورگر (همان روز)</string>
+    <string name="detail_related_alerts">هشدارهای مرتبط</string>
+    <string name="detail_no_related">هشداری برای این مورد ثبت نشده است.</string>
+    <string name="detail_visit_stats">آمار بازدید</string>
+    <string name="detail_visits">تعداد بازدید</string>
+    <string name="detail_first_visit">اولین بازدید</string>
+    <string name="detail_last_visit">آخرین بازدید</string>
+    <string name="detail_blocked_status">وضعیت</string>
+    <string name="detail_blocked_yes">مسدود — تلاش ورود ثبت شده</string>
+    <string name="detail_blocked_no">در فهرست مسدود نیست</string>
+    <string name="detail_blocked_hint">تلاش برای ورود به سایت مسدود</string>
+    <string name="detail_visit_times">زمان‌های بازدید</string>
+    <string name="detail_blocked_legal">راهکارهای قانونی و شفاف برای این مورد در «راهنمای حریم خصوصی» برنامه آمده است.</string>
+    <string name="detail_site_privacy">فقط «دامنه» ذخیره شده است؛ نه آدرس کامل، نه متن صفحه و نه هیچ اطلاعات ورود.</string>
+    <string name="detail_alert_title">جزئیات هشدار</string>
+    <string name="detail_alert_info">اطلاعات هشدار</string>
+    <string name="detail_alert_time">زمان</string>
+    <string name="detail_alert_key">کلید ثبت</string>
+    <string name="detail_alert_message">متن هشدار</string>
+    <string name="detail_note_title">جزئیات یادداشت</string>
+    <string name="detail_note_text">متن یادداشت</string>
+    <string name="detail_note_privacy">این یادداشت به‌صورت دستی و با رضایت صاحب حساب ثبت شده است.</string>
+    <string name="detail_anon_title">نشست حالت ناشناس</string>
+    <string name="detail_anon_info">اطلاعات</string>
+    <string name="detail_anon_explain">مرورگر در حالت ناشناس تاریخچه را ذخیره نمی‌کند؛ این برنامه فقط «وجود» چنین حالتی را گزارش می‌کند و هیچ محتوایی از این حالت خوانده نمی‌شود.</string>
+    <string name="detail_not_found">این مورد دیگر در گزارش موجود نیست (شاید حذف شده باشد).</string>
+    <string name="detail_privacy_head">چه چیزی برای این مورد ثبت نشده است</string>
+    <string name="detail_privacy_body">متن پیام‌ها، رمزهای عبور، محتوای صفحات و داخل برنامه‌ها هرگز خوانده یا ذخیره نمی‌شود. این صفحه فقط همان داده‌های کم‌حجم و غیرحساسی را نشان می‌دهد که در صفحه آشناسازی اعلام شده است.</string>
+    <string name="reports_hint">برای دیدن جزئیات، روی هر سطر بزنید.</string>
+
     <!-- هشدارها -->
     <string name="alerts_empty">هشداری ثبت نشده است.</string>
     <string name="alerts_range">هشدارهای ۳۰ روز گذشته</string>
@@ -130,6 +179,7 @@
 
     <!-- ضبط صدا -->
     <string name="recorder_title">ضبط صدا</string>
+    <string name="back">→ بازگشت</string>
     <string name="recorder_idle">آماده ضبط</string>
     <string name="record_start">▶ شروع ضبط صدای محیط</string>
     <string name="record_stop">■ توقف ضبط</string>

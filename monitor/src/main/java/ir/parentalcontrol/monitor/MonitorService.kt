@@ -162,7 +162,7 @@ class MonitorService : Service() {
     private fun buildNotification(text: String) =
         NotificationCompat.Builder(this, AlertManager.CHANNEL_MONITOR)
             .setSmallIcon(ir.parentalcontrol.core.R.drawable.ic_stat_alert)
-            .setContentTitle("پایش خانوادگی فعال است")
+            .setContentTitle("controller")
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setOngoing(true)

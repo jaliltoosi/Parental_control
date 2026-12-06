@@ -120,7 +120,7 @@ object AlertManager {
         ensureChannels(context)
         val notification = NotificationCompat.Builder(context, CHANNEL_ALERTS)
             .setSmallIcon(ir.parentalcontrol.core.R.drawable.ic_stat_alert)
-            .setContentTitle("هشدار پایش خانوادگی")
+            .setContentTitle("controller")
             .setContentText(message)
             .setStyle(NotificationCompat.BigTextStyle().bigText(message))
             .setPriority(NotificationCompat.PRIORITY_HIGH)

@@ -105,6 +105,14 @@
         android:textSize="12sp"
         android:visibility="gone" />
 
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:text="@string/reports_hint"
+        android:textColor="@color/muted"
+        android:textSize="11sp" />
+
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/reportsList"
         android:layout_width="match_parent"

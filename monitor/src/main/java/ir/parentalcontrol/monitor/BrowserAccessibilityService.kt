@@ -115,7 +115,6 @@ class BrowserAccessibilityService : AccessibilityService() {
         if (this::bgThread.isInitialized) bgThread.quitSafely()
         super.onDestroy()
     }
-
     // ---------- پیمایش گره‌ها ----------
 
     private fun walk(
@@ -199,7 +198,14 @@ class BrowserAccessibilityService : AccessibilityService() {
 
         ReportRepository.recordSiteVisit(
             dateKey,
-            SiteVisit(host = host, visits = 1, firstAt = now, lastAt = now, blocked = blocked)
+            SiteVisit(
+                host = host,
+                visits = 1,
+                firstAt = now,
+                lastAt = now,
+                blocked = blocked,
+                times = listOf(now)
+            )
         )
 
         if (blocked) {

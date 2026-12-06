@@ -19,6 +19,9 @@ import kotlinx.coroutines.withContext
 /**
  * قفل والدین: بازه زمانی معتبر بودن احراز هویت + ورود با بیومتریک یا رمز.
  * تنظیمات و عملیات حذف گزارش فقط با عبور از این قفل در دسترس‌اند.
+ *
+ * این قفل با هر رفتن برنامه به پس‌زمینه (توقف همه فعالیت‌ها) به‌صورت خودکار
+ * بسته می‌شود و هنگام بازگشت، ورود والدین دوباره الزامی است.
  */
 object ParentalGate {
     private const val VALID_MINUTES = 20
@@ -44,6 +47,32 @@ object ParentalGate {
 }
 
 object ParentalAuth {
+
+    /**
+     * الزام ورود والدین هنگام بازگشت به برنامه.
+     *
+     * با هر رفتن به پس‌زمینه، [ParentalGate] قفل می‌شود و با هر بالا آمدن برنامه،
+     * همین متد ورود (رمز یا بیومتریک) را الزامی می‌کند. در صورت انصراف،
+     * فعالیت بسته می‌شود تا محتوا بدون احراز هویت دیده نشود.
+     */
+    object GateGuard {
+        private var showing = false
+
+        fun enforce(activity: FragmentActivity) {
+            if (showing || activity.isFinishing || activity.isDestroyed) return
+            val settings = SettingsStore(activity)
+            if (!settings.onboardingDone || !settings.hasPin()) return
+            if (ParentalGate.isUnlocked()) return
+
+            showing = true
+            authenticate(activity, settings) { ok ->
+                showing = false
+                if (!ok && !activity.isFinishing && !activity.isDestroyed) {
+                    activity.finish()
+                }
+            }
+        }
+    }
 
     /** ورود والدین: بیومتریک (در صورت فعال بودن) یا رمز عبور */
     fun authenticate(activity: FragmentActivity, settings: SettingsStore, onResult: (Boolean) -> Unit) {

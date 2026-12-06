@@ -13,6 +13,11 @@ class GuideActivity : AppCompatActivity() {
         title = getString(R.string.guide_title)
     }
 
+    override fun onResume() {
+        super.onResume()
+        ir.parentalcontrol.app.ui.ParentalAuth.GateGuard.enforce(this)
+    }
+
     override fun onSupportNavigateUp(): Boolean {
         finish()
         return true

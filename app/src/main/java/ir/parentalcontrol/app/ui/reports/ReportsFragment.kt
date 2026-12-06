@@ -57,7 +57,7 @@ class ReportsFragment : Fragment(R.layout.fragment_reports) {
     private var rangeId: Int = R.id.rangeWeek
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        adapter = ReportAdapter()
+        adapter = ReportAdapter(onClick = { row -> openDetail(row) })
         view.findViewById<RecyclerView>(R.id.reportsList).apply {
             layoutManager = LinearLayoutManager(context)
             adapter = this@ReportsFragment.adapter
@@ -107,6 +107,14 @@ class ReportsFragment : Fragment(R.layout.fragment_reports) {
             loaded = withContext(Dispatchers.IO) { ReportRepository.loadRange(from, to) }
             applyFilter()
         }
+    }
+
+    /** باز کردن صفحه جزئیات یک سطر */
+    private fun openDetail(row: ReportRow) {
+        val intent = Intent(requireContext(), ReportDetailActivity::class.java)
+            .putExtra(ReportDetailActivity.EXTRA_DATE, row.dateKey)
+            .putExtra(ReportDetailActivity.EXTRA_ID, row.id)
+        startActivity(intent)
     }
 
     private fun applyFilter() {
@@ -376,8 +384,10 @@ class ReportsFragment : Fragment(R.layout.fragment_reports) {
     }
 }
 
-/** Adapter ساده ردیف‌های گزارش با انتخاب چندتایی */
-private class ReportAdapter : RecyclerView.Adapter<ReportAdapter.VH>() {
+/** Adapter ساده ردیف‌های گزارش با انتخاب چندتایی (لمس سطر → جزئیات) */
+private class ReportAdapter(
+    private val onClick: (ReportRow) -> Unit
+) : RecyclerView.Adapter<ReportAdapter.VH>() {
 
     private val items = mutableListOf<ReportRow>()
     val selected = linkedSetOf<String>()
@@ -424,14 +434,19 @@ private class ReportAdapter : RecyclerView.Adapter<ReportAdapter.VH>() {
         holder.check.setOnCheckedChangeListener(null)
         holder.check.isChecked = row.id in selected
 
+        // تیک چک‌باکس = انتخاب برای حذف
         holder.check.setOnClickListener {
             if (holder.check.isChecked) selected.add(row.id) else selected.remove(row.id)
             notifyItemChanged(position)
         }
-        holder.itemView.setOnClickListener {
-            if (!row.removable) return@setOnClickListener
-            holder.check.isChecked = !holder.check.isChecked
-            if (holder.check.isChecked) selected.add(row.id) else selected.remove(row.id)
+        // لمس خود سطر = مشاهده جزئیات
+        holder.itemView.setOnClickListener { onClick(row) }
+        holder.itemView.isLongClickable = true
+        holder.itemView.setOnLongClickListener {
+            if (!row.removable) return@setOnLongClickListener true
+            if (row.id in selected) selected.remove(row.id) else selected.add(row.id)
+            notifyItemChanged(position)
+            true
         }
     }
 }

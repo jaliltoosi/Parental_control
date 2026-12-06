@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="accessibility_service_desc">پایش خانوادگی: فقط آدرس دامنه بازدیدشده در مرورگرهای شناخته‌شده را برای گزارش شفاف والدین می‌خواند. هیچ متن صفحه، رمز عبور یا پیامی ذخیره نمی‌شود.</string>
+    <string name="accessibility_service_label">controller</string>
+    <string name="accessibility_service_desc">فقط آدرس دامنه بازدیدشده در مرورگرهای شناخته‌شده را برای گزارش شفاف والدین می‌خواند. هیچ متن صفحه، رمز عبور یا پیامی ذخیره نمی‌شود.</string>
 </resources>

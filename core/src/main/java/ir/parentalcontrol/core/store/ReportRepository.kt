@@ -1,6 +1,7 @@
 package ir.parentalcontrol.core.store
 
 import android.content.Context
+import ir.parentalcontrol.core.model.MAX_TIMELINE_POINTS
 import ir.parentalcontrol.core.model.DailyReport
 import ir.parentalcontrol.core.model.SiteVisit
 import java.io.File
@@ -110,7 +111,11 @@ object ReportRepository {
                         it.copy(
                             visits = it.visits + 1,
                             firstAt = minOf(it.firstAt, visit.firstAt),
-                            lastAt = maxOf(it.lastAt, visit.lastAt)
+                            lastAt = maxOf(it.lastAt, visit.lastAt),
+                            times = (it.times + visit.times)
+                                .distinct()
+                                .sorted()
+                                .takeLast(MAX_TIMELINE_POINTS)
                         )
                     } else it
                 }

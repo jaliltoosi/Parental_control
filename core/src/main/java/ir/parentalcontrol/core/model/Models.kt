@@ -7,6 +7,9 @@ package ir.parentalcontrol.core.model
  * تنها «میزبان دامنه»، «مدت استفاده» و «تعداد باز شدن» ثبت می‌شود.
  */
 
+/** حداکثر زمان‌های دقیق نگه‌داشته‌شده برای هر برنامه/دامنه در یک روز (کم‌حجم‌سازی) */
+const val MAX_TIMELINE_POINTS = 40
+
 /** مصرف یک برنامه در یک روز */
 data class AppUsage(
     val pkg: String,
@@ -14,7 +17,9 @@ data class AppUsage(
     val usageMs: Long,
     val opens: Int,
     val firstOpenAt: Long,
-    val lastOpenAt: Long
+    val lastOpenAt: Long,
+    /** زمان‌های دقیق باز شدن برنامه (حداکثر [MAX_TIMELINE_POINTS] مورد اخیر) */
+    val openTimes: List<Long> = emptyList()
 )
 
 /** بازدید از یک دامنه در مرورگر (فقط دامنه، بدون آدرس کامل و بدون پارامترها) */
@@ -24,7 +29,9 @@ data class SiteVisit(
     val firstAt: Long,
     val lastAt: Long,
     /** تلاش برای ورود به سایت دسته‌بندی‌شده در فهرست مسدود */
-    val blocked: Boolean = false
+    val blocked: Boolean = false,
+    /** زمان‌های دقیق بازدید (حداکثر [MAX_TIMELINE_POINTS] مورد اخیر) */
+    val times: List<Long> = emptyList()
 )
 
 /** انواع هشدار — هرکدام کلید جداگانه برای جلوگیری از اعلان تکراری دارند */

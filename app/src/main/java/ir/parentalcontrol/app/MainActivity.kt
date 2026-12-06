@@ -6,6 +6,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.fragment.app.Fragment
 import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.google.android.material.appbar.MaterialToolbar
+import ir.parentalcontrol.app.ui.ParentalAuth
 import ir.parentalcontrol.app.ui.ParentalGate
 import ir.parentalcontrol.app.ui.alerts.AlertsFragment
 import ir.parentalcontrol.app.ui.dashboard.DashboardFragment
@@ -59,6 +60,8 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        // با هر بار باز شدن برنامه از پس‌زمینه: ورود والدین الزامی است
+        ParentalAuth.GateGuard.enforce(this)
         updateToolbarTitle()
     }
 
