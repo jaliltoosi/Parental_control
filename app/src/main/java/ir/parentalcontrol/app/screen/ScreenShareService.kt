@@ -16,6 +16,10 @@ import android.media.Image
 import android.media.ImageReader
 import android.media.projection.MediaProjection
 import android.media.projection.MediaProjectionManager
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
+import android.net.NetworkRequest
 import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
@@ -125,6 +129,7 @@ class ScreenShareService : Service() {
     private var imageReader: ImageReader? = null
     private var captureThread: HandlerThread? = null
     private var serverSocket: ServerSocket? = null
+    private var networkCallback: ConnectivityManager.NetworkCallback? = null
     private var clientExecutor = Executors.newFixedThreadPool(3)
     private val frameRef = AtomicReference<ByteArray?>(null)
 
@@ -320,10 +325,40 @@ class ScreenShareService : Service() {
         activeAddress = "$ip:${server.localPort}"
         running = true
         updateNotification(getString(R.string.screen_share_notif_active, activeAddress))
+        watchWifi(ip)
 
         Thread({ acceptLoop(server) }, "pc-screen-http").apply {
             isDaemon = true
             start()
+        }
+    }
+
+    /**
+     * قطع/تغییر شبکه Wi-Fi → توقف فوری اشتراک.
+     * تصویر صفحه هرگز روی داده همراه یا شبکه دیگر منتشر نمی‌شود.
+     */
+    private fun watchWifi(boundIp: String) {
+        try {
+            val cm = getSystemService(ConnectivityManager::class.java) ?: return
+            val callback = object : ConnectivityManager.NetworkCallback() {
+                override fun onLost(network: Network) {
+                    val current = localIpv4()
+                    if (current == null || current != boundIp) {
+                        Log.i(TAG, "Wi-Fi lost or changed; stopping screen share")
+                        lastErrorRes = R.string.screen_share_no_wifi
+                        stopSelf()
+                    }
+                }
+            }
+            cm.registerNetworkCallback(
+                NetworkRequest.Builder()
+                    .addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
+                    .build(),
+                callback
+            )
+            networkCallback = callback
+        } catch (e: Exception) {
+            Log.w(TAG, "wifi watcher failed", e)
         }
     }
 
@@ -549,6 +584,15 @@ class ScreenShareService : Service() {
         activeAddress = ""
         frameRef.set(null)
         lastGoodAuth = null
+
+        try {
+            networkCallback?.let {
+                getSystemService(ConnectivityManager::class.java)?.unregisterNetworkCallback(it)
+            }
+        } catch (e: Exception) {
+            // نادیده
+        }
+        networkCallback = null
 
         try {
             serverSocket?.close()

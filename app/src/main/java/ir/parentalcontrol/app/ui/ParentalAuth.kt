@@ -9,6 +9,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.textfield.TextInputEditText
 import ir.parentalcontrol.app.R
 import ir.parentalcontrol.core.store.SettingsStore
+import ir.parentalcontrol.core.time.PersianDigits
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -145,6 +146,20 @@ object ParentalAuth {
             settled = true
             onResult(ok)
         }
+        // پس از چند ورود ناموفق، ورود موقتاً قفل می‌شود (محافظت در برابر حدس رمز)
+        val lockRemaining = settings.pinLockRemainingMs()
+        if (lockRemaining > 0) {
+            MaterialAlertDialogBuilder(activity)
+                .setTitle(R.string.auth_title)
+                .setMessage(
+                    activity.getString(R.string.auth_locked, formatDuration(lockRemaining))
+                )
+                .setPositiveButton(android.R.string.ok) { _, _ -> deliver(false) }
+                .setOnCancelListener { deliver(false) }
+                .show()
+            return
+        }
+
         val dialogView = activity.layoutInflater.inflate(R.layout.dialog_pin_verify, null)
         val input = dialogView.findViewById<TextInputEditText>(R.id.pinInput)
         MaterialAlertDialogBuilder(activity)
@@ -161,10 +176,26 @@ object ParentalAuth {
                         false
                     }
                     if (ok) {
+                        settings.clearPinFailures()
                         ParentalGate.unlock()
                         deliver(true)
                     } else {
-                        Ui.message(activity, R.string.auth_wrong)
+                        val lockMs = try {
+                            settings.registerPinFailure()
+                        } catch (e: Exception) {
+                            0L
+                        }
+                        if (lockMs > 0) {
+                            Ui.message(
+                                activity,
+                                activity.getString(
+                                    R.string.auth_too_many_attempts,
+                                    formatDuration(lockMs)
+                                )
+                            )
+                        } else {
+                            Ui.message(activity, R.string.auth_wrong)
+                        }
                         deliver(false)
                     }
                 }
@@ -174,6 +205,17 @@ object ParentalAuth {
             // نتیجه «انصراف» را بدهد؛ در غیر این صورت احراز هویت هرگز تمام نمی‌شود.
             .setOnDismissListener { if (!verifying) deliver(false) }
             .show()
+    }
+
+    /** نمایش خوانا برای مدت قفل (ثانیه/دقیقه با ارقام فارسی) */
+    private fun formatDuration(ms: Long): String {
+        val totalSeconds = ((ms + 999) / 1000).coerceAtLeast(1)
+        return if (totalSeconds >= 60) {
+            val minutes = (totalSeconds + 59) / 60
+            "${PersianDigits.of(minutes.toInt())} دقیقه"
+        } else {
+            "${PersianDigits.of(totalSeconds.toInt())} ثانیه"
+        }
     }
 
     /** دیالوگ تعیین/تغییر رمز */

@@ -18,6 +18,8 @@
         هیچ داده‌ای به سرور خارجی ارسال نمی‌شود.
     -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- فقط برای تشخیص قطع/تغییر Wi-Fi و توقف فوری اشتراک زنده صفحه -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- سرویس پیش‌زمینه اشتراک صفحه (اندروید ۱۴+، نوع mediaProjection) -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
 

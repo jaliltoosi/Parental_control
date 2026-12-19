@@ -197,6 +197,8 @@
     <string name="auth_subtitle">برای ادامه، رمز عبور والدین را وارد کنید</string>
     <string name="auth_pin_hint">رمز عبور (۴ تا ۸ رقم)</string>
     <string name="auth_wrong">رمز نادرست است.</string>
+    <string name="auth_locked">ورود موقتاً قفل است؛ لطفاً %1$s دیگر دوباره تلاش کنید.</string>
+    <string name="auth_too_many_attempts">تعداد تلاش‌های ناموفق زیاد بود؛ ورود برای %1$s قفل شد.</string>
     <string name="auth_cancelled">لغو شد.</string>
     <string name="pin_new_title">رمز عبور والدین</string>
     <string name="pin_new_hint">رمز جدید (۴ تا ۸ رقم)</string>

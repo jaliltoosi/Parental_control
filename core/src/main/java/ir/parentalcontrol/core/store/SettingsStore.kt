@@ -143,6 +143,33 @@ class SettingsStore(context: Context) {
         }
     }
 
+    /** مدت باقی‌مانده قفل ورود پس از تلاش‌های ناموفق (میلی‌ثانیه؛ ۰ = بدون قفل) */
+    fun pinLockRemainingMs(): Long {
+        val remaining = prefs.getLong(K_PIN_LOCK_UNTIL, 0L) - System.currentTimeMillis()
+        return if (remaining > 0) remaining else 0L
+    }
+
+    /**
+     * ثبت یک تلاش ناموفق رمز. پس از [MAX_PIN_ATTEMPTS] تلاش، ورود برای مدت
+     * تصاعدی (۱، ۲، ۴، ۸ و حداکثر ۱۶ دقیقه) قفل می‌شود.
+     * @return مدت قفل جدید (۰ = هنوز به سقف نرسیده)
+     */
+    fun registerPinFailure(): Long {
+        val count = prefs.getInt(K_PIN_FAIL_COUNT, 0) + 1
+        prefs.putInt(K_PIN_FAIL_COUNT, count)
+        if (count < MAX_PIN_ATTEMPTS) return 0L
+        val exponent = (count - MAX_PIN_ATTEMPTS).coerceAtMost(MAX_PIN_LOCK_DOUBLINGS)
+        val lockMs = PIN_LOCK_BASE_MS shl exponent
+        prefs.putLong(K_PIN_LOCK_UNTIL, System.currentTimeMillis() + lockMs)
+        return lockMs
+    }
+
+    /** پس از ورود موفق، شمارنده تلاش‌های ناموفق و قفل پاک می‌شود */
+    fun clearPinFailures() {
+        prefs.putInt(K_PIN_FAIL_COUNT, 0)
+        prefs.putLong(K_PIN_LOCK_UNTIL, 0L)
+    }
+
     private fun hashSecret(secret: String, salt: ByteArray): ByteArray {
         val spec = PBEKeySpec(secret.toCharArray(), salt, ITERATIONS, 256)
         return SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
@@ -169,6 +196,13 @@ class SettingsStore(context: Context) {
         private const val K_BLOCKLIST = "blocklist"
         private const val K_PIN_HASH = "pin_hash"
         private const val K_PIN_SALT = "pin_salt"
+        private const val K_PIN_FAIL_COUNT = "pin_fail_count"
+        private const val K_PIN_LOCK_UNTIL = "pin_lock_until"
+
+        /** سقف تلاش آزاد پیش از قفل موقت */
+        private const val MAX_PIN_ATTEMPTS = 5
+        private const val PIN_LOCK_BASE_MS = 60_000L
+        private const val MAX_PIN_LOCK_DOUBLINGS = 4
         private const val K_APP_NAME = "app_display_name"
         private const val K_LAUNCHER_NAME = "launcher_name_index"
         private const val K_PARENT_USERNAME = "parent_username"
