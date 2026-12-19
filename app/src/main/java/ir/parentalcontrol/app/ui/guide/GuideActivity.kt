@@ -1,9 +1,11 @@
 package ir.parentalcontrol.app.ui.guide
 
 import android.os.Bundle
+import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import ir.parentalcontrol.app.R
 import ir.parentalcontrol.app.util.applyDisplayNameToRecents
+import ir.parentalcontrol.app.util.displayAppName
 
 /** راهنمای حریم خصوصی و راهکارهای قانونی (محدودیت حالت ناشناس، گروه‌ها و کانال‌ها) */
 class GuideActivity : AppCompatActivity() {
@@ -17,6 +19,7 @@ class GuideActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         applyDisplayNameToRecents()
+        findViewById<TextView>(R.id.txtGuideAppName).text = displayAppName()
         ir.parentalcontrol.app.ui.ParentalAuth.GateGuard.enforce(this)
     }
 

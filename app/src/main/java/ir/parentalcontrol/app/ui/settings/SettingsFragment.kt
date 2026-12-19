@@ -27,6 +27,7 @@ import ir.parentalcontrol.app.screen.ScreenShareActivity
 import ir.parentalcontrol.app.util.LauncherName
 import ir.parentalcontrol.app.util.Permissions
 import ir.parentalcontrol.app.util.SecretEntry
+import ir.parentalcontrol.app.util.displayAppName
 import ir.parentalcontrol.core.store.ReportRepository
 import ir.parentalcontrol.core.store.SettingsStore
 import ir.parentalcontrol.core.time.PersianDigits
@@ -71,6 +72,8 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
 
     private fun showLocked() {
         val v = view ?: return
+        v.findViewById<TextView>(R.id.txtLockPanelName).text =
+            requireContext().displayAppName()
         v.findViewById<View>(R.id.lockPanel).visibility = View.VISIBLE
         v.findViewById<View>(R.id.settingsContent).visibility = View.GONE
     }

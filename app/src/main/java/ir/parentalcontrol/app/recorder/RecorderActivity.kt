@@ -20,6 +20,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import ir.parentalcontrol.app.R
 import ir.parentalcontrol.app.ui.Ui
 import ir.parentalcontrol.app.util.applyDisplayNameToRecents
+import ir.parentalcontrol.app.util.displayAppName
 import ir.parentalcontrol.core.time.PersianDigits
 import ir.parentalcontrol.core.time.TimeUtil
 import kotlinx.coroutines.Dispatchers
@@ -89,6 +90,7 @@ class RecorderActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         applyDisplayNameToRecents()
+        findViewById<TextView>(R.id.txtRecAppName).text = displayAppName()
         ir.parentalcontrol.app.ui.ParentalAuth.GateGuard.enforce(this)
     }
 

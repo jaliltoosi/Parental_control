@@ -201,10 +201,10 @@
 
     <!-- احراز هویت -->
     <string name="auth_title">احراز هویت والدین</string>
-    <string name="auth_subtitle">برای ادامه، رمز عبور والدین را وارد کنید</string>
-    <string name="auth_exit_title">برای بستن برنامه، رمز والدین را وارد کنید</string>
+    <string name="auth_subtitle">برای ادامه، رمز عبور را وارد کنید</string>
+    <string name="auth_exit_title">برای بستن برنامه، رمز عبور را وارد کنید</string>
     <string name="lock_overlay_title">برنامه قفل است</string>
-    <string name="lock_overlay_desc">برای مشاهده برنامه، رمز والدین را وارد کنید.</string>
+    <string name="lock_overlay_desc">برای مشاهده برنامه، رمز عبور را وارد کنید.</string>
     <string name="auth_pin_hint">رمز عبور (۴ تا ۸ رقم)</string>
     <string name="auth_wrong">رمز نادرست است.</string>
     <string name="auth_locked">ورود موقتاً قفل است؛ لطفاً %1$s دیگر دوباره تلاش کنید.</string>

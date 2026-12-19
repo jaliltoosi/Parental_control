@@ -19,6 +19,7 @@ import ir.parentalcontrol.app.util.LauncherName
 import ir.parentalcontrol.app.util.Permissions
 import ir.parentalcontrol.app.util.SecretEntry
 import ir.parentalcontrol.app.util.applyDisplayNameToRecents
+import ir.parentalcontrol.app.util.displayAppName
 import ir.parentalcontrol.core.store.SettingsStore
 import ir.parentalcontrol.monitor.BrowserAccessibilityService
 import ir.parentalcontrol.monitor.MonitorService
@@ -71,6 +72,7 @@ class OnboardingActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         applyDisplayNameToRecents()
+        findViewById<TextView>(R.id.txtOnboardingAppName).text = displayAppName()
         refresh()
     }
 

@@ -9,6 +9,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import ir.parentalcontrol.app.R
 import ir.parentalcontrol.app.util.applyDisplayNameToRecents
+import ir.parentalcontrol.app.util.displayAppName
 import ir.parentalcontrol.core.KnownPackages
 import ir.parentalcontrol.core.model.DailyReport
 import ir.parentalcontrol.core.model.MAX_TIMELINE_POINTS
@@ -57,6 +58,7 @@ class ReportDetailActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         applyDisplayNameToRecents()
+        findViewById<TextView>(R.id.txtDetailAppName).text = displayAppName()
         ir.parentalcontrol.app.ui.ParentalAuth.GateGuard.enforce(this)
     }
 

@@ -13,6 +13,7 @@ import ir.parentalcontrol.app.R
 import ir.parentalcontrol.app.ui.ParentalAuth
 import ir.parentalcontrol.app.ui.Ui
 import ir.parentalcontrol.app.util.applyDisplayNameToRecents
+import ir.parentalcontrol.app.util.displayAppName
 import ir.parentalcontrol.core.store.SettingsStore
 import ir.parentalcontrol.core.util.ShareUid
 import kotlinx.coroutines.Dispatchers
@@ -83,6 +84,7 @@ class ParentViewerActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         applyDisplayNameToRecents()
+        findViewById<TextView>(R.id.txtViewerAppName).text = displayAppName()
         ParentalAuth.GateGuard.enforce(this)
     }
 

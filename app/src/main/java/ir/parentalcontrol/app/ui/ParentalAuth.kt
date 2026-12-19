@@ -8,6 +8,7 @@ import androidx.lifecycle.lifecycleScope
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.textfield.TextInputEditText
 import ir.parentalcontrol.app.R
+import ir.parentalcontrol.app.util.displayAppName
 import ir.parentalcontrol.core.store.SettingsStore
 import ir.parentalcontrol.core.time.PersianDigits
 import kotlinx.coroutines.Dispatchers
@@ -120,7 +121,7 @@ object ParentalAuth {
                 }
             )
             val info = BiometricPrompt.PromptInfo.Builder()
-                .setTitle(activity.getString(R.string.auth_title))
+                .setTitle(activity.displayAppName())
                 .setSubtitle(activity.getString(R.string.auth_subtitle))
                 .setAllowedAuthenticators(
                     BiometricManager.Authenticators.BIOMETRIC_WEAK or
@@ -144,22 +145,22 @@ object ParentalAuth {
     fun authenticateWithPin(
         activity: FragmentActivity,
         settings: SettingsStore,
-        titleRes: Int,
+        messageRes: Int,
         onResult: (Boolean) -> Unit
     ) {
         if (!settings.hasPin()) {
             showSetPin(activity, settings, onResult)
             return
         }
-        showPin(activity, settings, onResult, titleRes)
+        showPin(activity, settings, onResult, messageRes)
     }
 
-    /** دیالوگ رمز عبور */
+    /** دیالوگ رمز عبور — عنوان دیالوگ همان نام نمایشی برنامه است */
     private fun showPin(
         activity: FragmentActivity,
         settings: SettingsStore,
         onResult: (Boolean) -> Unit,
-        titleRes: Int = R.string.auth_title
+        messageRes: Int = R.string.auth_subtitle
     ) {
         var settled = false
         var verifying = false
@@ -172,7 +173,7 @@ object ParentalAuth {
         val lockRemaining = settings.pinLockRemainingMs()
         if (lockRemaining > 0) {
             MaterialAlertDialogBuilder(activity)
-                .setTitle(titleRes)
+                .setTitle(activity.displayAppName())
                 .setMessage(
                     activity.getString(R.string.auth_locked, formatDuration(lockRemaining))
                 )
@@ -185,7 +186,8 @@ object ParentalAuth {
         val dialogView = activity.layoutInflater.inflate(R.layout.dialog_pin_verify, null)
         val input = dialogView.findViewById<TextInputEditText>(R.id.pinInput)
         MaterialAlertDialogBuilder(activity)
-            .setTitle(titleRes)
+            .setTitle(activity.displayAppName())
+            .setMessage(activity.getString(messageRes))
             .setView(dialogView)
             .setCancelable(true)
             .setPositiveButton(android.R.string.ok) { _, _ ->
@@ -254,7 +256,8 @@ object ParentalAuth {
         val second = dialogView.findViewById<TextInputEditText>(R.id.pinConfirmInput)
 
         MaterialAlertDialogBuilder(activity)
-            .setTitle(R.string.pin_new_title)
+            .setTitle(activity.displayAppName())
+            .setMessage(R.string.pin_new_title)
             .setView(dialogView)
             .setCancelable(true)
             .setPositiveButton(android.R.string.ok) { _, _ ->

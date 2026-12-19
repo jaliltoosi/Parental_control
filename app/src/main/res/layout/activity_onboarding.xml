@@ -12,8 +12,17 @@
         android:padding="16dp">
 
         <TextView
+            android:id="@+id/txtOnboardingAppName"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:textColor="@color/primary"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
             android:text="@string/onboard_title"
             android:textColor="@color/primary"
             android:textSize="22sp"
