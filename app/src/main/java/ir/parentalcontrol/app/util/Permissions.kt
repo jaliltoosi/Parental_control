@@ -38,4 +38,40 @@ object Permissions {
         return context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) ==
             android.content.pm.PackageManager.PERMISSION_GRANTED
     }
+
+    /** مجوز میکروفون (فقط برای ضبط دستی و آشکار صدا) */
+    fun hasMicPermission(context: Context): Boolean =
+        context.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) ==
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+
+    /** آیا برنامه از بهینه‌سازی باتری (Doze) مستثنا شده است؟ */
+    fun isIgnoringBatteryOptimizations(context: Context): Boolean {
+        return try {
+            val pm = context.getSystemService(android.os.PowerManager::class.java)
+            pm?.isIgnoringBatteryOptimizations(context.packageName) ?: false
+        } catch (e: Exception) {
+            false
+        }
+    }
+
+    /** باز کردن صفحه بهینه‌سازی باتری؛ در صورت نبودن، صفحه جزئیات برنامه باز می‌شود */
+    fun openBatteryOptimizationSettings(context: Context) {
+        val flags = Intent.FLAG_ACTIVITY_NEW_TASK
+        try {
+            context.startActivity(
+                Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS).addFlags(flags)
+            )
+        } catch (e: Exception) {
+            try {
+                context.startActivity(
+                    Intent(
+                        Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                        android.net.Uri.parse("package:${context.packageName}")
+                    ).addFlags(flags)
+                )
+            } catch (ignored: Exception) {
+                // صفحه تنظیمات در دسترس نیست
+            }
+        }
+    }
 }

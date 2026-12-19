@@ -8,6 +8,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import ir.parentalcontrol.app.R
+import ir.parentalcontrol.app.util.applyDisplayNameToRecents
 import ir.parentalcontrol.core.KnownPackages
 import ir.parentalcontrol.core.model.DailyReport
 import ir.parentalcontrol.core.model.MAX_TIMELINE_POINTS
@@ -55,6 +56,7 @@ class ReportDetailActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        applyDisplayNameToRecents()
         ir.parentalcontrol.app.ui.ParentalAuth.GateGuard.enforce(this)
     }
 
@@ -67,7 +69,9 @@ class ReportDetailActivity : AppCompatActivity() {
             "screen" -> renderDay(report, dateFa)
             "anon" -> renderAnon(report, dateFa)
             "app" -> if (parts.size >= 3) renderApp(report, parts[2], dateFa)
-            "site" -> if (parts.size >= 3) renderSite(report, parts[2], dateFa)
+            "site" -> if (parts.size >= 3) {
+                renderSite(report, parts[2], parts.getOrNull(3) == "true", dateFa)
+            }
             "alert" -> if (parts.size >= 3) renderAlert(report, id.substringAfter("|${parts[1]}|"), dateFa)
             "note" -> if (parts.size >= 3) renderNote(report, parts[2], dateFa)
         }
@@ -188,9 +192,10 @@ class ReportDetailActivity : AppCompatActivity() {
     }
 
     /** جزئیات یک دامنه بازدیدشده */
-    private fun renderSite(r: DailyReport, host: String, dateFa: String) {
-        val blockedKey = r.sites.find { it.host == host && it.blocked }
-        val site = blockedKey ?: r.sites.find { it.host == host }
+    private fun renderSite(r: DailyReport, host: String, blocked: Boolean, dateFa: String) {
+        // همان رکوردی نمایش داده می‌شود که کاربر روی آن زده (مسدود یا غیرمسدود)
+        val site = r.sites.find { it.host == host && it.blocked == blocked }
+            ?: r.sites.find { it.host == host }
         if (site == null) {
             paragraph(getString(R.string.detail_not_found))
             return
@@ -216,6 +221,22 @@ class ReportDetailActivity : AppCompatActivity() {
                 site.times.takeLast(MAX_TIMELINE_POINTS)
                     .joinToString("، ") { TimeUtil.formatTime(it) }
             )
+        }
+
+        // کانال/گروه/لینک‌های بازدیدشده در این دامنه (فقط مسیر، بدون پارامتر)
+        if (site.links.isNotEmpty()) {
+            val l = section(getString(R.string.detail_site_links))
+            site.links.forEach { link ->
+                paragraphIn(l, "• ${site.host}$link")
+            }
+        }
+
+        // عبارت‌های جست‌وجوشده در این دامنه (فقط پارامترهای استاندارد جست‌وجو)
+        if (site.queries.isNotEmpty()) {
+            val qSection = section(getString(R.string.detail_site_queries))
+            site.queries.forEach { q ->
+                paragraphIn(qSection, "• «$q»")
+            }
         }
 
         val related = r.alerts.filter { it.key == "BLOCKED_SITE@${r.date}@$host" }

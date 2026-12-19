@@ -371,5 +371,14 @@
             android:padding="12dp"
             android:text="@string/btn_start"
             android:textSize="16sp" />
+
+        <!-- والدین روی گوشی خودشان این دکمه را می‌زنند تا با حساب والدین صفحه فرزند را زنده ببینند -->
+        <Button
+            android:id="@+id/btnParentViewer"
+            style="?attr/materialButtonOutlinedStyle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:text="@string/onboard_parent_viewer" />
     </LinearLayout>
 </ScrollView>

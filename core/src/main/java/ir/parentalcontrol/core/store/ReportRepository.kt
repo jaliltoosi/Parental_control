@@ -115,6 +115,12 @@ object ReportRepository {
                             times = (it.times + visit.times)
                                 .distinct()
                                 .sorted()
+                                .takeLast(MAX_TIMELINE_POINTS),
+                            links = (it.links + visit.links)
+                                .distinct()
+                                .takeLast(MAX_TIMELINE_POINTS),
+                            queries = (it.queries + visit.queries)
+                                .distinct()
                                 .takeLast(MAX_TIMELINE_POINTS)
                         )
                     } else it
@@ -138,8 +144,15 @@ object ReportRepository {
     private fun writeLocked(report: DailyReport) {
         val file = fileFor(report.date)
         val bytes = ReportCodec.toJson(report).toByteArray(Charsets.UTF_8)
-        // نوشتن مستقیم: نام فایل بخشی از کلید GCM است، بنابراین rename ممکن نیست
-        file.writeBytes(AesCipher.encrypt(bytes))
+        val encrypted = AesCipher.encrypt(bytes)
+        // نوشتن اتمی: ابتدا در فایل موقت، سپس جایگزینی فایل اصلی تا قطع ناگهانی
+        // برق/کشته‌شدن برنامه باعث خراب شدن گزارش روز نشود.
+        val tmp = File(file.parentFile, file.name + ".tmp")
+        tmp.writeBytes(encrypted)
+        if (!tmp.renameTo(file)) {
+            file.writeBytes(encrypted)
+            tmp.delete()
+        }
     }
 
     private fun emptyReport(dateKey: String) =

@@ -72,6 +72,9 @@ BrowserAccessibilityService (همیشه، محدود به بسته مرورگر�
 | آمار استفاده | `PACKAGE_USAGE_STATS` (appops) | استانداردترین API برای مدت/تعداد باز شدن |
 | اعلان | `POST_NOTIFICATIONS` (۳۳+) | هشدارهای عبور از محدودیت |
 | راه‌اندازی مجدد | `RECEIVE_BOOT_COMPLETED` | پایش پس از ریبوت دستگاه |
+| `ScreenShareService` | `FOREGROUND_SERVICE_MEDIA_PROJECTION` + `MediaProjection` | اشتراک زنده صفحه فقط با تأیید صریح کاربر در پنجره سیستمی |
+| `ScreenShareService` / `ParentViewerActivity` | `INTERNET` | فقط سرور/مشتری HTTP روی شبکه محلی (Wi-Fi مشترک) با Basic Auth حساب والدین (PBKDF2)؛ بدون سرور خارجی |
+| ضبط صدا | `RECORD_AUDIO` | فقط ضبط دستی و آشکار در `RecorderActivity` |
 
 **طراحی کم‌مصرف باتری:** بدون WakeLock، همگام‌سازی هر ۱۵ دقیقه روی Executor جدا، کوئری‌های تجمیعی (نه رهگیری لحظه‌ای)، پیمایش محدود گره‌های UI.
 

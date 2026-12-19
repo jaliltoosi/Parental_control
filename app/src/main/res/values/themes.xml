@@ -8,7 +8,42 @@
         <item name="colorSurface">@color/surface</item>
         <item name="colorOnSurface">@color/on_surface</item>
         <item name="android:statusBarColor">@color/primary_dark</item>
+        <item name="android:navigationBarColor">@color/surface</item>
         <item name="android:windowBackground">@color/bg</item>
         <item name="android:layoutDirection">rtl</item>
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.ParentalControl.Dialog</item>
+        <item name="shapeAppearanceSmallComponent">@style/ShapeAppearance.ParentalControl.Small</item>
+        <item name="shapeAppearanceMediumComponent">@style/ShapeAppearance.ParentalControl.Medium</item>
+        <item name="shapeAppearanceLargeComponent">@style/ShapeAppearance.ParentalControl.Large</item>
+    </style>
+
+    <!-- پنجره‌های باز شونده (دیالوگ‌ها): گوشه‌های گرد، رنگ‌بندی هماهنگ و دکمه‌های شیک‌تر -->
+    <style name="ThemeOverlay.ParentalControl.Dialog" parent="ThemeOverlay.Material3.MaterialAlertDialog">
+        <item name="colorPrimary">@color/primary</item>
+        <item name="colorOnPrimary">@color/surface</item>
+        <item name="colorSurface">@color/surface</item>
+        <item name="colorSurfaceContainerHigh">@color/surface</item>
+        <item name="colorOnSurface">@color/on_surface</item>
+        <item name="shapeAppearanceMediumComponent">@style/ShapeAppearance.ParentalControl.Dialog</item>
+    </style>
+
+    <style name="ShapeAppearance.ParentalControl.Small" parent="ShapeAppearance.Material3.SmallComponent">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">10dp</item>
+    </style>
+
+    <style name="ShapeAppearance.ParentalControl.Medium" parent="ShapeAppearance.Material3.MediumComponent">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">14dp</item>
+    </style>
+
+    <style name="ShapeAppearance.ParentalControl.Large" parent="ShapeAppearance.Material3.LargeComponent">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">20dp</item>
+    </style>
+
+    <style name="ShapeAppearance.ParentalControl.Dialog" parent="ShapeAppearance.Material3.LargeComponent">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">22dp</item>
     </style>
 </resources>

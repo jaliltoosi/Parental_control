@@ -18,7 +18,9 @@ import ir.parentalcontrol.core.util.DomainUtil
  * سرویس دسترسی‌پذیری برای «خواندن آدرس دامنه در مرورگرهای شناخته‌شده».
  *
  * شفافیت و حریم خصوصی:
- *  - فقط «میزبان دامنه» (مثلاً example.com) ثبت می‌شود؛ نه آدرس کامل، نه متن صفحه،
+ *  - «میزبان دامنه» (مثلاً example.com) + «مسیر لینک» (مثلاً نام کانال/گروه) + «عبارت جست‌وجو»
+ *    (فقط پارامترهای استاندارد جست‌وجو مثل q/query) ثبت می‌شود؛
+ *    نه آدرس کامل، نه پارامترهای حساس (توکن/رمز)، نه متن صفحه،
  *    نه رمز عبور و نه هیچ داده خصوصی دیگر.
  *  - این قابلیت در پیکربندی AccessibilityService فقط به بسته‌های مرورگر محدود شده است.
  *  - تشخیص حالت ناشناس (Incognito) برای «گزارش صادقانه محدودیت ثبت تاریخچه» است،
@@ -52,6 +54,8 @@ class BrowserAccessibilityService : AccessibilityService() {
     private lateinit var bgHandler: Handler
 
     private var lastHost: String? = null
+    private var lastLink: String? = null
+    private var lastQuery: String? = null
     private var lastHostAt = 0L
     private var lastAnonAt = 0L
 
@@ -86,21 +90,22 @@ class BrowserAccessibilityService : AccessibilityService() {
             null
         }
 
-        var foundHost: String? = null
+        var foundUrl: String? = null
         var anonSignal = texts.any { containsAnonKeyword(it) }
         if (root != null) {
             val counter = intArrayOf(0)
-            foundHost = walk(root, 0, counter) { node, text ->
+            foundUrl = walk(root, 0, counter) { node, text ->
                 if (!anonSignal && containsAnonKeyword(text)) anonSignal = true
-                extractHost(text)
+                extractUrl(text)
             }
         }
 
         // پردازش سنگین در رشته پس‌زمینه
-        val host = foundHost
+        if (!this::bgHandler.isInitialized) return
+        val url = foundUrl
         bgHandler.post {
             try {
-                handleVisit(host, anonSignal, now)
+                handleVisit(url, anonSignal, now)
             } catch (e: Exception) {
                 Log.w(TAG, "visit handling failed", e)
             }
@@ -126,41 +131,60 @@ class BrowserAccessibilityService : AccessibilityService() {
         if (depth > 6 || counter[0] > MAX_NODES) return null
         counter[0]++
 
+        // اولین آدرس پیدا‌شده نگه داشته می‌شود، اما پیمایش برای یافتن نشانه‌های
+        // حالت ناشناس تا انتهای گره‌ها (در محدوده مجاز) ادامه پیدا می‌کند.
+        var found: String? = null
         val text = buildString {
             node.text?.let { append(it) }
             if (isNotEmpty()) append(' ')
             node.contentDescription?.let { append(it) }
         }
         if (text.isNotBlank()) {
-            onNode(node, text)?.let { return it }
+            onNode(node, text)?.let { if (found == null) found = it }
         }
 
         for (i in 0 until node.childCount) {
             val child = node.getChild(i) ?: continue
-            walk(child, depth + 1, counter, onNode)?.let { return it }
+            val fromChild = walk(child, depth + 1, counter, onNode)
+            if (found == null && fromChild != null) found = fromChild
         }
-        return null
+        return found
     }
 
-    // ---------- استخراج دامنه ----------
+    // ---------- استخراج دامنه و مسیر لینک ----------
 
-    private fun extractHost(text: String): String? {
+    /** استخراج آدرس معتبر (با طرح http/https) از متن نوار مرورگر */
+    private fun extractUrl(text: String): String? {
         val trimmed = text.trim()
         if (trimmed.isEmpty() || trimmed.length > 2048) return null
         if (trimmed.contains(' ') || trimmed.contains('\n')) {
             // آدرس نوار مرورگر نباید فاصله داشته باشد
             return null
         }
-        val candidate = when {
+        return when {
             trimmed.startsWith("http://", true) || trimmed.startsWith("https://", true) -> trimmed
-            trimmed.contains("://") -> return null
+            trimmed.contains("://") -> null
             trimmed.contains('.') && !trimmed.contains(' ') ->
                 if (trimmed.matches(Regex("""^[A-Za-z0-9\-._~%]+(?:\.[A-Za-z0-9\-._~%]+)+(:\d+)?(?:[/?#].*)?$""")))
                     "https://$trimmed"
-                else return null
-            else -> return null
+                else null
+            else -> null
         }
-        return DomainUtil.normalizeHost(candidate)
+    }
+
+    /**
+     * مسیر لینک بدون پارامترها و بدون fragment (مثلاً `/channelname` برای t.me/channelname).
+     *
+     * فقط بخش مسیر (که هویت کانال/گروه/لینک را مشخص می‌کند) نگه‌داشته می‌شود؛
+     * پارامترها (عبارت جستجو، توکن، شناسه اشتراک) هرگز ذخیره نمی‌شوند.
+     */
+    private fun extractPath(raw: String): String {
+        val afterScheme = raw.substringAfter("://", raw)
+        val path = afterScheme.substringAfter('/', "").substringBefore('?').substringBefore('#')
+        if (path.isEmpty()) return ""
+        val clean = path.trim('/')
+        if (clean.isEmpty()) return ""
+        return "/" + clean.take(160)
     }
 
     private fun containsAnonKeyword(text: String): Boolean {
@@ -170,7 +194,7 @@ class BrowserAccessibilityService : AccessibilityService() {
 
     // ---------- ثبت ----------
 
-    private fun handleVisit(host: String?, anon: Boolean, now: Long) {
+    private fun handleVisit(url: String?, anon: Boolean, now: Long) {
         val dateKey = TimeUtil.todayKey()
 
         // شمارش نشست حالت ناشناس (با محدودیت نرخ)
@@ -188,9 +212,15 @@ class BrowserAccessibilityService : AccessibilityService() {
             )
         }
 
-        if (host == null) return
-        if (host == lastHost && now - lastHostAt < MIN_GAP_MS) return
+        if (url == null) return
+        val host = DomainUtil.normalizeHost(url) ?: return
+        val link = extractPath(url)
+        val query = DomainUtil.extractSearchQuery(url)
+        // جلوگیری از ثبت تکراری: همان دامنه، لینک و عبارت جست‌وجو در بازه کوتاه
+        if (host == lastHost && link == lastLink && query == lastQuery && now - lastHostAt < MIN_GAP_MS) return
         lastHost = host
+        lastLink = link
+        lastQuery = query
         lastHostAt = now
 
         val settings = ir.parentalcontrol.core.store.SettingsStore(this)
@@ -204,7 +234,9 @@ class BrowserAccessibilityService : AccessibilityService() {
                 firstAt = now,
                 lastAt = now,
                 blocked = blocked,
-                times = listOf(now)
+                times = listOf(now),
+                links = if (link.isEmpty()) emptyList() else listOf(link),
+                queries = if (query == null) emptyList() else listOf(query)
             )
         )
 

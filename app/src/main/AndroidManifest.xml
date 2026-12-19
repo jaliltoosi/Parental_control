@@ -13,6 +13,13 @@
     <uses-permission android:name="android.permission.VIBRATE" />
     <!-- ضبط صدا: فقط برای قابلیت دستی و آشکار «ضبط صدا» داخل برنامه -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!--
+        اینترنت: فقط برای «نمایش زنده صفحه» روی شبکه محلی (Wi-Fi مشترک) با احراز هویت والدین.
+        هیچ داده‌ای به سرور خارجی ارسال نمی‌شود.
+    -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- سرویس پیش‌زمینه اشتراک صفحه (اندروید ۱۴+، نوع mediaProjection) -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
 
     <!-- نمایش فهرست برنامه‌های نصب‌شده بدون QUERY_ALL_PACKAGES -->
     <queries>
@@ -29,7 +36,8 @@
         android:icon="@drawable/ic_launcher"
         android:label="@string/app_name"
         android:supportsRtl="true"
-        android:theme="@style/Theme.ParentalControl">
+        android:theme="@style/Theme.ParentalControl"
+        android:usesCleartextTraffic="true">
 
         <activity
             android:name=".MainActivity"
@@ -41,9 +49,67 @@
             </intent-filter>
         </activity>
 
+        <!--
+            نام‌های آماده آیکون صفحه اصلی (activity-alias)
+            تغییر نام آیکون فقط از بین همین فهرست ممکن است (محدودیت اندروید).
+            فعال/غیرفعال‌سازی از داخل برنامه با LauncherName انجام می‌شود.
+        -->
+        <activity-alias
+            android:name=".AliasWeather"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@drawable/ic_launcher"
+            android:label="@string/launcher_weather"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".AliasCalc"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@drawable/ic_launcher"
+            android:label="@string/launcher_calc"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".AliasNotes"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@drawable/ic_launcher"
+            android:label="@string/launcher_notes"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".AliasCalendar"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@drawable/ic_launcher"
+            android:label="@string/launcher_calendar"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <!-- فقط از داخل خود برنامه باز می‌شود؛ برنامه‌های دیگر نباید بتوانند رمز جدید تعیین کنند -->
         <activity
             android:name=".OnboardingActivity"
-            android:exported="true" />
+            android:exported="false" />
 
         <activity
             android:name=".ui.guide.GuideActivity"
@@ -59,6 +125,24 @@
             android:name=".ui.reports.ReportDetailActivity"
             android:exported="false"
             android:label="@string/type_app" />
+
+        <!-- اشتراک زنده صفحه روی گوشی تحت پایش (فقط پس از تأیید صریح MediaProjection) -->
+        <activity
+            android:name=".screen.ScreenShareActivity"
+            android:exported="false"
+            android:label="@string/screen_share_title" />
+
+        <!-- مشاهده زنده صفحه فرزند روی گوشی والدین (اتصال فقط در شبکه محلی) -->
+        <activity
+            android:name=".screen.ParentViewerActivity"
+            android:exported="false"
+            android:label="@string/parent_viewer_title" />
+
+        <service
+            android:name=".screen.ScreenShareService"
+            android:exported="false"
+            android:foregroundServiceType="mediaProjection"
+            android:stopWithTask="true" />
 
         <provider
             android:name="androidx.core.content.FileProvider"

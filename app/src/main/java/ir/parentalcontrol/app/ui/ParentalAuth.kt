@@ -1,20 +1,18 @@
 package ir.parentalcontrol.app.ui
 
-import android.text.InputType
-import android.widget.EditText
-import android.widget.LinearLayout
-import android.widget.Toast
-import androidx.appcompat.app.AlertDialog
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.lifecycleScope
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.textfield.TextInputEditText
 import ir.parentalcontrol.app.R
 import ir.parentalcontrol.core.store.SettingsStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.lang.ref.WeakReference
 
 /**
  * قفل والدین: بازه زمانی معتبر بودن احراز هویت + ورود با بیومتریک یا رمز.
@@ -56,17 +54,30 @@ object ParentalAuth {
      * فعالیت بسته می‌شود تا محتوا بدون احراز هویت دیده نشود.
      */
     object GateGuard {
-        private var showing = false
+        /**
+         * فعالیتی که احراز هویت روی آن در جریان است.
+         *
+         * با مرجع «ضعیف» نگه‌داشته می‌شود تا اگر فعالیت در میانه احراز هویت از بین رفت
+         * (مثلاً کشته شدن فرآیند یا چرخش صفحه)، پرچم گیر نکند و در فراخوانی بعدی
+         * احراز هویت دوباره نمایش داده شود — قبلاً همین گیرکردن باعث دور زدن رمز می‌شد.
+         */
+        private var showing: WeakReference<FragmentActivity>? = null
 
         fun enforce(activity: FragmentActivity) {
-            if (showing || activity.isFinishing || activity.isDestroyed) return
+            if (activity.isFinishing || activity.isDestroyed) return
+            val active = showing?.get()
+            if (active != null && !active.isFinishing && !active.isDestroyed) return
             val settings = SettingsStore(activity)
             if (!settings.onboardingDone || !settings.hasPin()) return
             if (ParentalGate.isUnlocked()) return
 
-            showing = true
+            val ref = WeakReference(activity)
+            showing = ref
+            var settled = false
             authenticate(activity, settings) { ok ->
-                showing = false
+                if (settled) return@authenticate
+                settled = true
+                if (showing === ref) showing = null
                 if (!ok && !activity.isFinishing && !activity.isDestroyed) {
                     activity.finish()
                 }
@@ -127,79 +138,96 @@ object ParentalAuth {
 
     /** دیالوگ رمز عبور */
     private fun showPin(activity: FragmentActivity, settings: SettingsStore, onResult: (Boolean) -> Unit) {
-        val input = EditText(activity).apply {
-            hint = activity.getString(R.string.auth_pin_hint)
-            inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD
-            maxLines = 1
-            setPadding(48, 24, 48, 24)
+        var settled = false
+        var verifying = false
+        fun deliver(ok: Boolean) {
+            if (settled) return
+            settled = true
+            onResult(ok)
         }
-        AlertDialog.Builder(activity)
+        val dialogView = activity.layoutInflater.inflate(R.layout.dialog_pin_verify, null)
+        val input = dialogView.findViewById<TextInputEditText>(R.id.pinInput)
+        MaterialAlertDialogBuilder(activity)
             .setTitle(R.string.auth_title)
-            .setView(input)
+            .setView(dialogView)
             .setCancelable(true)
             .setPositiveButton(android.R.string.ok) { _, _ ->
-                val pin = input.text.toString()
+                verifying = true
+                val pin = input.text?.toString().orEmpty()
                 activity.lifecycleScope.launch {
-                    val ok = withContext(Dispatchers.IO) { settings.verifyPin(pin) }
+                    val ok = try {
+                        withContext(Dispatchers.IO) { settings.verifyPin(pin) }
+                    } catch (e: Exception) {
+                        false
+                    }
                     if (ok) {
                         ParentalGate.unlock()
-                        onResult(true)
+                        deliver(true)
                     } else {
-                        Toast.makeText(activity, R.string.auth_wrong, Toast.LENGTH_SHORT).show()
-                        onResult(false)
+                        Ui.message(activity, R.string.auth_wrong)
+                        deliver(false)
                     }
                 }
             }
-            .setNegativeButton(android.R.string.cancel) { _, _ -> onResult(false) }
+            .setNegativeButton(android.R.string.cancel) { _, _ -> deliver(false) }
+            // بسته شدن دیالوگ بدون فشردن دکمه (کلید بازگشت / لمس بیرون) نیز باید
+            // نتیجه «انصراف» را بدهد؛ در غیر این صورت احراز هویت هرگز تمام نمی‌شود.
+            .setOnDismissListener { if (!verifying) deliver(false) }
             .show()
     }
 
     /** دیالوگ تعیین/تغییر رمز */
     fun showSetPin(activity: FragmentActivity, settings: SettingsStore, onResult: (Boolean) -> Unit) {
-        val layout = LinearLayout(activity).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(48, 24, 48, 8)
+        var settled = false
+        var saving = false
+        fun deliver(ok: Boolean) {
+            if (settled) return
+            settled = true
+            onResult(ok)
         }
-        val first = EditText(activity).apply {
-            hint = activity.getString(R.string.pin_new_hint)
-            inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD
-            maxLines = 1
-        }
-        val second = EditText(activity).apply {
-            hint = activity.getString(R.string.pin_confirm_hint)
-            inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD
-            maxLines = 1
-        }
-        layout.addView(first)
-        layout.addView(second)
+        val dialogView = activity.layoutInflater.inflate(R.layout.dialog_pin_set, null)
+        val first = dialogView.findViewById<TextInputEditText>(R.id.pinNewInput)
+        val second = dialogView.findViewById<TextInputEditText>(R.id.pinConfirmInput)
 
-        AlertDialog.Builder(activity)
+        MaterialAlertDialogBuilder(activity)
             .setTitle(R.string.pin_new_title)
-            .setView(layout)
+            .setView(dialogView)
             .setCancelable(true)
             .setPositiveButton(android.R.string.ok) { _, _ ->
-                val a = first.text.toString()
-                val b = second.text.toString()
+                val a = first.text?.toString().orEmpty()
+                val b = second.text?.toString().orEmpty()
                 when {
                     a.length < 4 -> {
-                        Toast.makeText(activity, R.string.pin_too_short, Toast.LENGTH_SHORT).show()
-                        onResult(false)
+                        Ui.message(activity, R.string.pin_too_short)
+                        deliver(false)
                     }
                     a != b -> {
-                        Toast.makeText(activity, R.string.pin_mismatch, Toast.LENGTH_SHORT).show()
-                        onResult(false)
+                        Ui.message(activity, R.string.pin_mismatch)
+                        deliver(false)
                     }
                     else -> {
+                        saving = true
                         activity.lifecycleScope.launch {
-                            withContext(Dispatchers.IO) { settings.setPin(a) }
-                            ParentalGate.unlock()
-                            Toast.makeText(activity, R.string.pin_set, Toast.LENGTH_SHORT).show()
-                            onResult(true)
+                            val ok = try {
+                                withContext(Dispatchers.IO) { settings.setPin(a) }
+                                true
+                            } catch (e: Exception) {
+                                false
+                            }
+                            if (ok) {
+                                ParentalGate.unlock()
+                                Ui.message(activity, R.string.pin_set)
+                                deliver(true)
+                            } else {
+                                deliver(false)
+                            }
                         }
                     }
                 }
             }
-            .setNegativeButton(android.R.string.cancel) { _, _ -> onResult(false) }
+            .setNegativeButton(android.R.string.cancel) { _, _ -> deliver(false) }
+            // همانند دیالوگ رمز: بسته شدن بدون دکمه نباید نتیجه را معلق بگذارد
+            .setOnDismissListener { if (!saving) deliver(false) }
             .show()
     }
 }

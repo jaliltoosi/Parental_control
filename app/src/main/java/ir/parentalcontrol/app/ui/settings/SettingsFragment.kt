@@ -1,26 +1,35 @@
 package ir.parentalcontrol.app.ui.settings
 
+import android.Manifest
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
 import android.view.View
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
-import android.widget.Toast
-import androidx.appcompat.app.AlertDialog
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.switchmaterial.SwitchMaterial
+import com.google.android.material.textfield.TextInputEditText
+import com.google.android.material.textfield.TextInputLayout
 import ir.parentalcontrol.app.R
 import ir.parentalcontrol.app.ui.ParentalAuth
 import ir.parentalcontrol.app.ui.ParentalGate
+import ir.parentalcontrol.app.ui.Ui
 import ir.parentalcontrol.app.ui.guide.GuideActivity
+import ir.parentalcontrol.app.screen.ParentViewerActivity
+import ir.parentalcontrol.app.screen.ScreenShareActivity
+import ir.parentalcontrol.app.util.LauncherName
 import ir.parentalcontrol.app.util.Permissions
 import ir.parentalcontrol.core.store.ReportRepository
 import ir.parentalcontrol.core.store.SettingsStore
 import ir.parentalcontrol.core.time.PersianDigits
+import ir.parentalcontrol.monitor.BrowserAccessibilityService
 import ir.parentalcontrol.monitor.MonitorService
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -30,6 +39,22 @@ import kotlinx.coroutines.withContext
 class SettingsFragment : Fragment(R.layout.fragment_settings) {
 
     private lateinit var settings: SettingsStore
+
+    /** درخواست مجوز اعلان‌ها (Android 13+) — باید قبل از ساخت فرگمنت ثبت شود */
+    private val notifPermission =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) {
+            refreshPermissionStatuses()
+        }
+
+    /** درخواست مجوز میکروفون (فقط برای ضبط دستی و آشکار صدا) */
+    private val micPermission =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            Ui.message(
+                view,
+                if (granted) R.string.perm_mic_granted else R.string.perm_mic_denied
+            )
+            refreshPermissionStatuses()
+        }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         settings = SettingsStore(requireContext())
@@ -56,6 +81,14 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
         bind()
     }
 
+    override fun onResume() {
+        super.onResume()
+        // اگر قفل والدین پس از رفتن به پس‌زمینه بسته شده، محتوای تنظیمات دوباره پنهان می‌شود
+        if (!ParentalGate.isUnlocked()) showLocked()
+        // بازگشت از صفحه‌های مجوز اندروید → تازه‌سازی وضعیت‌ها
+        refreshPermissionStatuses()
+    }
+
     private fun bind() {
         val v = view ?: return
 
@@ -69,6 +102,11 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
             }
         }
 
+        // نام برنامه (پنهان‌سازی نام اصلی)
+        updateAppNameLabel()
+        v.findViewById<Button>(R.id.btnChangeAppName).setOnClickListener { editAppName() }
+        v.findViewById<Button>(R.id.btnLauncherName).setOnClickListener { pickLauncherName() }
+
         // محدودیت‌ها
         v.findViewById<EditText>(R.id.inputScreenLimit)
             .setText(PersianDigits.of(settings.screenDailyLimitMin))
@@ -76,11 +114,21 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
             .setText(PersianDigits.of(settings.socialDailyLimitMin))
 
         v.findViewById<Button>(R.id.btnSaveLimits).setOnClickListener {
-            val screen = v.findViewById<EditText>(R.id.inputScreenLimit).text.toString().filter { it.isDigit() }
-            val social = v.findViewById<EditText>(R.id.inputSocialLimit).text.toString().filter { it.isDigit() }
-            if (screen.isNotEmpty()) settings.screenDailyLimitMin = screen.toInt()
-            if (social.isNotEmpty()) settings.socialDailyLimitMin = social.toInt()
-            Toast.makeText(context, R.string.saved, Toast.LENGTH_SHORT).show()
+            // ارقام فارسی/عربی و انگلیسی هر دو پذیرفته می‌شوند
+            val screen = PersianDigits.toAscii(
+                v.findViewById<EditText>(R.id.inputScreenLimit).text.toString()
+            ).filter { it in '0'..'9' }.toIntOrNull()
+            val social = PersianDigits.toAscii(
+                v.findViewById<EditText>(R.id.inputSocialLimit).text.toString()
+            ).filter { it in '0'..'9' }.toIntOrNull()
+            if (screen != null) settings.screenDailyLimitMin = screen
+            if (social != null) settings.socialDailyLimitMin = social
+            // مقادیر ذخیره‌شده (پس از اعمال سقف مجاز) دوباره نمایش داده می‌شوند
+            v.findViewById<EditText>(R.id.inputScreenLimit)
+                .setText(PersianDigits.of(settings.screenDailyLimitMin))
+            v.findViewById<EditText>(R.id.inputSocialLimit)
+                .setText(PersianDigits.of(settings.socialDailyLimitMin))
+            Ui.message(view, R.string.saved)
         }
 
         // برنامه‌های اجتماعی
@@ -101,10 +149,13 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
             setOnCheckedChangeListener { _, checked -> settings.biometricEnabled = checked }
         }
 
+        // مجوزها
+        bindPermissionRows()
+
         v.findViewById<Button>(R.id.btnChangePin).setOnClickListener {
             ParentalAuth.authenticate(requireActivity(), settings) { ok ->
                 if (ok) ParentalAuth.showSetPin(requireActivity(), settings) {
-                    Toast.makeText(context, R.string.pin_set, Toast.LENGTH_SHORT).show()
+                    Ui.message(view, R.string.pin_set)
                 }
             }
         }
@@ -117,12 +168,191 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
             startActivity(Intent(requireContext(), ir.parentalcontrol.app.recorder.RecorderActivity::class.java))
         }
 
+        // نمایش زنده صفحه: تعریف حساب والدین + اشتراک گوشی + مشاهده از گوشی والدین
+        updateParentAccountLabel()
+        v.findViewById<Button>(R.id.btnParentAccount).setOnClickListener { editParentAccount() }
+        v.findViewById<Button>(R.id.btnScreenShare).setOnClickListener {
+            startActivity(Intent(requireContext(), ScreenShareActivity::class.java))
+        }
+        v.findViewById<Button>(R.id.btnParentViewer).setOnClickListener {
+            startActivity(Intent(requireContext(), ParentViewerActivity::class.java))
+        }
+
         updateStorageLabel()
         v.findViewById<Button>(R.id.btnDeleteAll).setOnClickListener { confirmDeleteAll() }
 
         v.findViewById<TextView>(R.id.txtAbout).text =
             getString(R.string.about_text, versionName())
     }
+
+    // ---------- نام برنامه ----------
+
+    private fun updateAppNameLabel() {
+        view?.findViewById<TextView>(R.id.txtAppNameCurrent)?.text =
+            getString(
+                R.string.app_name_current,
+                settings.displayNameOrDefault(getString(R.string.app_display_name))
+            )
+    }
+
+    /** پس از تغییر نام نمایشی: عنوان برنامه، اعلان سرویس و برچسب تنظیمات فوراً به‌روز می‌شوند */
+    private fun onDisplayNameChanged() {
+        updateAppNameLabel()
+        (activity as? ir.parentalcontrol.app.MainActivity)?.refreshDisplayName()
+        if (settings.monitoringEnabled) {
+            try {
+                MonitorService.start(requireContext().applicationContext)
+            } catch (e: Exception) {
+                // اگر سرویس قابل شروع نبود، در همگام‌سازی بعدی عنوان به‌روز می‌شود
+            }
+        }
+    }
+
+    /** دیالوگ تغییر نام نمایشی دلخواه (در همه جای برنامه و اعلان‌ها نمایش داده می‌شود) */
+    private fun editAppName() {
+        val dialogView = layoutInflater.inflate(R.layout.dialog_input, null)
+        dialogView.findViewById<TextInputLayout>(R.id.inputLayout).hint =
+            getString(R.string.app_name_hint)
+        val input = dialogView.findViewById<TextInputEditText>(R.id.inputText).apply {
+            setText(settings.appName)
+        }
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.app_name_section)
+            .setView(dialogView)
+            .setPositiveButton(R.string.btn_save) { _, _ ->
+                settings.appName = input.text?.toString().orEmpty()
+                onDisplayNameChanged()
+                Ui.message(view, R.string.saved)
+            }
+            .setNeutralButton(R.string.btn_reset_default) { _, _ ->
+                settings.appName = ""
+                onDisplayNameChanged()
+                Ui.message(view, R.string.saved)
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    /** انتخاب نام آیکون در صفحه اصلی (activity-alias — محدودیت اندروید) */
+    private fun pickLauncherName() {
+        val labels = LauncherName.labels(requireContext()).toTypedArray()
+        var checked = settings.launcherNameIndex.coerceIn(0, labels.size - 1)
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.launcher_name_title)
+            .setMessage(R.string.launcher_name_hint)
+            .setSingleChoiceItems(labels, checked) { _, i -> checked = i }
+            .setPositiveButton(R.string.btn_save) { _, _ ->
+                if (checked != settings.launcherNameIndex) {
+                    settings.launcherNameIndex = checked
+                    LauncherName.apply(requireContext(), checked)
+                }
+                Ui.message(view, R.string.saved)
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    // ---------- حساب والدین (نمایش زنده صفحه) ----------
+
+    private fun updateParentAccountLabel() {
+        view?.findViewById<TextView>(R.id.txtParentAccount)?.text =
+            if (settings.hasParentAccount()) {
+                getString(R.string.parent_account_current, settings.parentUsername)
+            } else {
+                getString(R.string.parent_account_none)
+            }
+    }
+
+    /** دیالوگ تعیین/تغییر نام کاربری و رمز عبور والدین برای مشاهده زنده صفحه */
+    private fun editParentAccount() {
+        val dialogView = layoutInflater.inflate(R.layout.dialog_parent_account, null)
+        val userLayout = dialogView.findViewById<TextInputLayout>(R.id.parentUserLayout)
+        val passLayout = dialogView.findViewById<TextInputLayout>(R.id.parentPassLayout)
+        val userInput = dialogView.findViewById<TextInputEditText>(R.id.parentUserInput).apply {
+            setText(settings.parentUsername)
+        }
+        val passInput = dialogView.findViewById<TextInputEditText>(R.id.parentPassInput)
+
+        val dialog = MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.parent_account_title)
+            .setView(dialogView)
+            .setPositiveButton(R.string.btn_save, null)
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+
+        // اعتبارسنجی پیش از بستن دیالوگ تا کاربر مجبور به تایپ دوباره نشود
+        dialog.getButton(android.content.DialogInterface.BUTTON_POSITIVE)?.setOnClickListener {
+            val username = userInput.text?.toString().orEmpty().trim()
+            val password = passInput.text?.toString().orEmpty()
+            val userOk = username.matches(Regex("^[A-Za-z0-9._-]{3,32}$"))
+            val passOk = password.length >= 6
+            userLayout.error = if (userOk) null else getString(R.string.parent_account_invalid_user)
+            passLayout.error = if (passOk) null else getString(R.string.parent_account_invalid_pass)
+            if (userOk && passOk) {
+                settings.setParentAccount(username, password)
+                updateParentAccountLabel()
+                dialog.dismiss()
+                Ui.message(view, R.string.parent_account_saved)
+            }
+        }
+    }
+
+    // ---------- مجوزها ----------
+
+    private fun bindPermissionRows() {
+        val v = view ?: return
+        v.findViewById<Button>(R.id.btnPermUsage).setOnClickListener {
+            Permissions.openUsageSettings(requireContext())
+        }
+        v.findViewById<Button>(R.id.btnPermA11y).setOnClickListener {
+            Permissions.openAccessibilitySettings(requireContext())
+        }
+        v.findViewById<Button>(R.id.btnPermNotif).setOnClickListener {
+            if (Build.VERSION.SDK_INT >= 33 &&
+                !Permissions.hasNotificationPermission(requireContext())
+            ) {
+                notifPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+            } else {
+                Ui.message(view, R.string.status_granted)
+            }
+        }
+        // میکروفون: درخواست مجوز سیستمی (فقط برای ضبط دستی و آشکار صدا)
+        v.findViewById<Button>(R.id.btnPermMic).setOnClickListener {
+            if (Permissions.hasMicPermission(requireContext())) {
+                Ui.message(view, R.string.perm_mic_granted)
+            } else {
+                micPermission.launch(Manifest.permission.RECORD_AUDIO)
+            }
+        }
+        // بهینه‌سازی باتری: باز کردن صفحه تنظیمات مربوطه (بدون نیاز به مجوز اضافه)
+        v.findViewById<Button>(R.id.btnPermBattery).setOnClickListener {
+            Permissions.openBatteryOptimizationSettings(requireContext())
+        }
+        refreshPermissionStatuses()
+    }
+
+    /** به‌روزرسانی وضعیت هر مجوز (با بازگشت از صفحات اندروید دوباره صدا زده می‌شود) */
+    private fun refreshPermissionStatuses() {
+        val v = view ?: return
+        if (v.findViewById<View>(R.id.settingsContent).visibility != View.VISIBLE) return
+        v.findViewById<TextView>(R.id.txtPermUsageStatus)?.text =
+            statusOf(Permissions.hasUsageAccess(requireContext()))
+        v.findViewById<TextView>(R.id.txtPermA11yStatus)?.text =
+            statusOf(BrowserAccessibilityService.isEnabled(requireContext()))
+        v.findViewById<TextView>(R.id.txtPermNotifStatus)?.text =
+            statusOf(Permissions.hasNotificationPermission(requireContext()))
+        v.findViewById<TextView>(R.id.txtPermMicStatus)?.text =
+            statusOf(Permissions.hasMicPermission(requireContext()))
+        v.findViewById<TextView>(R.id.txtPermBatteryStatus)?.text =
+            getString(
+                if (Permissions.isIgnoringBatteryOptimizations(requireContext()))
+                    R.string.perm_battery_ok
+                else R.string.perm_battery_limited
+            )
+    }
+
+    private fun statusOf(granted: Boolean): String =
+        getString(if (granted) R.string.status_granted else R.string.status_missing)
 
     // ---------- برچسب‌ها ----------
 
@@ -157,7 +387,7 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
                 setOnCloseIconClickListener {
                     settings.setSocialPackages(settings.socialPackages - pkg)
                     updateSocialLabel()
-                    Toast.makeText(context, R.string.social_removed, Toast.LENGTH_SHORT).show()
+                    Ui.message(view, R.string.social_removed)
                 }
             }
             container.addView(chip)
@@ -213,21 +443,21 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
             )
 
         if (installed.isEmpty()) {
-            Toast.makeText(context, R.string.no_data, Toast.LENGTH_SHORT).show()
+            Ui.message(view, R.string.no_data)
             return
         }
 
         val labels = installed.map { labelFor(pm, it) }.toTypedArray()
         val checked = BooleanArray(installed.size) { installed[it] in settings.socialPackages }
 
-        AlertDialog.Builder(requireContext())
+        MaterialAlertDialogBuilder(requireContext())
             .setTitle(R.string.social_pick_title)
             .setMultiChoiceItems(labels, checked) { _, i, isChecked -> checked[i] = isChecked }
             .setPositiveButton(android.R.string.ok) { _, _ ->
                 val selected = installed.filterIndexed { i, _ -> checked[i] }.toSet()
                 settings.setSocialPackages(selected)
                 updateSocialLabel()
-                Toast.makeText(context, R.string.saved, Toast.LENGTH_SHORT).show()
+                Ui.message(view, R.string.saved)
             }
             .setNegativeButton(android.R.string.cancel, null)
             .show()
@@ -237,7 +467,7 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
 
     private fun editBlocklist() {
         val items = settings.blocklist.sorted().toTypedArray()
-        AlertDialog.Builder(requireContext())
+        MaterialAlertDialogBuilder(requireContext())
             .setTitle(R.string.blocklist)
             .setItems(items) { _, which ->
                 confirmRemoveBlockItem(items[which])
@@ -248,7 +478,7 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
     }
 
     private fun confirmRemoveBlockItem(item: String) {
-        AlertDialog.Builder(requireContext())
+        MaterialAlertDialogBuilder(requireContext())
             .setMessage(item)
             .setPositiveButton(android.R.string.ok) { _, _ ->
                 settings.setBlocklist(settings.blocklist - item)
@@ -259,20 +489,19 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
     }
 
     private fun addBlockItem() {
-        val input = EditText(requireContext()).apply {
-            hint = getString(R.string.blocklist_add_hint)
-            maxLines = 1
-            setPadding(48, 24, 48, 24)
-        }
-        AlertDialog.Builder(requireContext())
+        val dialogView = layoutInflater.inflate(R.layout.dialog_input, null)
+        dialogView.findViewById<TextInputLayout>(R.id.inputLayout).hint =
+            getString(R.string.blocklist_add_hint)
+        val input = dialogView.findViewById<TextInputEditText>(R.id.inputText)
+        MaterialAlertDialogBuilder(requireContext())
             .setTitle(R.string.blocklist_dialog_title)
-            .setView(input)
+            .setView(dialogView)
             .setPositiveButton(android.R.string.ok) { _, _ ->
-                val value = input.text.toString().trim().lowercase().removePrefix("www.")
+                val value = input.text?.toString().orEmpty().trim().lowercase().removePrefix("www.")
                 if (value.contains('.')) {
                     settings.setBlocklist(settings.blocklist + value)
                     updateBlocklistLabel()
-                    Toast.makeText(context, R.string.saved, Toast.LENGTH_SHORT).show()
+                    Ui.message(view, R.string.saved)
                 }
             }
             .setNegativeButton(android.R.string.cancel, null)
@@ -284,16 +513,12 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
     private fun confirmDeleteAll() {
         ParentalAuth.authenticate(requireActivity(), settings) { ok ->
             if (!ok) return@authenticate
-            AlertDialog.Builder(requireContext())
+            MaterialAlertDialogBuilder(requireContext())
                 .setMessage(R.string.delete_all_confirm)
                 .setPositiveButton(android.R.string.ok) { _, _ ->
                     viewLifecycleOwner.lifecycleScope.launch {
                         val count = withContext(Dispatchers.IO) { ReportRepository.deleteAll() }
-                        Toast.makeText(
-                            context,
-                            getString(R.string.deleted_all, PersianDigits.of(count)),
-                            Toast.LENGTH_LONG
-                        ).show()
+                        Ui.message(view, getString(R.string.deleted_all, PersianDigits.of(count)))
                         updateStorageLabel()
                     }
                 }

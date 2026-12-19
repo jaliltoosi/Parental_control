@@ -49,6 +49,12 @@ object ReportCodec {
                     if (s.times.isNotEmpty()) {
                         put("t", JSONArray().apply { s.times.forEach { t -> put(t) } })
                     }
+                    if (s.links.isNotEmpty()) {
+                        put("lk", JSONArray().apply { s.links.forEach { l -> put(l) } })
+                    }
+                    if (s.queries.isNotEmpty()) {
+                        put("sq", JSONArray().apply { s.queries.forEach { q -> put(q) } })
+                    }
                 })
             }
         })
@@ -122,7 +128,9 @@ object ReportCodec {
                     firstAt = o.optLong("f"),
                     lastAt = o.optLong("u"),
                     blocked = o.optInt("b", 0) == 1,
-                    times = o.optJSONArray("t").toLongList()
+                    times = o.optJSONArray("t").toLongList(),
+                    links = o.optJSONArray("lk").toStringList(),
+                    queries = o.optJSONArray("sq").toStringList()
                 )
             )
         }
@@ -160,6 +168,16 @@ object ReportCodec {
         if (this == null) return emptyList()
         val out = ArrayList<Long>(length())
         for (i in 0 until length()) out.add(getLong(i))
+        return out
+    }
+
+    private fun JSONArray?.toStringList(): List<String> {
+        if (this == null) return emptyList()
+        val out = ArrayList<String>(length())
+        for (i in 0 until length()) {
+            val v = optString(i)
+            if (v.isNotEmpty()) out.add(v)
+        }
         return out
     }
 }

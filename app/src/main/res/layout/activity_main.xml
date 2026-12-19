@@ -12,7 +12,7 @@
         android:layout_height="?attr/actionBarSize"
         android:background="@color/primary"
         app:navigationIconTint="@color/surface"
-        app:title="@string/app_name"
+        app:title="@string/app_display_name"
         app:titleTextColor="@color/surface" />
 
     <FrameLayout

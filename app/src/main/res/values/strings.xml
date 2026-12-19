@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">controller</string>
+    <string name="app_name">برنامه کنترل والدین</string>
     <string name="app_display_name">برنامه کنترل والدین</string>
 
     <!-- پیمایش -->
@@ -15,19 +15,20 @@
     <string name="onboard_do">چه چیزی ثبت می‌شود</string>
     <string name="onboard_dont">چه چیزی هرگز ثبت نمی‌شود</string>
     <string name="onboard_item_do_1">• مدت استفاده، زمان اجرا و تعداد باز شدن هر برنامه</string>
-    <string name="onboard_item_do_2">• دامنه سایت‌های بازدیدشده در مرورگر (بدون آدرس کامل)</string>
+    <string name="onboard_item_do_2">• دامنه، مسیر لینک و عبارت‌های جست‌وجوشده در مرورگر (بدون آدرس کامل و بدون پارامترهای حساس مثل توکن یا رمز)</string>
     <string name="onboard_item_do_3">• تلاش برای ورود به سایت‌های فهرست مسدود</string>
     <string name="onboard_item_do_4">• هشدار عبور از محدودیت‌ها و شناسایی حالت ناشناس</string>
+    <string name="onboard_item_do_5">• نمایش زنده صفحه فقط با تأیید صریح شما، با حساب والدین و روی شبکه محلی (بدون ذخیره تصویر)</string>
     <string name="onboard_item_dont_1">• متن پیام‌ها، رمزهای عبور و اطلاعات خصوصی</string>
     <string name="onboard_item_dont_2">• محتوای صفحات، تصاویر و فایل‌های کاربران</string>
-    <string name="onboard_item_dont_3">• داده‌ای خارج از دستگاه — همه چیز محلی و رمزگذاری‌شده</string>
+    <string name="onboard_item_dont_3">• ارسال گزارش‌ها به سرور یا اینترنت — گزارش‌ها محلی و رمزگذاری‌شده‌اند</string>
     <string name="onboard_item_dont_4">• گزارش گروه‌ها و کانال‌ها بدون رضایت صاحب حساب</string>
     <string name="perm_usage_title">دسترسی آمار استفاده</string>
     <string name="perm_usage_desc">برای مدت استفاده و تعداد باز شدن برنامه‌ها</string>
     <string name="perm_notif_title">مجوز اعلان‌ها</string>
     <string name="perm_notif_desc">برای نمایش هشدارهای عبور از محدودیت</string>
     <string name="perm_a11y_title">سرویس دسترسی‌پذیری مرورگر</string>
-    <string name="perm_a11y_desc">فقط برای خواندن دامنه سایت بازدیدشده (شفاف و محدود به مرورگرها)</string>
+    <string name="perm_a11y_desc">فقط برای خواندن دامنه، مسیر لینک و عبارت جست‌وجوی سایت بازدیدشده (شفاف و محدود به مرورگرها)</string>
     <string name="perm_pin_title">رمز عبور والدین</string>
     <string name="perm_pin_desc">برای محافظت از تنظیمات و حذف گزارش‌ها</string>
     <string name="btn_enable">فعال‌سازی</string>
@@ -62,6 +63,9 @@
     <string name="range_week">۷ روز</string>
     <string name="range_month">۳۰ روز</string>
     <string name="range_all">همه</string>
+    <string name="filter_type_title">فیلتر نوع گزارش:</string>
+    <string name="filter_all">همه</string>
+    <string name="reports_count">%1$s مورد</string>
     <string name="btn_export">خروجی CSV</string>
     <string name="btn_delete_selected">حذف انتخابی</string>
     <string name="btn_add_note">یادداشت جدید</string>
@@ -113,7 +117,10 @@
     <string name="detail_blocked_hint">تلاش برای ورود به سایت مسدود</string>
     <string name="detail_visit_times">زمان‌های بازدید</string>
     <string name="detail_blocked_legal">راهکارهای قانونی و شفاف برای این مورد در «راهنمای حریم خصوصی» برنامه آمده است.</string>
-    <string name="detail_site_privacy">فقط «دامنه» ذخیره شده است؛ نه آدرس کامل، نه متن صفحه و نه هیچ اطلاعات ورود.</string>
+    <string name="detail_site_links">کانال/گروه/لینک‌های بازدیدشده</string>
+    <string name="detail_site_queries">عبارت‌های جست‌وجوشده</string>
+    <string name="search_query_short">جست‌وجو: %1$s</string>
+    <string name="detail_site_privacy">دامنه، مسیر لینک (کانال/گروه) و عبارت‌های جست‌وجو ذخیره شده است؛ آدرس کامل، پارامترهای حساس مثل توکن و رمز، متن صفحه و اطلاعات ورود هرگز ذخیره نمی‌شود.</string>
     <string name="detail_alert_title">جزئیات هشدار</string>
     <string name="detail_alert_info">اطلاعات هشدار</string>
     <string name="detail_alert_time">زمان</string>
@@ -164,6 +171,27 @@
     <string name="about_title">درباره برنامه</string>
     <string name="about_text">نسخه %1$s — پایش خانوادگی، نسخه MVP.\n\nاین برنامه بدون جمع‌آوری مخفیانه داده، بدون ارسال اطلاعات به سرور و با رمزنگاری محلی کار می‌کند. توسعه و بازبینی کد در مستندات پروژه (docs/) انجام شده است.</string>
 
+    <!-- نام نمایشی برنامه (پنهان‌سازی نام اصلی) -->
+    <string name="app_name_section">نام نمایشی برنامه</string>
+    <string name="app_name_desc">این نام دلخواه به‌جای نام اصلی در همه جای برنامه (عنوان بالا، تنظیمات، اعلان‌ها و بخش‌های مختلف) به کاربر نمایش داده می‌شود.</string>
+    <string name="app_name_current">نام نمایشی فعلی: %1$s</string>
+    <string name="btn_change_app_name">تغییر نام نمایشی</string>
+    <string name="app_name_hint">نام دلخواه برای نمایش در همه جا (مثلاً «آب‌هوا»)</string>
+    <string name="btn_reset_default">بازگردانی به پیش‌فرض</string>
+    <string name="btn_launcher_name">نام آیکون در صفحه اصلی</string>
+    <string name="launcher_name_title">نام آیکون در صفحه اصلی</string>
+    <string name="launcher_name_hint">سیستم‌عامل اندروید تغییر دلخواه نام آیکون را نمی‌پذیرد؛ یکی از نام‌های زیر را انتخاب کنید.</string>
+    <string name="launcher_default">برنامه کنترل والدین (پیش‌فرض)</string>
+    <string name="launcher_weather">آب‌هوا</string>
+    <string name="launcher_calc">ماشین‌حساب</string>
+    <string name="launcher_notes">یادداشت</string>
+    <string name="launcher_calendar">تقویم</string>
+
+    <!-- مجوزها -->
+    <string name="permissions_title">مجوزهای برنامه</string>
+    <string name="permissions_hint">هر مجوز را لمس کنید تا به صفحه مربوطه در تنظیمات اندروید بروید و وضعیت آن تازه می‌شود.</string>
+    <string name="perm_refreshed">وضعیت مجوزها بررسی شد.</string>
+
     <!-- احراز هویت -->
     <string name="auth_title">احراز هویت والدین</string>
     <string name="auth_subtitle">برای ادامه، رمز عبور والدین را وارد کنید</string>
@@ -208,7 +236,66 @@
     <string name="guide_h2">۲. گروه‌ها و کانال‌ها</string>
     <string name="guide_p2">این برنامه گروه‌ها و کانال‌ها را فقط از طریق اطلاعاتی ثبت می‌کند که صاحب حساب آگاهانه و با رضایت در اختیار خانواده می‌گذارد (بخش «یادداشت» در گزارش‌ها). هیچ پیام، رمز یا داده خصوصی جمع‌آوری نمی‌شود.</string>
     <string name="guide_h3">۳. حقوق کاربر</string>
-    <string name="guide_p3">همه داده‌ها فقط روی همین دستگاه و به‌صورت رمزگذاری‌شده نگهداری می‌شوند؛ در هر لحظه قابل مشاهده، جست‌وجو و حذف کامل هستند. برنامه هیچ داده‌ای را به اینترنت ارسال نمی‌کند.</string>
+    <string name="guide_p3">همه گزارش‌ها فقط روی همین دستگاه و به‌صورت رمزگذاری‌شده نگهداری می‌شوند؛ در هر لحظه قابل مشاهده، جست‌وجو و حذف کامل هستند. هیچ داده‌ای به سرور ارسال نمی‌شود؛ تنها استثنا «نمایش زنده صفحه» است که فقط با تأیید صریح کاربر، با حساب والدین و روی شبکه محلی (Wi-Fi مشترک) فعال می‌شود و تصویر آن ذخیره نمی‌شود.</string>
     <string name="guide_h4">۴. محدودیت قانونی</string>
     <string name="guide_p4">نظارت بر استفاده فرزندانِ کمتر از ۱۸ سال در چارچوب حقوق خانواده و با رعایت اصل تناسب و اطلاع‌رسانی شفاف مجاز است. برای افراد بالغ، رضایت صریح الزامی است.</string>
+
+    <!-- نمایش زنده صفحه (والدین) -->
+    <string name="parent_account_section">حساب والدین برای نمایش زنده صفحه</string>
+    <string name="parent_account_desc">فقط با این نام کاربری و رمز عبور می‌توان صفحه این گوشی را از گوشی والدین (روی همان شبکه Wi-Fi مشترک) به‌صورت زنده دید. رمز به‌صورت هش‌شده (PBKDF2) ذخیره می‌شود و هرگز به‌صورت متن ساده نگه داشته نمی‌شود.</string>
+    <string name="parent_account_current">نام کاربری والدین: %1$s</string>
+    <string name="parent_account_none">هنوز حساب والدین تعریف نشده است.</string>
+    <string name="btn_parent_account">تعیین / تغییر نام کاربری و رمز عبور والدین</string>
+    <string name="parent_account_title">حساب والدین</string>
+    <string name="parent_username_hint">نام کاربری والدین (۳ تا ۳۲ نویسه انگلیسی)</string>
+    <string name="parent_password_hint">رمز عبور والدین (حداقل ۶ نویسه)</string>
+    <string name="parent_account_saved">حساب والدین ذخیره شد.</string>
+    <string name="parent_account_invalid_user">نام کاربری باید ۳ تا ۳۲ نویسه از حروف انگلیسی، عدد، نقطه، خط تیره یا زیرخط باشد.</string>
+    <string name="parent_account_invalid_pass">رمز عبور باید حداقل ۶ نویسه باشد.</string>
+    <string name="parent_account_required">ابتدا در تنظیمات، نام کاربری و رمز عبور والدین را تعیین کنید.</string>
+    <string name="btn_screen_share">اشتراک زنده صفحه این گوشی</string>
+    <string name="btn_parent_viewer">مشاهده صفحه گوشی فرزند (گوشی والدین)</string>
+    <string name="onboard_parent_viewer">والدین هستید؟ برای مشاهده صفحه فرزند وارد شوید</string>
+    <string name="screen_share_title">اشتراک زنده صفحه</string>
+    <string name="screen_share_desc">با لمس دکمه زیر و تأیید صریح اندروید، صفحه این گوشی به‌صورت زنده فقط برای والدینی که نام کاربری و رمز عبورشان در تنظیمات تعریف شده، روی همان شبکه Wi-Fi مشترک نمایش داده می‌شود. تصویر صفحه ذخیره نمی‌شود و با توقف اشتراک، پخش فوراً قطع می‌شود.</string>
+    <string name="screen_share_idle">اشتراک غیرفعال است. برای شروع، دکمه زیر را بزنید و نمایش صفحه را در پنجره اندروید تأیید کنید.</string>
+    <string name="screen_share_starting">در حال شروع اشتراک زنده صفحه…</string>
+    <string name="screen_share_active">اشتراک زنده فعال است؛ گوشی والدین می‌تواند با حساب والدین تصویر را ببیند.</string>
+    <string name="screen_share_address">نشانی اتصال برای گوشی والدین: %1$s</string>
+    <string name="screen_share_address_hint">نشانی احتمالی این گوشی در شبکه: %1$s — پورت پیش‌فرض: 8089 (پس از شروع نمایش داده می‌شود)</string>
+    <string name="screen_share_start">شروع اشتراک زنده صفحه</string>
+    <string name="screen_share_stop">توقف اشتراک زنده صفحه</string>
+    <string name="screen_share_denied">اجازه نمایش صفحه داده نشد.</string>
+    <string name="screen_share_failed">شروع اشتراک صفحه ناموفق بود.</string>
+    <string name="screen_share_no_wifi">برای نمایش زنده صفحه، ابتدا گوشی را به شبکه Wi-Fi مشترک با گوشی والدین وصل کنید.</string>
+    <string name="screen_share_privacy">حریم خصوصی: تصویر صفحه فقط در حافظه موقت نگه داشته می‌شود و ذخیره یا ضبط نمی‌شود. اشتراک فقط تا زمانی فعال است که خودتان آن را متوقف نکنید؛ با توقف اشتراک یا قطع Wi-Fi ارتباط قطع می‌شود.</string>
+    <string name="screen_share_notif_preparing">در حال آماده‌سازی اشتراک صفحه…</string>
+    <string name="screen_share_notif_active">اشتراک زنده صفحه فعال است — %1$s</string>
+    <string name="screen_share_notif_stop">توقف اشتراک</string>
+    <string name="screen_share_notif_channel_desc">نمایش وضعیت اشتراک زنده صفحه هنگام فعال بودن</string>
+    <string name="parent_viewer_title">مشاهده زنده صفحه فرزند</string>
+    <string name="parent_viewer_hint">این صفحه را روی گوشی والدین باز کنید. هر دو گوشی باید به یک شبکه Wi-Fi مشترک وصل باشند. نشانی و پورت نمایش‌داده‌شده در صفحه «اشتراک زنده صفحه» گوشی فرزند را وارد کنید و نام کاربری و رمز عبور والدین (که در تنظیمات گوشی فرزند تعریف شده) را بزنید.</string>
+    <string name="viewer_address_hint">نشانی گوشی فرزند (مثلاً 192.168.1.20:8089)</string>
+    <string name="viewer_username_hint">نام کاربری والدین</string>
+    <string name="viewer_password_hint">رمز عبور والدین</string>
+    <string name="viewer_connect">اتصال و مشاهده زنده</string>
+    <string name="viewer_disconnect">قطع اتصال</string>
+    <string name="viewer_idle">برای مشاهده صفحه، اطلاعات بالا را وارد و «اتصال» را بزنید.</string>
+    <string name="viewer_connecting">در حال اتصال…</string>
+    <string name="viewer_connected">در حال مشاهده زنده صفحه فرزند</string>
+    <string name="viewer_waiting">متصل شد؛ در انتظار تصویر از گوشی فرزند…</string>
+    <string name="viewer_unauthorized">نام کاربری یا رمز عبور والدین نادرست است.</string>
+    <string name="viewer_error">اتصال به گوشی فرزند برقرار نشد. Wi-Fi مشترک و نشانی/پورت را بررسی کنید و مطمئن شوید اشتراک زنده روی گوشی فرزند فعال است.</string>
+    <string name="viewer_invalid_address">نشانی نامعتبر است. نمونه درست: 192.168.1.20:8089</string>
+    <string name="viewer_credentials_required">نام کاربری و رمز عبور والدین را وارد کنید.</string>
+
+    <!-- مجوزهای تکمیلی در تنظیمات -->
+    <string name="perm_mic_title">مجوز میکروفون (ضبط صدا)</string>
+    <string name="perm_mic_desc">فقط برای ضبط دستی و آشکار صدا در بخش «ضبط صدا»</string>
+    <string name="perm_battery_title">بهینه‌سازی باتری</string>
+    <string name="perm_battery_desc">برای جلوگیری از توقف سرویس پایش توسط سیستم در پس‌زمینه</string>
+    <string name="perm_battery_ok">✓ بدون محدودیت</string>
+    <string name="perm_battery_limited">✗ محدود شده</string>
+    <string name="perm_mic_denied">مجوز میکروفون داده نشد.</string>
+    <string name="perm_mic_granted">مجوز میکروفون فعال است.</string>
 </resources>

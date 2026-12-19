@@ -41,12 +41,19 @@ object Exporter {
             }
 
             r.sites.forEach { s ->
+                val detail = buildString {
+                    append(s.host)
+                    if (s.links.isNotEmpty()) append(' ').append(s.links.joinToString(" "))
+                    if (s.queries.isNotEmpty()) {
+                        append(" | جست‌وجو: ").append(s.queries.joinToString(" | "))
+                    }
+                }
                 sb.append(
                     csvRow(
                         dateFa,
                         TimeUtil.formatTime(s.lastAt),
                         if (s.blocked) "سایت مسدود (تلاش)" else "سایت بازدیدشده",
-                        s.host,
+                        detail,
                         "",
                         s.visits.toString()
                     )

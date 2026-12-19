@@ -12,10 +12,8 @@ import android.util.Log
 import androidx.core.app.NotificationCompat
 import ir.parentalcontrol.core.store.ReportRepository
 import ir.parentalcontrol.core.store.SettingsStore
-import ir.parentalcontrol.core.time.PersianDigits
 import ir.parentalcontrol.core.time.TimeUtil
 import java.util.concurrent.Executors
-
 /**
  * سرویس پایش در پس‌زمینه با اعلان پایدار (Foreground Service).
  *
@@ -112,19 +110,8 @@ class MonitorService : Service() {
             }
             added.forEach { AlertManager.notify(this, it.message) }
 
-            // ۳) به‌روزرسانی اعلان وضعیت
-            val report = ReportRepository.get(dateKey)
-            val detail = buildString {
-                append("امروز ${TimeUtil.formatDuration(report.screenTimeMs)}")
-                val social = report.apps
-                    .filter { it.pkg in settings.socialPackages }
-                    .sumOf { it.usageMs }
-                if (social > 0) append(" • اجتماعی ${TimeUtil.formatDuration(social)}")
-                if (report.alerts.isNotEmpty()) {
-                    append(" • ${PersianDigits.of(report.alerts.size)} هشدار")
-                }
-            }
-            updateNotification(detail)
+            // ۳) به‌روزرسانی اعلان وضعیت — فقط وضعیت سرویس؛ بدون آمار مصرف و جزئیات فعالیت
+            updateNotification("سرویس پایش فعال است")
         } catch (e: Exception) {
             Log.w(TAG, "sync failed", e)
         }
@@ -162,9 +149,11 @@ class MonitorService : Service() {
     private fun buildNotification(text: String) =
         NotificationCompat.Builder(this, AlertManager.CHANNEL_MONITOR)
             .setSmallIcon(ir.parentalcontrol.core.R.drawable.ic_stat_alert)
-            .setContentTitle("controller")
+            // نام نمایشی دلخواه والد به‌جای نام اصلی (هماهنگ با عنوان برنامه)
+            .setContentTitle(AlertManager.displayName(this))
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            .setContentIntent(AlertManager.openAppIntent(this))
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setPriority(NotificationCompat.PRIORITY_LOW)

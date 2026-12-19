@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="accessibility_service_label">controller</string>
-    <string name="accessibility_service_desc">فقط آدرس دامنه بازدیدشده در مرورگرهای شناخته‌شده را برای گزارش شفاف والدین می‌خواند. هیچ متن صفحه، رمز عبور یا پیامی ذخیره نمی‌شود.</string>
+    <!-- نام پیش‌فرض نمایشی برنامه (هماهنگ با app_display_name در ماژول app) -->
+    <string name="default_app_display_name">برنامه کنترل والدین</string>
+    <string name="accessibility_service_label">برنامه کنترل والدین</string>
+    <string name="accessibility_service_desc">فقط آدرس دامنه و مسیر صفحه بازدیدشده در مرورگرهای شناخته‌شده را برای گزارش شفاف والدین می‌خواند. هیچ متن صفحه، رمز عبور یا پیامی ذخیره نمی‌شود.</string>
 </resources>

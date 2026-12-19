@@ -41,7 +41,9 @@ object UsageCollector {
                 firsts[pkg] = minOf(firsts[pkg] ?: ts, ts)
                 lasts[pkg] = maxOf(lasts[pkg] ?: ts, ts)
                 val list = times.getOrPut(pkg) { ArrayList() }
-                if (list.size < MAX_TIMELINE_POINTS) list.add(ts)
+                // همیشه جدیدترین زمان‌های باز شدن نگه‌داشته می‌شود (نه اولین‌ها)
+                if (list.size >= MAX_TIMELINE_POINTS) list.removeAt(0)
+                list.add(ts)
             }
         } catch (e: SecurityException) {
             // دسترسی آمار استفاده داده نشده؛ آمار خالی برمی‌گردد

@@ -2,7 +2,9 @@ package ir.parentalcontrol.monitor
 
 import android.Manifest
 import android.app.NotificationManager
+import android.app.PendingIntent
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.core.app.NotificationCompat
@@ -110,7 +112,16 @@ object AlertManager {
         return added
     }
 
-    /** ارسال اعلان سیستمی (در صورت وجود مجوز) */
+    /** متن عمومی اعلان — جزئیات فعالیت هرگز وارد اعلان نمی‌شود */
+    private const val NOTIF_SUMMARY =
+        "هشدار جدید در برنامه ثبت شد؛ برای مشاهده جزئیات وارد برنامه شوید."
+
+    /**
+     * ارسال اعلان سیستمی (در صورت وجود مجوز).
+     *
+     * [message] متن کامل هشدار است که فقط در گزارش ذخیره می‌شود؛ اعلان عمومی است
+     * تا جزئیات فعالیت (نام برنامه/دامنه و مدت) روی قفل صفحه یا نوار اعلان دیده نشود.
+     */
     fun notify(context: Context, message: String) {
         if (Build.VERSION.SDK_INT >= 33 &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
@@ -120,10 +131,12 @@ object AlertManager {
         ensureChannels(context)
         val notification = NotificationCompat.Builder(context, CHANNEL_ALERTS)
             .setSmallIcon(ir.parentalcontrol.core.R.drawable.ic_stat_alert)
-            .setContentTitle("controller")
-            .setContentText(message)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(message))
+            // نام نمایشی دلخواه والد به‌جای نام اصلی (هماهنگ با عنوان برنامه)
+            .setContentTitle(displayName(context))
+            .setContentText(NOTIF_SUMMARY)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(NOTIF_SUMMARY))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setContentIntent(openAppIntent(context))
             .setAutoCancel(true)
             .build()
         try {
@@ -131,6 +144,36 @@ object AlertManager {
                 .notify((System.currentTimeMillis() % Int.MAX_VALUE).toInt(), notification)
         } catch (e: SecurityException) {
             // مجوز اعلان داده نشده
+        }
+    }
+
+    /** نام نمایشی برنامه: نام دلخواه والد یا نام پیش‌فرض «برنامه کنترل والدین» */
+    fun displayName(context: Context): String {
+        val fallback = try {
+            context.getString(R.string.default_app_display_name)
+        } catch (e: Exception) {
+            "برنامه کنترل والدین"
+        }
+        return SettingsStore(context).displayNameOrDefault(fallback)
+    }
+
+    /**
+     * PendingIntent باز کردن برنامه هنگام لمس اعلان.
+     * از intent لانچر استفاده می‌شود تا با activity-alias (نام آیکون انتخابی) هم سازگار باشد.
+     */
+    fun openAppIntent(context: Context): PendingIntent? {
+        return try {
+            val intent = context.packageManager.getLaunchIntentForPackage(context.packageName)
+                ?: return null
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            PendingIntent.getActivity(
+                context,
+                0,
+                intent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+        } catch (e: Exception) {
+            null
         }
     }
 

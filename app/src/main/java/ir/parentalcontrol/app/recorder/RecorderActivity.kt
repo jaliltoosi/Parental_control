@@ -10,15 +10,16 @@ import android.os.Handler
 import android.os.Looper
 import android.widget.Button
 import android.widget.TextView
-import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import ir.parentalcontrol.app.R
+import ir.parentalcontrol.app.ui.Ui
+import ir.parentalcontrol.app.util.applyDisplayNameToRecents
 import ir.parentalcontrol.core.time.PersianDigits
 import ir.parentalcontrol.core.time.TimeUtil
 import kotlinx.coroutines.Dispatchers
@@ -62,7 +63,7 @@ class RecorderActivity : AppCompatActivity() {
     private val micPermission =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
             if (granted) startRecording()
-            else Toast.makeText(this, R.string.perm_mic_missing, Toast.LENGTH_LONG).show()
+            else Ui.message(this, R.string.perm_mic_missing)
         }
 
     private lateinit var adapter: RecordingAdapter
@@ -87,6 +88,7 @@ class RecorderActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        applyDisplayNameToRecents()
         ir.parentalcontrol.app.ui.ParentalAuth.GateGuard.enforce(this)
     }
 
@@ -140,7 +142,7 @@ class RecorderActivity : AppCompatActivity() {
             timerHandler.postDelayed(timerTick, 1000)
         } catch (e: Exception) {
             file.delete()
-            Toast.makeText(this, R.string.record_failed, Toast.LENGTH_LONG).show()
+            Ui.message(this, R.string.record_failed)
         }
     }
 
@@ -162,7 +164,7 @@ class RecorderActivity : AppCompatActivity() {
 
         findViewById<Button>(R.id.btnToggleRecord).text = getString(R.string.record_start)
         findViewById<TextView>(R.id.txtRecordStatus).text = getString(R.string.recorder_idle)
-        if (!silent) Toast.makeText(this, R.string.record_saved, Toast.LENGTH_SHORT).show()
+        if (!silent) Ui.message(this, R.string.record_saved)
         refreshList()
     }
 
@@ -193,7 +195,7 @@ class RecorderActivity : AppCompatActivity() {
             playingPath = file.absolutePath
             adapter.notifyPlayingChanged(file.absolutePath)
         } catch (e: Exception) {
-            Toast.makeText(this, R.string.play_failed, Toast.LENGTH_SHORT).show()
+            Ui.message(this, R.string.play_failed)
         }
     }
 
@@ -210,7 +212,7 @@ class RecorderActivity : AppCompatActivity() {
     // ---------- حذف ----------
 
     private fun confirmDelete(file: File) {
-        AlertDialog.Builder(this)
+        MaterialAlertDialogBuilder(this)
             .setMessage(R.string.delete_rec_confirm)
             .setPositiveButton(android.R.string.ok) { _, _ ->
                 lifecycleScope.launch {

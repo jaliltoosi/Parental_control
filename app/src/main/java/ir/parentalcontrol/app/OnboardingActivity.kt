@@ -7,13 +7,14 @@ import android.os.Build
 import android.os.Bundle
 import android.widget.Button
 import android.widget.TextView
-import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import ir.parentalcontrol.app.ui.ParentalAuth
 import ir.parentalcontrol.app.ui.ParentalGate
+import ir.parentalcontrol.app.ui.Ui
 import ir.parentalcontrol.app.util.Permissions
+import ir.parentalcontrol.app.util.applyDisplayNameToRecents
 import ir.parentalcontrol.core.store.SettingsStore
 import ir.parentalcontrol.monitor.BrowserAccessibilityService
 import ir.parentalcontrol.monitor.MonitorService
@@ -46,7 +47,7 @@ class OnboardingActivity : AppCompatActivity() {
             ) {
                 notifPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
             } else {
-                Toast.makeText(this, R.string.status_granted, Toast.LENGTH_SHORT).show()
+                Ui.message(this, R.string.status_granted)
             }
         }
         findViewById<Button>(R.id.btnPin).setOnClickListener {
@@ -54,10 +55,16 @@ class OnboardingActivity : AppCompatActivity() {
         }
 
         findViewById<Button>(R.id.btnStart).setOnClickListener { startMonitoring() }
+        findViewById<Button>(R.id.btnParentViewer).setOnClickListener {
+            startActivity(
+                Intent(this, ir.parentalcontrol.app.screen.ParentViewerActivity::class.java)
+            )
+        }
     }
 
     override fun onResume() {
         super.onResume()
+        applyDisplayNameToRecents()
         refresh()
     }
 
@@ -89,18 +96,20 @@ class OnboardingActivity : AppCompatActivity() {
 
     private fun startMonitoring() {
         if (!Permissions.hasUsageAccess(this)) {
-            Toast.makeText(this, R.string.onboard_requires_usage, Toast.LENGTH_LONG).show()
+            Ui.message(this, R.string.onboard_requires_usage)
             return
         }
         if (!settings.hasPin()) {
-            Toast.makeText(this, R.string.onboard_requires_pin, Toast.LENGTH_LONG).show()
+            Ui.message(this, R.string.onboard_requires_pin)
             return
         }
         settings.onboardingDone = true
         settings.monitoringEnabled = true
         ParentalGate.unlock()
         MonitorService.start(this)
-        startActivity(Intent(this, MainActivity::class.java))
+        // راه‌اندازی از طریق intent لانچر تا با activity-alias (نام آیکون) هم کار کند
+        val launch = packageManager.getLaunchIntentForPackage(packageName)
+        startActivity(launch ?: Intent(this, MainActivity::class.java))
         finish()
     }
 }

@@ -1,0 +1,603 @@
+package ir.parentalcontrol.app.screen
+
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.Service
+import android.content.Context
+import android.content.Intent
+import android.content.pm.ServiceInfo
+import android.graphics.Bitmap
+import android.graphics.PixelFormat
+import android.hardware.display.DisplayManager
+import android.hardware.display.VirtualDisplay
+import android.media.Image
+import android.media.ImageReader
+import android.media.projection.MediaProjection
+import android.media.projection.MediaProjectionManager
+import android.os.Build
+import android.os.Handler
+import android.os.HandlerThread
+import android.os.IBinder
+import android.os.Looper
+import android.util.Base64
+import android.util.Log
+import androidx.core.app.NotificationCompat
+import ir.parentalcontrol.app.R
+import ir.parentalcontrol.app.util.displayAppName
+import ir.parentalcontrol.core.store.SettingsStore
+import ir.parentalcontrol.monitor.AlertManager
+import java.io.BufferedOutputStream
+import java.io.ByteArrayOutputStream
+import java.io.InputStream
+import java.net.Inet4Address
+import java.net.InetAddress
+import java.net.InetSocketAddress
+import java.net.NetworkInterface
+import java.net.ServerSocket
+import java.net.Socket
+import java.util.Collections
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicReference
+
+/**
+ * سرویس «اشتراک زنده صفحه» برای گوشی تحت پایش.
+ *
+ * اصول امنیتی و حریم خصوصی:
+ *  - فقط پس از تأیید صریح کاربر در پنجره سیستمی MediaProjection شروع می‌شود
+ *    (اندروید اجازه ضبط پنهان صفحه را نمی‌دهد) و همیشه اعلان پایدار دارد.
+ *  - تصویر صفحه فقط در حافظه موقت (آخرین فریم JPEG) نگه داشته می‌شود و هیچ‌جا ذخیره نمی‌شود.
+ *  - سرور HTTP فقط روی آی‌پی شبکه محلی (Wi-Fi) گوش داده و هر درخواست تصویر
+ *    با نام کاربری و رمز عبور والدین (که در تنظیمات تعریف شده) احراز هویت می‌شود.
+ *  - با توقف اشتراک، خروج کاربر از حالت اشتراک یا بسته شدن سرویس، همه منابع آزاد می‌شوند.
+ */
+class ScreenShareService : Service() {
+
+    companion object {
+        private const val TAG = "ScreenShare"
+        const val ACTION_START = "ir.parentalcontrol.app.action.START_SCREEN_SHARE"
+        const val ACTION_STOP = "ir.parentalcontrol.app.action.STOP_SCREEN_SHARE"
+        const val EXTRA_RESULT_CODE = "result_code"
+        const val EXTRA_RESULT_DATA = "result_data"
+        const val DEFAULT_PORT = 8089
+        private const val NOTIF_ID = 2001
+        private const val CHANNEL_ID = "screen_share"
+        private const val TARGET_WIDTH = 480
+        private const val FRAME_INTERVAL_MS = 350L
+        // اعتبار کوتاه برای کش احراز هویت تا تغییر رمز والدین سریعاً اعمال شود
+        private const val AUTH_CACHE_MS = 15_000L
+
+        @Volatile
+        var running: Boolean = false
+            private set
+
+        /** نشانی قابل نمایش برای گوشی والدین: «IP:PORT» */
+        @Volatile
+        var activeAddress: String = ""
+            private set
+
+        /** منبع متن خطای آخر (۰ = بدون خطا) برای نمایش در ScreenShareActivity */
+        @Volatile
+        var lastErrorRes: Int = 0
+            private set
+
+        fun start(context: Context, resultCode: Int, data: Intent) {
+            lastErrorRes = 0
+            val i = Intent(context, ScreenShareService::class.java).apply {
+                action = ACTION_START
+                putExtra(EXTRA_RESULT_CODE, resultCode)
+                putExtra(EXTRA_RESULT_DATA, data)
+            }
+            context.startForegroundService(i)
+        }
+
+        fun stop(context: Context) {
+            context.stopService(Intent(context, ScreenShareService::class.java))
+        }
+
+        /** آی‌پی IPv4 شبکه محلی (Wi-Fi) برای نمایش به والدین */
+        fun localIpv4(): String? {
+            try {
+                val interfaces = NetworkInterface.getNetworkInterfaces() ?: return null
+                for (nif in Collections.list(interfaces)) {
+                    if (!nif.isUp || nif.isLoopback) continue
+                    val name = nif.name.lowercase()
+                    if (name.startsWith("rmnet") || name.startsWith("ccmni") ||
+                        name.startsWith("tun") || name.startsWith("dummy") ||
+                        name.startsWith("p2p")
+                    ) continue
+                    for (addr in Collections.list(nif.inetAddresses)) {
+                        if (!addr.isLoopbackAddress && addr is Inet4Address && addr.isSiteLocalAddress) {
+                            return addr.hostAddress
+                        }
+                    }
+                }
+            } catch (e: Exception) {
+                Log.w(TAG, "ip lookup failed", e)
+            }
+            return null
+        }
+    }
+
+    private var projection: MediaProjection? = null
+    private var virtualDisplay: VirtualDisplay? = null
+    private var imageReader: ImageReader? = null
+    private var captureThread: HandlerThread? = null
+    private var serverSocket: ServerSocket? = null
+    private var clientExecutor = Executors.newFixedThreadPool(3)
+    private val frameRef = AtomicReference<ByteArray?>(null)
+
+    @Volatile
+    private var lastGoodAuth: String? = null
+    @Volatile
+    private var lastGoodAuthAt: Long = 0L
+
+    private var lastFrameAt: Long = 0L
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onCreate() {
+        super.onCreate()
+        ensureChannel()
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        when (intent?.action) {
+            ACTION_STOP -> {
+                stopSelf()
+                return START_NOT_STICKY
+            }
+            ACTION_START -> {
+                // الزام اندروید: startForeground باید بی‌درنگ پس از startForegroundService صدا زده شود
+                startForegroundCompat()
+                if (running) return START_NOT_STICKY
+
+                val resultCode = intent.getIntExtra(EXTRA_RESULT_CODE, 0)
+                val data: Intent? = if (Build.VERSION.SDK_INT >= 33) {
+                    intent.getParcelableExtra(EXTRA_RESULT_DATA, Intent::class.java)
+                } else {
+                    @Suppress("DEPRECATION")
+                    intent.getParcelableExtra(EXTRA_RESULT_DATA)
+                }
+                if (data == null) {
+                    stopSelf()
+                    return START_NOT_STICKY
+                }
+                try {
+                    startSharing(resultCode, data)
+                } catch (e: Exception) {
+                    Log.e(TAG, "start sharing failed", e)
+                    lastErrorRes = R.string.screen_share_failed
+                    stopSelf()
+                }
+                return START_NOT_STICKY
+            }
+            else -> {
+                stopSelf()
+                return START_NOT_STICKY
+            }
+        }
+    }
+
+    // ---------- شروع ضبط و پخش ----------
+
+    private fun startSharing(resultCode: Int, data: Intent) {
+        val mpm = getSystemService(MediaProjectionManager::class.java)
+        val mp = mpm.getMediaProjection(resultCode, data)
+        if (mp == null) {
+            lastErrorRes = R.string.screen_share_failed
+            stopSelf()
+            return
+        }
+        projection = mp
+
+        // اندروید ۱۴+: ثبت Callback پیش از createVirtualDisplay الزامی است
+        mp.registerCallback(object : MediaProjection.Callback() {
+            override fun onStop() {
+                Log.i(TAG, "media projection stopped")
+                stopSelf()
+            }
+        }, Handler(Looper.getMainLooper()))
+
+        val metrics = resources.displayMetrics
+        val realW = metrics.widthPixels.coerceAtLeast(2)
+        val realH = metrics.heightPixels.coerceAtLeast(2)
+        val w = if (realW > TARGET_WIDTH) TARGET_WIDTH else realW
+        val h = ((realH.toLong() * w) / realW).toInt().coerceAtLeast(2)
+
+        val reader = ImageReader.newInstance(w, h, PixelFormat.RGBA_8888, 2)
+        imageReader = reader
+
+        val thread = HandlerThread("pc-screen-capture").apply { start() }
+        captureThread = thread
+        val captureHandler = Handler(thread.looper)
+
+        reader.setOnImageAvailableListener({ r ->
+            var image: Image? = null
+            try {
+                image = r.acquireLatestImage()
+                if (image != null) {
+                    val now = System.currentTimeMillis()
+                    if (now - lastFrameAt >= FRAME_INTERVAL_MS) {
+                        lastFrameAt = now
+                        val jpeg = imageToJpeg(image, w, h)
+                        if (jpeg != null) frameRef.set(jpeg)
+                    }
+                }
+            } catch (e: Exception) {
+                Log.w(TAG, "frame conversion failed", e)
+            } finally {
+                try {
+                    image?.close()
+                } catch (e: Exception) {
+                    // نادیده
+                }
+            }
+        }, captureHandler)
+
+        val vd = mp.createVirtualDisplay(
+            "pc-screen-share",
+            w,
+            h,
+            metrics.densityDpi,
+            DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
+            reader.surface,
+            null,
+            captureHandler
+        )
+        virtualDisplay = vd
+
+        startHttpServer()
+    }
+
+    private fun imageToJpeg(image: Image, width: Int, height: Int): ByteArray? {
+        return try {
+            val plane = image.planes[0]
+            val buffer = plane.buffer
+            val pixelStride = plane.pixelStride
+            val rowStride = plane.rowStride
+            val rowPadding = rowStride - pixelStride * width
+            val paddedWidth = width + rowPadding / pixelStride
+            val bitmap = Bitmap.createBitmap(paddedWidth, height, Bitmap.Config.ARGB_8888)
+            buffer.rewind()
+            bitmap.copyPixelsFromBuffer(buffer)
+            val cropped = Bitmap.createBitmap(bitmap, 0, 0, width, height)
+            val out = ByteArrayOutputStream()
+            cropped.compress(Bitmap.CompressFormat.JPEG, 65, out)
+            if (cropped !== bitmap) cropped.recycle()
+            bitmap.recycle()
+            out.toByteArray()
+        } catch (e: Exception) {
+            Log.w(TAG, "jpeg encode failed", e)
+            null
+        }
+    }
+
+    // ---------- سرور HTTP روی شبکه محلی ----------
+
+    private fun startHttpServer() {
+        // فقط روی آی‌پی شبکه محلی (Wi-Fi) گوش می‌دهیم؛ بدون Wi-Fi اشتراک شروع نمی‌شود
+        // تا سرور روی داده همراه یا دیگر رابط‌ها در معرض دسترس نباشد.
+        val ip = localIpv4()
+        if (ip == null) {
+            Log.w(TAG, "no local Wi-Fi IPv4 for screen share server")
+            lastErrorRes = R.string.screen_share_no_wifi
+            stopSelf()
+            return
+        }
+        val bindAddr: InetAddress? = try {
+            InetAddress.getByName(ip)
+        } catch (e: Exception) {
+            null
+        }
+        if (bindAddr == null) {
+            lastErrorRes = R.string.screen_share_failed
+            stopSelf()
+            return
+        }
+
+        var bound: ServerSocket? = null
+        for (port in DEFAULT_PORT until DEFAULT_PORT + 10) {
+            try {
+                val s = ServerSocket()
+                s.reuseAddress = true
+                s.bind(InetSocketAddress(bindAddr, port))
+                bound = s
+                break
+            } catch (e: Exception) {
+                // پورت اشغال است؛ پورت بعدی امتحان می‌شود
+            }
+        }
+        val server = bound
+        if (server == null) {
+            Log.e(TAG, "no free port for screen share server")
+            lastErrorRes = R.string.screen_share_failed
+            stopSelf()
+            return
+        }
+        serverSocket = server
+        activeAddress = "$ip:${server.localPort}"
+        running = true
+        updateNotification(getString(R.string.screen_share_notif_active, activeAddress))
+
+        Thread({ acceptLoop(server) }, "pc-screen-http").apply {
+            isDaemon = true
+            start()
+        }
+    }
+
+    private fun acceptLoop(server: ServerSocket) {
+        while (!server.isClosed) {
+            try {
+                val client = server.accept()
+                try {
+                    clientExecutor.execute { handleClient(client) }
+                } catch (e: Exception) {
+                    try {
+                        client.close()
+                    } catch (ignored: Exception) {
+                    }
+                }
+            } catch (e: Exception) {
+                if (server.isClosed) break
+                Log.w(TAG, "accept failed", e)
+                try {
+                    Thread.sleep(200)
+                } catch (ie: InterruptedException) {
+                    break
+                }
+            }
+        }
+    }
+
+    private fun handleClient(socket: Socket) {
+        try {
+            socket.soTimeout = 8000
+            val input = socket.getInputStream()
+            val requestLine = readLine(input) ?: return
+            val parts = requestLine.split(' ')
+            if (parts.size < 2) {
+                respond(socket, 400, "Bad Request", null, null)
+                return
+            }
+            val method = parts[0].uppercase()
+            val path = parts[1].substringBefore('?')
+
+            val headers = HashMap<String, String>()
+            while (true) {
+                val line = readLine(input) ?: break
+                if (line.isEmpty()) break
+                val idx = line.indexOf(':')
+                if (idx > 0) {
+                    headers[line.substring(0, idx).trim().lowercase()] =
+                        line.substring(idx + 1).trim()
+                }
+            }
+
+            if (path == "/ping") {
+                respond(
+                    socket, 200, "OK", "text/plain; charset=utf-8",
+                    "parental-control".toByteArray(Charsets.UTF_8)
+                )
+                return
+            }
+            if (method != "GET") {
+                respond(socket, 405, "Method Not Allowed", null, null)
+                return
+            }
+            if (path != "/frame.jpg" && path != "/frame" && path != "/") {
+                respond(socket, 404, "Not Found", null, null)
+                return
+            }
+            if (!isAuthorized(headers["authorization"])) {
+                respond(
+                    socket, 401, "Unauthorized", "text/plain; charset=utf-8",
+                    "unauthorized".toByteArray(Charsets.UTF_8),
+                    "WWW-Authenticate: Basic realm=\"ParentalControl\"\r\n"
+                )
+                return
+            }
+            val frame = frameRef.get()
+            if (frame == null) {
+                respond(
+                    socket, 503, "Service Unavailable", "text/plain; charset=utf-8",
+                    "waiting for first frame".toByteArray(Charsets.UTF_8)
+                )
+                return
+            }
+            respond(socket, 200, "OK", "image/jpeg", frame)
+        } catch (e: Exception) {
+            // اتصال توسط والدین قطع شد یا درخواست نامعتبر بود
+        } finally {
+            try {
+                socket.close()
+            } catch (e: Exception) {
+                // نادیده
+            }
+        }
+    }
+
+    /**
+     * بررسی هدر Basic Auth در برابر حساب والدین تعریف‌شده در تنظیمات.
+     * نتیجه موفق برای مدت کوتاه کش می‌شود تا PBKDF2 در هر فریم تکرار نشود.
+     */
+    private fun isAuthorized(header: String?): Boolean {
+        if (header.isNullOrBlank() || !header.startsWith("Basic ", ignoreCase = true)) return false
+        val token = header.substring(6).trim()
+        val now = System.currentTimeMillis()
+        if (token == lastGoodAuth && now - lastGoodAuthAt < AUTH_CACHE_MS) {
+            lastGoodAuthAt = now
+            return true
+        }
+        val decoded = try {
+            String(Base64.decode(token, Base64.DEFAULT), Charsets.UTF_8)
+        } catch (e: Exception) {
+            return false
+        }
+        val idx = decoded.indexOf(':')
+        if (idx <= 0) return false
+        val user = decoded.substring(0, idx)
+        val pass = decoded.substring(idx + 1)
+        val ok = try {
+            SettingsStore(this).verifyParentAccount(user, pass)
+        } catch (e: Exception) {
+            false
+        }
+        if (ok) {
+            lastGoodAuth = token
+            lastGoodAuthAt = now
+        }
+        return ok
+    }
+
+    private fun readLine(input: InputStream): String? {
+        val sb = StringBuilder()
+        while (true) {
+            val b = input.read()
+            if (b == -1) return if (sb.isEmpty()) null else sb.toString()
+            if (b == '\n'.code) return sb.toString().trimEnd('\r')
+            sb.append(b.toChar())
+            if (sb.length > 4096) return null
+        }
+    }
+
+    private fun respond(
+        socket: Socket,
+        code: Int,
+        reason: String,
+        contentType: String?,
+        body: ByteArray?,
+        extraHeaders: String = ""
+    ) {
+        try {
+            val out = BufferedOutputStream(socket.getOutputStream())
+            val sb = StringBuilder()
+            sb.append("HTTP/1.1 ").append(code).append(' ').append(reason).append("\r\n")
+            if (contentType != null) sb.append("Content-Type: ").append(contentType).append("\r\n")
+            sb.append("Content-Length: ").append(body?.size ?: 0).append("\r\n")
+            sb.append("Cache-Control: no-store\r\n")
+            sb.append("Connection: close\r\n")
+            if (extraHeaders.isNotEmpty()) sb.append(extraHeaders)
+            sb.append("\r\n")
+            out.write(sb.toString().toByteArray(Charsets.US_ASCII))
+            if (body != null && body.isNotEmpty()) out.write(body)
+            out.flush()
+        } catch (e: Exception) {
+            // نادیده
+        }
+    }
+
+    // ---------- اعلان پایدار ----------
+
+    private fun ensureChannel() {
+        val nm = getSystemService(NotificationManager::class.java) ?: return
+        if (nm.getNotificationChannel(CHANNEL_ID) == null) {
+            val channel = NotificationChannel(
+                CHANNEL_ID,
+                getString(R.string.screen_share_title),
+                NotificationManager.IMPORTANCE_LOW
+            ).apply {
+                description = getString(R.string.screen_share_notif_channel_desc)
+            }
+            nm.createNotificationChannel(channel)
+        }
+    }
+
+    private fun buildNotification(text: String): Notification {
+        val stopIntent = Intent(this, ScreenShareService::class.java).apply {
+            action = ACTION_STOP
+        }
+        val stopPi = PendingIntent.getService(
+            this,
+            1,
+            stopIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val builder = NotificationCompat.Builder(this, CHANNEL_ID)
+            .setSmallIcon(ir.parentalcontrol.core.R.drawable.ic_stat_alert)
+            .setContentTitle(displayAppName())
+            .setContentText(text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setPriority(NotificationCompat.PRIORITY_LOW)
+            .addAction(0, getString(R.string.screen_share_notif_stop), stopPi)
+        val openPi = AlertManager.openAppIntent(this)
+        if (openPi != null) builder.setContentIntent(openPi)
+        return builder.build()
+    }
+
+    private fun startForegroundCompat() {
+        val n = buildNotification(getString(R.string.screen_share_notif_preparing))
+        if (Build.VERSION.SDK_INT >= 29) {
+            startForeground(NOTIF_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION)
+        } else {
+            startForeground(NOTIF_ID, n)
+        }
+    }
+
+    private fun updateNotification(text: String) {
+        val nm = getSystemService(NotificationManager::class.java) ?: return
+        nm.notify(NOTIF_ID, buildNotification(text))
+    }
+
+    // ---------- آزادسازی منابع ----------
+
+    override fun onDestroy() {
+        running = false
+        activeAddress = ""
+        frameRef.set(null)
+        lastGoodAuth = null
+
+        try {
+            serverSocket?.close()
+        } catch (e: Exception) {
+            // نادیده
+        }
+        serverSocket = null
+
+        try {
+            clientExecutor.shutdownNow()
+        } catch (e: Exception) {
+            // نادیده
+        }
+
+        try {
+            virtualDisplay?.release()
+        } catch (e: Exception) {
+            // نادیده
+        }
+        virtualDisplay = null
+
+        try {
+            imageReader?.close()
+        } catch (e: Exception) {
+            // نادیده
+        }
+        imageReader = null
+
+        try {
+            captureThread?.quitSafely()
+        } catch (e: Exception) {
+            // نادیده
+        }
+        captureThread = null
+
+        val mp = projection
+        projection = null
+        try {
+            mp?.stop()
+        } catch (e: Exception) {
+            // نادیده
+        }
+
+        try {
+            stopForeground(STOP_FOREGROUND_REMOVE)
+        } catch (e: Exception) {
+            // نادیده
+        }
+
+        super.onDestroy()
+    }
+}

@@ -33,7 +33,12 @@ class ReportCodecTest {
                 )
             ),
             sites = listOf(
-                SiteVisit("example.com", 4, 100L, 200L, blocked = false, times = listOf(110L, 190L)),
+                SiteVisit(
+                    "example.com", 4, 100L, 200L, blocked = false,
+                    times = listOf(110L, 190L),
+                    links = listOf("/channelname", "/group/123"),
+                    queries = listOf("آموزش برنامه‌نویسی", "kotlin tutorial")
+                ),
                 SiteVisit("bad.example.org", 1, 150L, 160L, blocked = true, times = listOf(155L))
             ),
             alerts = listOf(AlertEntry(300L, "SCREEN_LIMIT", "عبور از محدودیت", "SCREEN_LIMIT@2026-12-05")),
@@ -62,6 +67,23 @@ class ReportCodecTest {
         assertTrue(back.apps[0].openTimes.isEmpty())
         assertEquals(1, back.sites.size)
         assertTrue(back.sites[0].times.isEmpty())
+        // فایل‌های قدیمی بدون فیلد لینک و جست‌وجو باید خالی خوانده شوند
+        assertTrue(back.sites[0].links.isEmpty())
+        assertTrue(back.sites[0].queries.isEmpty())
+    }
+
+    @Test
+    fun searchQueryExtraction() {
+        assertEquals("kotlin tutorial", DomainUtil.extractSearchQuery("https://www.google.com/search?q=kotlin+tutorial&oq=kotlin"))
+        assertEquals("آموزش برنامه‌نویسی", DomainUtil.extractSearchQuery("https://www.google.com/search?hl=fa&q=%D8%A2%D9%85%D9%88%D8%B2%D8%B4+%D8%A8%D8%B1%D9%86%D8%A7%D9%85%D9%87%E2%80%8C%D9%86%D9%88%DB%8C%D8%B3%DB%8C"))
+        assertEquals("weather", DomainUtil.extractSearchQuery("https://duckduckgo.com/?q=weather&ia=web"))
+        assertEquals("اخبار", DomainUtil.extractSearchQuery("https://www.aparat.com/search?query=%D8%A7%D8%AE%D8%A8%D8%A7%D8%B1"))
+        assertEquals("test", DomainUtil.extractSearchQuery("https://example.com/search?q=test"))
+        // خارج از صفحه‌های جست‌وجو یا بدون پارامتر جست‌وجو → چیزی ثبت نمی‌شود
+        assertNull(DomainUtil.extractSearchQuery("https://example.com/page?q=test"))
+        assertNull(DomainUtil.extractSearchQuery("https://example.com/page?token=abc"))
+        assertNull(DomainUtil.extractSearchQuery("https://www.google.com/search?token=secret"))
+        assertNull(DomainUtil.extractSearchQuery("https://www.google.com/"))
     }
 
     @Test
@@ -88,6 +110,9 @@ class ReportCodecTest {
         assertTrue(DomainUtil.isBlocked("xx-porn-site.com", emptySet()))
         assertTrue(DomainUtil.isBlocked("casino.example.com", emptySet()))
         assertFalse(DomainUtil.isBlocked("example.com", emptySet()))
+        // تطبیق فقط روی اجزای کامل دامنه است؛ دامنه‌های سالم مسدود نمی‌شوند
+        assertFalse(DomainUtil.isBlocked("better.com", emptySet()))
+        assertFalse(DomainUtil.isBlocked("sussex.com", emptySet()))
         // امکان غیرفعال‌کردن دسته‌ها توسط والد
         assertFalse(DomainUtil.isBlocked("casino.example.com", emptySet(), useCategories = false))
     }

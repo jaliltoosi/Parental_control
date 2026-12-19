@@ -94,4 +94,17 @@ object PersianDigits {
 
     fun of(value: Int): String = of(value.toString())
     fun of(value: Long): String = of(value.toString())
+
+    /** تبدیل ارقام فارسی/عربی به انگلیسی (برای ورودی‌های عددی مثل محدودیت‌ها) */
+    fun toAscii(text: String): String = buildString(text.length) {
+        for (c in text) {
+            append(
+                when (c) {
+                    in '۰'..'۹' -> '0' + (c - '۰')
+                    in '٠'..'٩' -> '0' + (c - '٠')
+                    else -> c
+                }
+            )
+        }
+    }
 }

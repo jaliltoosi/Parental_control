@@ -41,6 +41,71 @@ class SettingsStore(context: Context) {
         get() = prefs.getBoolean(K_BLOCK_CATEGORIES, true)
         set(v) = prefs.putBoolean(K_BLOCK_CATEGORIES, v)
 
+    /**
+     * نام دلخواه نمایش‌داده‌شده برنامه (برای پنهان‌سازی نام اصلی).
+     * خالی یعنی نام پیش‌فرض. در نوار ابزار، اعلان‌ها و همه جاهای داخل برنامه به‌کار می‌رود.
+     */
+    var appName: String
+        get() = prefs.getString(K_APP_NAME) ?: ""
+        set(v) = prefs.putString(K_APP_NAME, v.trim().take(MAX_APP_NAME_LEN))
+
+    /** شاخص نام آیکون در صفحه اصلی — فهرست در [ir.parentalcontrol.app.util.LauncherName] */
+    var launcherNameIndex: Int
+        get() = prefs.getInt(K_LAUNCHER_NAME, 0)
+        set(v) = prefs.putInt(K_LAUNCHER_NAME, v)
+
+    /** نام نمایشی برنامه: عبارت دلخواه والد، یا نام پیش‌فرض [defaultName] */
+    fun displayNameOrDefault(defaultName: String): String {
+        val custom = appName
+        return if (custom.isEmpty()) defaultName else custom
+    }
+
+    /**
+     * حساب والدینی که مجاز به مشاهده زنده صفحه این گوشی است.
+     * نام کاربری ذخیره می‌شود و رمز فقط به‌صورت هش PBKDF2 با نمک تصادفی نگهداری می‌شود.
+     */
+    var parentUsername: String
+        get() = prefs.getString(K_PARENT_USERNAME) ?: ""
+        set(v) = prefs.putString(K_PARENT_USERNAME, v.trim().take(MAX_PARENT_USER_LEN))
+
+    /** تعیین/تغییر حساب والدین (نام کاربری + رمز عبور) */
+    fun setParentAccount(username: String, password: String) {
+        val clean = username.trim().take(MAX_PARENT_USER_LEN)
+        val salt = ByteArray(16).also { SecureRandom().nextBytes(it) }
+        val hash = hashSecret(password, salt)
+        prefs.putString(K_PARENT_USERNAME, clean)
+        prefs.putString(K_PARENT_PASS_SALT, Base64.encodeToString(salt, Base64.NO_WRAP))
+        prefs.putString(K_PARENT_PASS_HASH, Base64.encodeToString(hash, Base64.NO_WRAP))
+    }
+
+    fun hasParentAccount(): Boolean =
+        parentUsername.isNotEmpty() && !prefs.getString(K_PARENT_PASS_HASH).isNullOrEmpty()
+
+    /** بررسی نام کاربری و رمز عبور والدین (برای احراز هویت نمایش زنده صفحه) */
+    fun verifyParentAccount(username: String, password: String): Boolean {
+        val savedUser = parentUsername
+        if (savedUser.isEmpty() || username.trim() != savedUser) return false
+        val saltB64 = prefs.getString(K_PARENT_PASS_SALT) ?: return false
+        val hashB64 = prefs.getString(K_PARENT_PASS_HASH) ?: return false
+        return try {
+            val salt = Base64.decode(saltB64, Base64.NO_WRAP)
+            val expected = Base64.decode(hashB64, Base64.NO_WRAP)
+            val actual = hashSecret(password, salt)
+            java.security.MessageDigest.isEqual(expected, actual)
+        } catch (e: Exception) {
+            false
+        }
+    }
+
+    /** آخرین نشانی و نام کاربری استفاده‌شده در صفحه «مشاهده صفحه فرزند» (رمز ذخیره نمی‌شود) */
+    var viewerAddress: String
+        get() = prefs.getString(K_VIEWER_ADDRESS) ?: ""
+        set(v) = prefs.putString(K_VIEWER_ADDRESS, v.trim().take(64))
+
+    var viewerUsername: String
+        get() = prefs.getString(K_VIEWER_USERNAME) ?: ""
+        set(v) = prefs.putString(K_VIEWER_USERNAME, v.trim().take(MAX_PARENT_USER_LEN))
+
     /** بسته‌های برنامه‌های اجتماعی زیر پایش */
     val socialPackages: Set<String>
         get() = prefs.getStringSet(K_SOCIAL_PACKAGES) ?: defaultSocialPackages
@@ -60,7 +125,7 @@ class SettingsStore(context: Context) {
 
     fun setPin(pin: String) {
         val salt = ByteArray(16).also { SecureRandom().nextBytes(it) }
-        val hash = hashPin(pin, salt)
+        val hash = hashSecret(pin, salt)
         prefs.putString(K_PIN_SALT, Base64.encodeToString(salt, Base64.NO_WRAP))
         prefs.putString(K_PIN_HASH, Base64.encodeToString(hash, Base64.NO_WRAP))
     }
@@ -71,15 +136,15 @@ class SettingsStore(context: Context) {
         return try {
             val salt = Base64.decode(saltB64, Base64.NO_WRAP)
             val expected = Base64.decode(hashB64, Base64.NO_WRAP)
-            val actual = hashPin(pin, salt)
-            expected.contentEquals(actual)
+            val actual = hashSecret(pin, salt)
+            java.security.MessageDigest.isEqual(expected, actual)
         } catch (e: Exception) {
             false
         }
     }
 
-    private fun hashPin(pin: String, salt: ByteArray): ByteArray {
-        val spec = PBEKeySpec(pin.toCharArray(), salt, ITERATIONS, 256)
+    private fun hashSecret(secret: String, salt: ByteArray): ByteArray {
+        val spec = PBEKeySpec(secret.toCharArray(), salt, ITERATIONS, 256)
         return SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
             .generateSecret(spec).encoded
     }
@@ -91,6 +156,9 @@ class SettingsStore(context: Context) {
         const val DEFAULT_SOCIAL_LIMIT_MIN = 120
         private const val ITERATIONS = 120_000
 
+        /** حداکثر طول نام دلخواه برنامه */
+        private const val MAX_APP_NAME_LEN = 40
+
         private const val K_SCREEN_LIMIT = "screen_limit_min"
         private const val K_SOCIAL_LIMIT = "social_limit_min"
         private const val K_ONBOARDING = "onboarding_done"
@@ -101,6 +169,16 @@ class SettingsStore(context: Context) {
         private const val K_BLOCKLIST = "blocklist"
         private const val K_PIN_HASH = "pin_hash"
         private const val K_PIN_SALT = "pin_salt"
+        private const val K_APP_NAME = "app_display_name"
+        private const val K_LAUNCHER_NAME = "launcher_name_index"
+        private const val K_PARENT_USERNAME = "parent_username"
+        private const val K_PARENT_PASS_SALT = "parent_pass_salt"
+        private const val K_PARENT_PASS_HASH = "parent_pass_hash"
+        private const val K_VIEWER_ADDRESS = "viewer_address"
+        private const val K_VIEWER_USERNAME = "viewer_username"
+
+        /** حداکثر طول نام کاربری والدین (برای نمایش زنده صفحه) */
+        const val MAX_PARENT_USER_LEN = 32
 
         /** بسته‌های پیش‌فرض شبکه‌های اجتماعی پرکاربرد ایرانی و جهانی */
         val defaultSocialPackages: Set<String> = setOf(

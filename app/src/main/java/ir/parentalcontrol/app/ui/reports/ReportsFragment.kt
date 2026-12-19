@@ -9,17 +9,19 @@ import android.widget.Button
 import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.TextView
-import android.widget.Toast
-import androidx.appcompat.app.AlertDialog
 import androidx.core.content.FileProvider
 import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.textfield.TextInputEditText
+import com.google.android.material.textfield.TextInputLayout
 import ir.parentalcontrol.app.R
 import ir.parentalcontrol.app.ui.ParentalAuth
 import ir.parentalcontrol.app.ui.ParentalGate
+import ir.parentalcontrol.app.ui.Ui
 import ir.parentalcontrol.core.export.Exporter
 import ir.parentalcontrol.core.model.AlertType
 import ir.parentalcontrol.core.model.DailyReport
@@ -33,6 +35,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 
+/** نوع رکورد گزارش — برای فیلتر نوع در صفحه گزارش‌ها */
+enum class ReportKind { SCREEN, APP, SITE, BLOCKED_SITE, ALERT, NOTE, ANON }
+
 /** ردیف یک رکورد گزارش برای نمایش، جست‌وجو و حذف انتخابی */
 data class ReportRow(
     val id: String,
@@ -42,6 +47,7 @@ data class ReportRow(
     val subtitle: String,
     val time: String,
     val sortTs: Long,
+    val kind: ReportKind,
     val removable: Boolean = true
 )
 
@@ -55,9 +61,13 @@ class ReportsFragment : Fragment(R.layout.fragment_reports) {
     private var loaded: List<DailyReport> = emptyList()
     private var query: String = ""
     private var rangeId: Int = R.id.rangeWeek
+    private var kindFilter: ReportKind? = null
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        adapter = ReportAdapter(onClick = { row -> openDetail(row) })
+        adapter = ReportAdapter(
+            onClick = { row -> openDetail(row) },
+            onSelectionChanged = { updateSelectionLabel() }
+        )
         view.findViewById<RecyclerView>(R.id.reportsList).apply {
             layoutManager = LinearLayoutManager(context)
             adapter = this@ReportsFragment.adapter
@@ -73,6 +83,22 @@ class ReportsFragment : Fragment(R.layout.fragment_reports) {
             rangeId = checked
             load()
         }
+
+        // فیلتر نوع گزارش (چیپ‌های تک‌انتخابی)
+        view.findViewById<com.google.android.material.chip.ChipGroup>(R.id.typeFilterGroup)
+            .setOnCheckedStateChangeListener { _, checkedIds ->
+                kindFilter = when (checkedIds.firstOrNull()) {
+                    R.id.chipApp -> ReportKind.APP
+                    R.id.chipSite -> ReportKind.SITE
+                    R.id.chipBlockedSite -> ReportKind.BLOCKED_SITE
+                    R.id.chipAlert -> ReportKind.ALERT
+                    R.id.chipNote -> ReportKind.NOTE
+                    R.id.chipAnon -> ReportKind.ANON
+                    R.id.chipScreen -> ReportKind.SCREEN
+                    else -> null
+                }
+                applyFilter()
+            }
 
         view.findViewById<Button>(R.id.btnExport).setOnClickListener { exportCsv() }
         view.findViewById<Button>(R.id.btnAddNote).setOnClickListener {
@@ -119,15 +145,38 @@ class ReportsFragment : Fragment(R.layout.fragment_reports) {
 
     private fun applyFilter() {
         val rows = buildRows(loaded).filter { row ->
-            query.isEmpty() ||
-                row.title.contains(query, ignoreCase = true) ||
-                row.subtitle.contains(query, ignoreCase = true) ||
-                row.typeLabel.contains(query, ignoreCase = true)
+            (kindFilter == null || row.kind == kindFilter) && matchesQuery(row, query)
         }
         adapter.submit(rows)
         view?.findViewById<TextView>(R.id.txtEmptyReports)?.visibility =
             if (rows.isEmpty()) View.VISIBLE else View.GONE
+        view?.findViewById<TextView>(R.id.txtReportCount)?.text =
+            if (rows.isEmpty()) "" else getString(R.string.reports_count, PersianDigits.of(rows.size))
         updateSelectionLabel()
+    }
+
+    private fun matchesQuery(row: ReportRow, q: String): Boolean {
+        if (q.isEmpty()) return true
+        val needle = normalizeFa(q)
+        return normalizeFa(row.title).contains(needle) ||
+            normalizeFa(row.subtitle).contains(needle) ||
+            normalizeFa(row.typeLabel).contains(needle)
+    }
+
+    /** یکسان‌سازی حروف عربی/فارسی و ارقام برای جست‌وجوی بهتر */
+    private fun normalizeFa(s: String): String = buildString(s.length) {
+        for (c in s.lowercase()) {
+            append(
+                when (c) {
+                    'ي' -> 'ی'
+                    'ك' -> 'ک'
+                    'ة' -> 'ه'
+                    in '۰'..'۹' -> '0' + (c - '۰')
+                    in '٠'..'٩' -> '0' + (c - '٠')
+                    else -> c
+                }
+            )
+        }
     }
 
     private fun buildRows(reports: List<DailyReport>): List<ReportRow> {
@@ -145,6 +194,7 @@ class ReportsFragment : Fragment(R.layout.fragment_reports) {
                         subtitle = dateFa,
                         time = "",
                         sortTs = r.updatedAt,
+                        kind = ReportKind.SCREEN,
                         removable = false
                     )
                 )
@@ -162,7 +212,8 @@ class ReportsFragment : Fragment(R.layout.fragment_reports) {
                             (if (app.lastOpenAt > 0) " — " +
                                 getString(R.string.last_run, TimeUtil.formatTime(app.lastOpenAt)) else ""),
                         time = TimeUtil.formatTime(app.lastOpenAt),
-                        sortTs = app.lastOpenAt
+                        sortTs = app.lastOpenAt,
+                        kind = ReportKind.APP
                     )
                 )
             }
@@ -177,9 +228,12 @@ class ReportsFragment : Fragment(R.layout.fragment_reports) {
                         ),
                         title = site.host,
                         subtitle = "${PersianDigits.of(site.visits)} بازدید — " +
-                            TimeUtil.formatRange(site.firstAt, site.lastAt),
+                            TimeUtil.formatRange(site.firstAt, site.lastAt) +
+                            (if (site.links.isNotEmpty()) " — ${site.links.last()}" else "") +
+                            (if (site.queries.isNotEmpty()) " — " + getString(R.string.search_query_short, site.queries.last()) else ""),
                         time = TimeUtil.formatTime(site.lastAt),
-                        sortTs = site.lastAt
+                        sortTs = site.lastAt,
+                        kind = if (site.blocked) ReportKind.BLOCKED_SITE else ReportKind.SITE
                     )
                 )
             }
@@ -193,7 +247,8 @@ class ReportsFragment : Fragment(R.layout.fragment_reports) {
                         title = alertTypeLabelFor(alert.type),
                         subtitle = alert.message,
                         time = TimeUtil.formatTime(alert.at),
-                        sortTs = alert.at
+                        sortTs = alert.at,
+                        kind = ReportKind.ALERT
                     )
                 )
             }
@@ -207,7 +262,8 @@ class ReportsFragment : Fragment(R.layout.fragment_reports) {
                         title = note.text,
                         subtitle = dateFa,
                         time = TimeUtil.formatTime(note.at),
-                        sortTs = note.at
+                        sortTs = note.at,
+                        kind = ReportKind.NOTE
                     )
                 )
             }
@@ -222,6 +278,7 @@ class ReportsFragment : Fragment(R.layout.fragment_reports) {
                         subtitle = "${PersianDigits.of(r.anonSessions)} بار — تاریخچه ثبت نشده است",
                         time = "",
                         sortTs = r.updatedAt,
+                        kind = ReportKind.ANON,
                         removable = false
                     )
                 )
@@ -258,7 +315,7 @@ class ReportsFragment : Fragment(R.layout.fragment_reports) {
 
     private fun exportCsv() {
         if (loaded.isEmpty()) {
-            Toast.makeText(context, R.string.reports_empty, Toast.LENGTH_SHORT).show()
+            Ui.message(view, R.string.reports_empty)
             return
         }
         viewLifecycleOwner.lifecycleScope.launch {
@@ -267,9 +324,9 @@ class ReportsFragment : Fragment(R.layout.fragment_reports) {
                     Exporter.writeCsvFile(File(requireContext().cacheDir, "export"), loaded)
                 }
                 shareFile(file)
-                Toast.makeText(context, R.string.export_done, Toast.LENGTH_SHORT).show()
+                Ui.message(view, R.string.export_done)
             } catch (e: Exception) {
-                Toast.makeText(context, R.string.export_failed, Toast.LENGTH_SHORT).show()
+                Ui.message(view, R.string.export_failed)
             }
         }
     }
@@ -291,17 +348,21 @@ class ReportsFragment : Fragment(R.layout.fragment_reports) {
     // ---------- یادداشت رضایت‌مند ----------
 
     private fun addNote() {
-        val input = EditText(requireContext()).apply {
-            hint = getString(R.string.note_prompt)
+        val dialogView = layoutInflater.inflate(R.layout.dialog_input, null)
+        dialogView.findViewById<TextInputLayout>(R.id.inputLayout).hint =
+            getString(R.string.note_prompt)
+        val input = dialogView.findViewById<TextInputEditText>(R.id.inputText).apply {
             maxLines = 3
-            setPadding(48, 24, 48, 24)
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or
+                android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE
         }
-        AlertDialog.Builder(requireContext())
+        MaterialAlertDialogBuilder(requireContext())
             .setTitle(R.string.btn_add_note)
-            .setView(input)
+            .setView(dialogView)
             .setPositiveButton(android.R.string.ok) { _, _ ->
-                val text = input.text.toString().trim()
+                val text = input.text?.toString().orEmpty().trim()
                 if (text.isEmpty()) return@setPositiveButton
+                val fragmentView = view
                 viewLifecycleOwner.lifecycleScope.launch {
                     withContext(Dispatchers.IO) {
                         ReportRepository.mutate(TimeUtil.todayKey()) { r ->
@@ -311,7 +372,7 @@ class ReportsFragment : Fragment(R.layout.fragment_reports) {
                             )
                         }
                     }
-                    Toast.makeText(context, R.string.note_saved, Toast.LENGTH_SHORT).show()
+                    Ui.message(fragmentView, R.string.note_saved)
                     load()
                 }
             }
@@ -335,10 +396,10 @@ class ReportsFragment : Fragment(R.layout.fragment_reports) {
     private fun deleteSelected() {
         val selected = adapter.selected.toList()
         if (selected.isEmpty()) {
-            Toast.makeText(context, R.string.reports_empty, Toast.LENGTH_SHORT).show()
+            Ui.message(view, R.string.reports_empty)
             return
         }
-        AlertDialog.Builder(requireContext())
+        MaterialAlertDialogBuilder(requireContext())
             .setMessage(R.string.delete_confirm)
             .setPositiveButton(android.R.string.ok) { _, _ -> performDelete(selected) }
             .setNegativeButton(android.R.string.cancel, null)
@@ -378,7 +439,7 @@ class ReportsFragment : Fragment(R.layout.fragment_reports) {
                 count
             }
             adapter.clearSelection()
-            Toast.makeText(context, getString(R.string.deleted_count, PersianDigits.of(deleted)), Toast.LENGTH_SHORT).show()
+            Ui.message(view, getString(R.string.deleted_count, PersianDigits.of(deleted)))
             load()
         }
     }
@@ -386,7 +447,8 @@ class ReportsFragment : Fragment(R.layout.fragment_reports) {
 
 /** Adapter ساده ردیف‌های گزارش با انتخاب چندتایی (لمس سطر → جزئیات) */
 private class ReportAdapter(
-    private val onClick: (ReportRow) -> Unit
+    private val onClick: (ReportRow) -> Unit,
+    private val onSelectionChanged: () -> Unit = {}
 ) : RecyclerView.Adapter<ReportAdapter.VH>() {
 
     private val items = mutableListOf<ReportRow>()
@@ -438,6 +500,7 @@ private class ReportAdapter(
         holder.check.setOnClickListener {
             if (holder.check.isChecked) selected.add(row.id) else selected.remove(row.id)
             notifyItemChanged(position)
+            onSelectionChanged()
         }
         // لمس خود سطر = مشاهده جزئیات
         holder.itemView.setOnClickListener { onClick(row) }
@@ -446,6 +509,7 @@ private class ReportAdapter(
             if (!row.removable) return@setOnLongClickListener true
             if (row.id in selected) selected.remove(row.id) else selected.add(row.id)
             notifyItemChanged(position)
+            onSelectionChanged()
             true
         }
     }

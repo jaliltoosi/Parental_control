@@ -3,6 +3,7 @@ package ir.parentalcontrol.app.ui.guide
 import android.os.Bundle
 import androidx.appcompat.app.AppCompatActivity
 import ir.parentalcontrol.app.R
+import ir.parentalcontrol.app.util.applyDisplayNameToRecents
 
 /** راهنمای حریم خصوصی و راهکارهای قانونی (محدودیت حالت ناشناس، گروه‌ها و کانال‌ها) */
 class GuideActivity : AppCompatActivity() {
@@ -15,6 +16,7 @@ class GuideActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        applyDisplayNameToRecents()
         ir.parentalcontrol.app.ui.ParentalAuth.GateGuard.enforce(this)
     }
 

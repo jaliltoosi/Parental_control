@@ -1,5 +1,6 @@
 package ir.parentalcontrol.app
 
+import android.app.ActivityManager
 import android.content.Intent
 import android.os.Bundle
 import androidx.appcompat.app.AppCompatActivity
@@ -31,9 +32,9 @@ class MainActivity : AppCompatActivity() {
         setContentView(R.layout.activity_main)
         setSupportActionBar(findViewById(R.id.toolbar))
 
-        // عنوان: پیش از لاگین نام کوتاه روی گوشی؛ پس از لاگین موفق «برنامه کنترل والدین»
-        ParentalGate.onUnlock = { runOnUiThread { updateToolbarTitle() } }
-        updateToolbarTitle()
+        // عنوان: نام نمایشی دلخواه والد (در صورت تعیین) در همه حالات نمایش داده می‌شود
+        ParentalGate.onUnlock = { runOnUiThread { refreshDisplayName() } }
+        refreshDisplayName()
 
         val bottom = findViewById<BottomNavigationView>(R.id.bottomNav)
         bottom.setOnItemSelectedListener { item ->
@@ -62,7 +63,7 @@ class MainActivity : AppCompatActivity() {
         super.onResume()
         // با هر بار باز شدن برنامه از پس‌زمینه: ورود والدین الزامی است
         ParentalAuth.GateGuard.enforce(this)
-        updateToolbarTitle()
+        refreshDisplayName()
     }
 
     override fun onDestroy() {
@@ -70,9 +71,20 @@ class MainActivity : AppCompatActivity() {
         super.onDestroy()
     }
 
-    private fun updateToolbarTitle() {
-        findViewById<MaterialToolbar>(R.id.toolbar)?.title = getString(
-            if (ParentalGate.isUnlocked()) R.string.app_display_name else R.string.app_name
+    /**
+     * به‌روزرسانی نام نمایشی برنامه در نوار عنوان و نمای «برنامه‌های اخیر» (Recents).
+     * نام دلخواه والد (تنظیمات ← نام نمایشی برنامه) در هر دو حالت قفل/باز اولویت دارد
+     * و در نبود آن، «برنامه کنترل والدین» نمایش داده می‌شود.
+     */
+    fun refreshDisplayName() {
+        val name = SettingsStore(this).displayNameOrDefault(
+            getString(R.string.app_display_name)
         )
+        findViewById<MaterialToolbar>(R.id.toolbar)?.title = name
+        try {
+            setTaskDescription(ActivityManager.TaskDescription(name))
+        } catch (e: Exception) {
+            // در برخی رام‌ها ممکن است در دسترس نباشد
+        }
     }
 }
