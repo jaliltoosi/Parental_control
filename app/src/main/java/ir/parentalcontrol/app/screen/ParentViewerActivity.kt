@@ -14,26 +14,38 @@ import ir.parentalcontrol.app.ui.ParentalAuth
 import ir.parentalcontrol.app.ui.Ui
 import ir.parentalcontrol.app.util.applyDisplayNameToRecents
 import ir.parentalcontrol.core.store.SettingsStore
+import ir.parentalcontrol.core.util.ShareUid
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.net.DatagramPacket
+import java.net.DatagramSocket
 import java.net.HttpURLConnection
+import java.net.Inet4Address
+import java.net.InetAddress
+import java.net.NetworkInterface
+import java.net.SocketTimeoutException
 import java.net.URL
+import java.util.Collections
 
 /**
  * صفحه «مشاهده زنده صفحه فرزند» روی گوشی والدین.
  *
- * این صفحه به سرور محلیِ گوشی فرزند (فقط در همان شبکه Wi-Fi) وصل می‌شود و هر فریم
- * را با احراز هویت Basic (نام کاربری و رمز عبور والدینِ تعریف‌شده در تنظیمات گوشی فرزند)
- * دریافت و نمایش می‌دهد. رمز عبور در این گوشی ذخیره نمی‌شود.
+ * والدین «شناسه اتصال (UID)» گوشی فرزند را وارد می‌کنند. برنامه در شبکه محلی
+ * (Wi-Fi مشترک) گوشی فرزند را با UDP پیدا می‌کند و سپس تصویر را با احراز هویت
+ * Basic (نام کاربری و رمز عبور والدینِ تعریف‌شده در تنظیمات گوشی فرزند) دریافت
+ * و نمایش می‌دهد. هر کسی که UID و نام کاربری و رمز عبور والدین را داشته باشد و
+ * روی همان شبکه باشد می‌تواند صفحه را ببیند. رمز عبور در این گوشی ذخیره نمی‌شود.
  */
 class ParentViewerActivity : AppCompatActivity() {
 
+    private data class Endpoint(val host: String, val port: Int)
+
     private lateinit var settings: SettingsStore
-    private lateinit var inputAddress: EditText
+    private lateinit var inputUid: EditText
     private lateinit var inputUser: EditText
     private lateinit var inputPass: EditText
     private lateinit var btnConnect: Button
@@ -52,7 +64,7 @@ class ParentViewerActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_parent_viewer)
         settings = SettingsStore(this)
-        inputAddress = findViewById(R.id.inputViewerAddress)
+        inputUid = findViewById(R.id.inputViewerUid)
         inputUser = findViewById(R.id.inputViewerUser)
         inputPass = findViewById(R.id.inputViewerPass)
         btnConnect = findViewById(R.id.btnViewerConnect)
@@ -63,7 +75,7 @@ class ParentViewerActivity : AppCompatActivity() {
         btnConnect.setOnClickListener { toggleConnect() }
 
         if (savedInstanceState == null) {
-            inputAddress.setText(settings.viewerAddress)
+            inputUid.setText(ShareUid.format(settings.viewerUid))
             inputUser.setText(settings.viewerUsername)
         }
     }
@@ -92,9 +104,11 @@ class ParentViewerActivity : AppCompatActivity() {
             stopViewing(clearStatus = true)
             return
         }
-        val rawAddress = inputAddress.text?.toString().orEmpty().trim()
-        val base = normalizeBase(rawAddress)
-        if (base == null) {
+        val rawInput = inputUid.text?.toString().orEmpty().trim()
+        val uid = ShareUid.normalize(rawInput)
+        val uidMode = ShareUid.isValid(uid)
+        val directEndpoint = if (uidMode) null else parseDirectEndpoint(rawInput)
+        if (!uidMode && directEndpoint == null) {
             txtStatus.text = getString(R.string.viewer_invalid_address)
             Ui.message(findViewById(R.id.viewerRoot), R.string.viewer_invalid_address)
             return
@@ -105,21 +119,48 @@ class ParentViewerActivity : AppCompatActivity() {
             txtStatus.text = getString(R.string.viewer_credentials_required)
             return
         }
-        // فقط نشانی و نام کاربری برای اتصال بعدی نگه داشته می‌شود؛ رمز ذخیره نمی‌شود
-        settings.viewerAddress = rawAddress
+        // فقط UID/نشانی و نام کاربری برای اتصال بعدی نگه داشته می‌شود؛ رمز ذخیره نمی‌شود
+        if (uidMode) settings.viewerUid = uid
         settings.viewerUsername = user
 
         btnConnect.text = getString(R.string.viewer_disconnect)
-        txtStatus.text = getString(R.string.viewer_connecting)
+        txtStatus.text = getString(
+            if (uidMode) R.string.viewer_searching else R.string.viewer_connecting
+        )
 
         viewJob = lifecycleScope.launch(Dispatchers.IO) {
             val auth = "Basic " + Base64.encodeToString(
                 "$user:$pass".toByteArray(Charsets.UTF_8),
                 Base64.NO_WRAP
             )
+            var endpoint: Endpoint? = directEndpoint
             var failures = 0
             while (isActive) {
-                when (val result = fetchFrame("$base/frame.jpg", auth)) {
+                // مرحله ۱: پیدا کردن گوشی فرزند با UID در شبکه محلی
+                if (endpoint == null) {
+                    val found = discoverEndpoint(uid)
+                    if (found != null) {
+                        endpoint = found
+                        failures = 0
+                        withContext(Dispatchers.Main) {
+                            if (isActive) txtStatus.text = getString(R.string.viewer_connecting)
+                        }
+                    } else {
+                        failures++
+                        withContext(Dispatchers.Main) {
+                            if (isActive) txtStatus.text = getString(R.string.viewer_not_found)
+                        }
+                        if (failures >= 12) {
+                            withContext(Dispatchers.Main) { resetConnectButton() }
+                            return@launch
+                        }
+                        delay(1200)
+                        continue
+                    }
+                }
+                val ep = endpoint ?: continue
+                // مرحله ۲: دریافت فریم‌ها با احراز هویت والدین
+                when (val result = fetchFrame("http://${ep.host}:${ep.port}/frame.jpg", auth)) {
                     is FetchResult.Frame -> {
                         failures = 0
                         val bmp = BitmapFactory.decodeByteArray(
@@ -144,6 +185,7 @@ class ParentViewerActivity : AppCompatActivity() {
                         return@launch
                     }
                     FetchResult.Waiting -> {
+                        failures = 0
                         withContext(Dispatchers.Main) {
                             if (isActive) txtStatus.text = getString(R.string.viewer_waiting)
                         }
@@ -162,11 +204,83 @@ class ParentViewerActivity : AppCompatActivity() {
                             }
                             return@launch
                         }
+                        // شاید IP گوشی فرزند عوض شده؛ دوباره با UID پیدا شود
+                        if (uidMode && failures % 6 == 0) endpoint = null
                     }
                 }
                 delay(600)
             }
         }
+    }
+
+    /** جست‌وجوی گوشی فرزند در شبکه محلی با ارسال UDP Broadcast و انتظار پاسخ UID */
+    private fun discoverEndpoint(uid: String): Endpoint? {
+        val targets = localBroadcastAddresses()
+        if (targets.isEmpty()) return null
+        val payload = ShareDiscovery.discoverPacket(uid)
+        return try {
+            DatagramSocket().use { socket ->
+                socket.broadcast = true
+                val buf = ByteArray(ShareDiscovery.MAX_PACKET)
+                repeat(2) {
+                    for (addr in targets) {
+                        try {
+                            socket.send(
+                                DatagramPacket(payload, payload.size, addr, ShareDiscovery.UDP_PORT)
+                            )
+                        } catch (e: Exception) {
+                            // این نشانی پخش در دسترس نیست؛ بقیه امتحان می‌شوند
+                        }
+                    }
+                    val deadline = System.currentTimeMillis() + 900
+                    while (System.currentTimeMillis() < deadline) {
+                        val resp = DatagramPacket(buf, buf.size)
+                        socket.soTimeout =
+                            (deadline - System.currentTimeMillis()).coerceAtLeast(50).toInt()
+                        try {
+                            socket.receive(resp)
+                        } catch (e: SocketTimeoutException) {
+                            break
+                        }
+                        val text = String(
+                            resp.data, resp.offset, resp.length, Charsets.US_ASCII
+                        )
+                        val parsed = ShareDiscovery.parseReply(text) ?: continue
+                        if (parsed.uid == uid) {
+                            val host = resp.address?.hostAddress ?: continue
+                            return Endpoint(host, parsed.httpPort)
+                        }
+                    }
+                }
+                null
+            }
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    /** نشانی‌های Broadcast شبکه‌های IPv4 محلی (Wi-Fi) */
+    private fun localBroadcastAddresses(): List<InetAddress> {
+        val out = LinkedHashSet<InetAddress>()
+        try {
+            for (nif in Collections.list(NetworkInterface.getNetworkInterfaces())) {
+                if (!nif.isUp || nif.isLoopback) continue
+                for (ia in nif.interfaceAddresses) {
+                    val addr = ia.address
+                    if (addr is Inet4Address && addr.isSiteLocalAddress) {
+                        ia.broadcast?.let { out.add(it) }
+                    }
+                }
+            }
+        } catch (e: Exception) {
+            // نادیده
+        }
+        try {
+            out.add(InetAddress.getByName("255.255.255.255"))
+        } catch (e: Exception) {
+            // نادیده
+        }
+        return out.toList()
     }
 
     private fun stopViewing(clearStatus: Boolean) {
@@ -179,23 +293,32 @@ class ParentViewerActivity : AppCompatActivity() {
 
     private fun resetConnectButton() {
         btnConnect.text = getString(R.string.viewer_connect)
+        image.setImageDrawable(null)
     }
 
-    /** تبدیل ورودی کاربر به نشانی پایه (مثلاً «192.168.1.20:8089» ← «http://192.168.1.20:8089») */
-    private fun normalizeBase(raw: String): String? {
+    /**
+     * پشتیبانی اختیاری از نشانی مستقیم (مثل «192.168.1.20:8089») برای شبکه‌هایی
+     * که UDP Broadcast در آن‌ها مسدود است. ورودی UID معتبر هرگز به این مسیر نمی‌رود.
+     */
+    private fun parseDirectEndpoint(raw: String): Endpoint? {
         var s = raw.trim()
         if (s.isEmpty()) return null
+        val hasScheme = s.startsWith("http://", ignoreCase = true) ||
+            s.startsWith("https://", ignoreCase = true)
         if (s.startsWith("http://", ignoreCase = true)) s = s.substring(7)
         else if (s.startsWith("https://", ignoreCase = true)) s = s.substring(8)
         s = s.substringBefore('/')
         if (s.isEmpty()) return null
-        if (!s.contains(':')) s = "$s:${ScreenShareService.DEFAULT_PORT}"
+        val hasPort = s.contains(':')
+        if (!hasPort) s = "$s:${ScreenShareService.DEFAULT_PORT}"
         val host = s.substringBefore(':')
         val portStr = s.substringAfter(':', "")
         if (host.isEmpty() || !host.matches(Regex("^[A-Za-z0-9.\\-]+$"))) return null
+        // ورودی‌های صرفاً حرفی (مثل UID اشتباه) نشانی مستقیم محسوب نمی‌شوند
+        if (!hasScheme && !hasPort && !host.contains('.')) return null
         val port = portStr.toIntOrNull() ?: return null
         if (port !in 1..65535) return null
-        return "http://$host:$port"
+        return Endpoint(host, port)
     }
 
     private fun fetchFrame(url: String, auth: String): FetchResult {

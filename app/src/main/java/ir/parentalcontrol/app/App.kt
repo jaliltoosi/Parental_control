@@ -1,43 +1,35 @@
 package ir.parentalcontrol.app
 
-import android.app.Activity
 import android.app.Application
-import android.os.Bundle
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.ProcessLifecycleOwner
 import ir.parentalcontrol.app.ui.ParentalGate
+import ir.parentalcontrol.app.util.LauncherName
 import ir.parentalcontrol.core.store.ReportRepository
+import ir.parentalcontrol.core.store.SettingsStore
 import ir.parentalcontrol.monitor.AlertManager
 
 /**
  * نقطه شروع برنامه — راه‌اندازی مخزن گزارش‌ها و کانال‌های اعلان.
  *
- * قفل والدین: به‌محض اینکه همه فعالیت‌های برنامه متوقف شوند (رفتن به پس‌زمینه،
- * قفل صفحه یا خروج از برنامه) «ParentalGate» قفل می‌شود و هنگام بازگشت،
+ * قفل والدین: به‌محض اینکه برنامه به پس‌زمینه برود (رفتن به خانه، قفل صفحه،
+ * خروج از برنامه) «ParentalGate» قفل می‌شود و با هر بار باز شدن برنامه،
  * ورود والدین (رمز یا بیومتریک) دوباره الزامی است.
  */
-class App : Application(), Application.ActivityLifecycleCallbacks {
-
-    private var startedActivities = 0
+class App : Application() {
 
     override fun onCreate() {
         super.onCreate()
         ReportRepository.attach(this)
         AlertManager.ensureChannels(this)
-        registerActivityLifecycleCallbacks(this)
+        // همگام‌سازی وضعیت آیکون لانچر با تنظیم ذخیره‌شده (از جمله مهاجرت از نسخه قدیمی و حالت مخفی)
+        LauncherName.apply(this, SettingsStore(this).launcherNameIndex)
+        // ProcessLifecycleOwner تغییر چرخش صفحه را پس‌زمینه حساب نمی‌کند
+        ProcessLifecycleOwner.get().lifecycle.addObserver(object : DefaultLifecycleObserver {
+            override fun onStop(owner: LifecycleOwner) {
+                ParentalGate.lock()
+            }
+        })
     }
-
-    override fun onActivityStarted(activity: Activity) {
-        startedActivities++
-    }
-
-    override fun onActivityStopped(activity: Activity) {
-        startedActivities = (startedActivities - 1).coerceAtLeast(0)
-        // هیچ فعالیتی از برنامه در جلو نیست → قفل والدین
-        if (startedActivities == 0) ParentalGate.lock()
-    }
-
-    override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {}
-    override fun onActivityResumed(activity: Activity) {}
-    override fun onActivityPaused(activity: Activity) {}
-    override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) {}
-    override fun onActivityDestroyed(activity: Activity) {}
 }

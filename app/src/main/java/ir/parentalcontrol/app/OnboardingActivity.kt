@@ -10,10 +10,14 @@ import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.switchmaterial.SwitchMaterial
 import ir.parentalcontrol.app.ui.ParentalAuth
 import ir.parentalcontrol.app.ui.ParentalGate
 import ir.parentalcontrol.app.ui.Ui
+import ir.parentalcontrol.app.util.LauncherName
 import ir.parentalcontrol.app.util.Permissions
+import ir.parentalcontrol.app.util.SecretEntry
 import ir.parentalcontrol.app.util.applyDisplayNameToRecents
 import ir.parentalcontrol.core.store.SettingsStore
 import ir.parentalcontrol.monitor.BrowserAccessibilityService
@@ -55,6 +59,8 @@ class OnboardingActivity : AppCompatActivity() {
         }
 
         findViewById<Button>(R.id.btnStart).setOnClickListener { startMonitoring() }
+        findViewById<TextView>(R.id.txtHideIconHint).text =
+            getString(R.string.onboard_hide_icon_hint, SecretEntry.DIAL_CODE)
         findViewById<Button>(R.id.btnParentViewer).setOnClickListener {
             startActivity(
                 Intent(this, ir.parentalcontrol.app.screen.ParentViewerActivity::class.java)
@@ -107,9 +113,28 @@ class OnboardingActivity : AppCompatActivity() {
         settings.monitoringEnabled = true
         ParentalGate.unlock()
         MonitorService.start(this)
-        // راه‌اندازی از طریق intent لانچر تا با activity-alias (نام آیکون) هم کار کند
-        val launch = packageManager.getLaunchIntentForPackage(packageName)
-        startActivity(launch ?: Intent(this, MainActivity::class.java))
+        // پنهان‌سازی کامل آیکون برنامه (در صورت انتخاب) یا نمایش با نام پیش‌فرض
+        val hideIcon = findViewById<SwitchMaterial>(R.id.switchHideIcon).isChecked
+        val launcherIndex = if (hideIcon) LauncherName.HIDDEN_INDEX else 0
+        settings.launcherNameIndex = launcherIndex
+        LauncherName.apply(this, launcherIndex)
+        if (hideIcon) {
+            MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.launcher_hidden_title)
+                .setMessage(
+                    getString(R.string.launcher_hidden_message, SecretEntry.DIAL_CODE)
+                )
+                .setPositiveButton(android.R.string.ok) { _, _ -> openMain() }
+                .setCancelable(false)
+                .show()
+        } else {
+            openMain()
+        }
+    }
+
+    /** رفتن به صفحه اصلی با intent صریح (مستقل از آیکون لانچر) */
+    private fun openMain() {
+        startActivity(Intent(this, MainActivity::class.java))
         finish()
     }
 }

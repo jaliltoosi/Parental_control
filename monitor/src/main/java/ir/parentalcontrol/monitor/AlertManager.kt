@@ -163,8 +163,10 @@ object AlertManager {
      */
     fun openAppIntent(context: Context): PendingIntent? {
         return try {
-            val intent = context.packageManager.getLaunchIntentForPackage(context.packageName)
-                ?: return null
+            // intent صریح به فعالیت اصلی؛ حتی وقتی آیکون برنامه مخفی است (همه aliasها
+            // غیرفعال‌اند) یا نام/آیکون دیگری انتخاب شده، این intent همیشه کار می‌کند.
+            val intent = Intent()
+                .setClassName(context.packageName, "ir.parentalcontrol.app.MainActivity")
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
             PendingIntent.getActivity(
                 context,

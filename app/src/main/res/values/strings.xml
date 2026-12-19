@@ -169,7 +169,7 @@
     <string name="delete_all_confirm">همه گزارش‌ها برای همیشه حذف شوند؟ این عمل برگشت‌پذیر نیست.</string>
     <string name="deleted_all">%1$s فایل گزارش حذف شد.</string>
     <string name="about_title">درباره برنامه</string>
-    <string name="about_text">نسخه %1$s — پایش خانوادگی، نسخه MVP.\n\nاین برنامه بدون جمع‌آوری مخفیانه داده، بدون ارسال اطلاعات به سرور و با رمزنگاری محلی کار می‌کند. توسعه و بازبینی کد در مستندات پروژه (docs/) انجام شده است.</string>
+    <string name="about_text">«%1$s» — نسخه %2$s، پایش خانوادگی.\n\nاین برنامه بدون جمع‌آوری مخفیانه داده، بدون ارسال اطلاعات به سرور و با رمزنگاری محلی کار می‌کند. توسعه و بازبینی کد در مستندات پروژه (docs/) انجام شده است.</string>
 
     <!-- نام نمایشی برنامه (پنهان‌سازی نام اصلی) -->
     <string name="app_name_section">نام نمایشی برنامه</string>
@@ -179,13 +179,20 @@
     <string name="app_name_hint">نام دلخواه برای نمایش در همه جا (مثلاً «آب‌هوا»)</string>
     <string name="btn_reset_default">بازگردانی به پیش‌فرض</string>
     <string name="btn_launcher_name">نام آیکون در صفحه اصلی</string>
-    <string name="launcher_name_title">نام آیکون در صفحه اصلی</string>
-    <string name="launcher_name_hint">سیستم‌عامل اندروید تغییر دلخواه نام آیکون را نمی‌پذیرد؛ یکی از نام‌های زیر را انتخاب کنید.</string>
+    <string name="launcher_name_title">نام و نمایش آیکون در صفحه اصلی</string>
+    <string name="launcher_name_hint">سیستم‌عامل اندروید تغییر دلخواه نام آیکون را نمی‌پذیرد؛ یکی از گزینه‌ها را انتخاب کنید. در حالت «مخفی» هیچ آیکونی در صفحه اصلی و فهرست برنامه‌ها دیده نمی‌شود؛ برای باز کردن دوباره برنامه در شماره‌گیر %1$s را بگیرید یا روی اعلان برنامه بزنید.</string>
     <string name="launcher_default">برنامه کنترل والدین (پیش‌فرض)</string>
     <string name="launcher_weather">آب‌هوا</string>
     <string name="launcher_calc">ماشین‌حساب</string>
     <string name="launcher_notes">یادداشت</string>
     <string name="launcher_calendar">تقویم</string>
+    <string name="launcher_hidden">مخفی (بدون آیکون در صفحه اصلی و فهرست برنامه‌ها)</string>
+    <string name="launcher_hidden_title">آیکون برنامه مخفی شد</string>
+    <string name="launcher_hidden_message">از این پس آیکونی برای برنامه در صفحه اصلی و فهرست برنامه‌ها دیده نمی‌شود.\nبرای باز کردن دوباره، در شماره‌گیر گوشی این کد را بگیرید:\n%1$s\n(یا روی اعلان برنامه در نوار اعلان‌ها بزنید.)</string>
+    <string name="onboard_hide_icon">مخفی کردن آیکون برنامه پس از شروع</string>
+    <string name="onboard_hide_icon_hint">اگر روشن باشد، پس از شروع پایش هیچ آیکونی از برنامه در صفحه اصلی و فهرست برنامه‌ها دیده نمی‌شود. برای باز کردن دوباره، در شماره‌گیر %1$s را بگیرید یا روی اعلان برنامه بزنید.</string>
+    <string name="hidden_app_switch">اجرای مخفی برنامه (بدون آیکون)</string>
+    <string name="hidden_app_hint">با روشن بودن این گزینه هیچ آیکونی از برنامه در صفحه اصلی و فهرست برنامه‌ها دیده نمی‌شود. برای باز کردن دوباره، در شماره‌گیر %1$s را بگیرید یا روی اعلان برنامه بزنید.</string>
 
     <!-- مجوزها -->
     <string name="permissions_title">مجوزهای برنامه</string>
@@ -195,6 +202,9 @@
     <!-- احراز هویت -->
     <string name="auth_title">احراز هویت والدین</string>
     <string name="auth_subtitle">برای ادامه، رمز عبور والدین را وارد کنید</string>
+    <string name="auth_exit_title">برای بستن برنامه، رمز والدین را وارد کنید</string>
+    <string name="lock_overlay_title">برنامه قفل است</string>
+    <string name="lock_overlay_desc">برای مشاهده برنامه، رمز والدین را وارد کنید.</string>
     <string name="auth_pin_hint">رمز عبور (۴ تا ۸ رقم)</string>
     <string name="auth_wrong">رمز نادرست است.</string>
     <string name="auth_locked">ورود موقتاً قفل است؛ لطفاً %1$s دیگر دوباره تلاش کنید.</string>
@@ -244,7 +254,7 @@
 
     <!-- نمایش زنده صفحه (والدین) -->
     <string name="parent_account_section">حساب والدین برای نمایش زنده صفحه</string>
-    <string name="parent_account_desc">فقط با این نام کاربری و رمز عبور می‌توان صفحه این گوشی را از گوشی والدین (روی همان شبکه Wi-Fi مشترک) به‌صورت زنده دید. رمز به‌صورت هش‌شده (PBKDF2) ذخیره می‌شود و هرگز به‌صورت متن ساده نگه داشته نمی‌شود.</string>
+    <string name="parent_account_desc">فقط کسانی که شناسه اتصال (UID) این گوشی را دارند و نام کاربری و رمز عبور والدین را وارد می‌کنند می‌توانند صفحه این گوشی را از گوشی والدین (روی همان شبکه Wi-Fi مشترک) به‌صورت زنده ببینند. رمز به‌صورت هش‌شده (PBKDF2) ذخیره می‌شود و هرگز به‌صورت متن ساده نگه داشته نمی‌شود.</string>
     <string name="parent_account_current">نام کاربری والدین: %1$s</string>
     <string name="parent_account_none">هنوز حساب والدین تعریف نشده است.</string>
     <string name="btn_parent_account">تعیین / تغییر نام کاربری و رمز عبور والدین</string>
@@ -259,12 +269,11 @@
     <string name="btn_parent_viewer">مشاهده صفحه گوشی فرزند (گوشی والدین)</string>
     <string name="onboard_parent_viewer">والدین هستید؟ برای مشاهده صفحه فرزند وارد شوید</string>
     <string name="screen_share_title">اشتراک زنده صفحه</string>
-    <string name="screen_share_desc">با لمس دکمه زیر و تأیید صریح اندروید، صفحه این گوشی به‌صورت زنده فقط برای والدینی که نام کاربری و رمز عبورشان در تنظیمات تعریف شده، روی همان شبکه Wi-Fi مشترک نمایش داده می‌شود. تصویر صفحه ذخیره نمی‌شود و با توقف اشتراک، پخش فوراً قطع می‌شود.</string>
+    <string name="screen_share_desc">با لمس دکمه زیر و تأیید صریح اندروید، صفحه این گوشی به‌صورت زنده فقط برای کسانی که شناسه اتصال (UID) این گوشی، نام کاربری و رمز عبور والدین را دارند، روی همان شبکه Wi-Fi مشترک نمایش داده می‌شود. تصویر صفحه ذخیره نمی‌شود و با توقف اشتراک، پخش فوراً قطع می‌شود.</string>
     <string name="screen_share_idle">اشتراک غیرفعال است. برای شروع، دکمه زیر را بزنید و نمایش صفحه را در پنجره اندروید تأیید کنید.</string>
     <string name="screen_share_starting">در حال شروع اشتراک زنده صفحه…</string>
-    <string name="screen_share_active">اشتراک زنده فعال است؛ گوشی والدین می‌تواند با حساب والدین تصویر را ببیند.</string>
-    <string name="screen_share_address">نشانی اتصال برای گوشی والدین: %1$s</string>
-    <string name="screen_share_address_hint">نشانی احتمالی این گوشی در شبکه: %1$s — پورت پیش‌فرض: 8089 (پس از شروع نمایش داده می‌شود)</string>
+    <string name="screen_share_active">اشتراک زنده فعال است؛ هر کسی که روی همین شبکه Wi-Fi باشد و شناسه اتصال (UID)، نام کاربری و رمز عبور والدین را وارد کند می‌تواند تصویر را ببیند.</string>
+    <string name="screen_share_address">شناسه اتصال (UID) این گوشی:\n%1$s\nاین شناسه را همراه با نام کاربری و رمز عبور والدین در گوشی والدین وارد کنید.</string>
     <string name="screen_share_start">شروع اشتراک زنده صفحه</string>
     <string name="screen_share_stop">توقف اشتراک زنده صفحه</string>
     <string name="screen_share_denied">اجازه نمایش صفحه داده نشد.</string>
@@ -276,19 +285,21 @@
     <string name="screen_share_notif_stop">توقف اشتراک</string>
     <string name="screen_share_notif_channel_desc">نمایش وضعیت اشتراک زنده صفحه هنگام فعال بودن</string>
     <string name="parent_viewer_title">مشاهده زنده صفحه فرزند</string>
-    <string name="parent_viewer_hint">این صفحه را روی گوشی والدین باز کنید. هر دو گوشی باید به یک شبکه Wi-Fi مشترک وصل باشند. نشانی و پورت نمایش‌داده‌شده در صفحه «اشتراک زنده صفحه» گوشی فرزند را وارد کنید و نام کاربری و رمز عبور والدین (که در تنظیمات گوشی فرزند تعریف شده) را بزنید.</string>
-    <string name="viewer_address_hint">نشانی گوشی فرزند (مثلاً 192.168.1.20:8089)</string>
+    <string name="parent_viewer_hint">این صفحه را روی گوشی والدین باز کنید. هر دو گوشی باید به یک شبکه Wi-Fi مشترک وصل باشند. شناسه اتصال (UID) نمایش‌داده‌شده در صفحه «اشتراک زنده صفحه» گوشی فرزند را وارد کنید و نام کاربری و رمز عبور والدین (که در تنظیمات گوشی فرزند تعریف شده) را بزنید. هر کسی که این سه مورد را داشته باشد و روی همان شبکه باشد می‌تواند صفحه را ببیند.</string>
+    <string name="viewer_uid_hint">شناسه اتصال (UID) گوشی فرزند — مثلاً ABCD-2345</string>
     <string name="viewer_username_hint">نام کاربری والدین</string>
     <string name="viewer_password_hint">رمز عبور والدین</string>
     <string name="viewer_connect">اتصال و مشاهده زنده</string>
     <string name="viewer_disconnect">قطع اتصال</string>
     <string name="viewer_idle">برای مشاهده صفحه، اطلاعات بالا را وارد و «اتصال» را بزنید.</string>
-    <string name="viewer_connecting">در حال اتصال…</string>
+    <string name="viewer_connecting">در حال اتصال به گوشی فرزند…</string>
+    <string name="viewer_searching">در حال جست‌وجوی گوشی فرزند در شبکه…</string>
+    <string name="viewer_not_found">گوشی فرزندی با این شناسه در شبکه پیدا نشد. Wi-Fi مشترک و فعال بودن اشتراک زنده را بررسی کنید.</string>
     <string name="viewer_connected">در حال مشاهده زنده صفحه فرزند</string>
     <string name="viewer_waiting">متصل شد؛ در انتظار تصویر از گوشی فرزند…</string>
     <string name="viewer_unauthorized">نام کاربری یا رمز عبور والدین نادرست است.</string>
-    <string name="viewer_error">اتصال به گوشی فرزند برقرار نشد. Wi-Fi مشترک و نشانی/پورت را بررسی کنید و مطمئن شوید اشتراک زنده روی گوشی فرزند فعال است.</string>
-    <string name="viewer_invalid_address">نشانی نامعتبر است. نمونه درست: 192.168.1.20:8089</string>
+    <string name="viewer_error">ارتباط با گوشی فرزند برقرار نشد. Wi-Fi مشترک، شناسه اتصال و فعال بودن اشتراک زنده را بررسی کنید.</string>
+    <string name="viewer_invalid_address">شناسه اتصال نامعتبر است؛ باید ۸ نویسه باشد (مثلاً ABCD-2345).</string>
     <string name="viewer_credentials_required">نام کاربری و رمز عبور والدین را وارد کنید.</string>
 
     <!-- مجوزهای تکمیلی در تنظیمات -->

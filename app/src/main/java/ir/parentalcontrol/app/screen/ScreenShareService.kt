@@ -31,10 +31,13 @@ import androidx.core.app.NotificationCompat
 import ir.parentalcontrol.app.R
 import ir.parentalcontrol.app.util.displayAppName
 import ir.parentalcontrol.core.store.SettingsStore
+import ir.parentalcontrol.core.util.ShareUid
 import ir.parentalcontrol.monitor.AlertManager
 import java.io.BufferedOutputStream
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
+import java.net.DatagramPacket
+import java.net.DatagramSocket
 import java.net.Inet4Address
 import java.net.InetAddress
 import java.net.InetSocketAddress
@@ -130,6 +133,8 @@ class ScreenShareService : Service() {
     private var captureThread: HandlerThread? = null
     private var serverSocket: ServerSocket? = null
     private var networkCallback: ConnectivityManager.NetworkCallback? = null
+    private var discoverySocket: DatagramSocket? = null
+    private var discoveryThread: Thread? = null
     private var clientExecutor = Executors.newFixedThreadPool(3)
     private val frameRef = AtomicReference<ByteArray?>(null)
 
@@ -324,12 +329,57 @@ class ScreenShareService : Service() {
         serverSocket = server
         activeAddress = "$ip:${server.localPort}"
         running = true
-        updateNotification(getString(R.string.screen_share_notif_active, activeAddress))
+        val uid = SettingsStore(this).shareUid
+        updateNotification(
+            getString(R.string.screen_share_notif_active, ShareUid.format(uid))
+        )
         watchWifi(ip)
+        startDiscoveryResponder(uid, server.localPort)
 
         Thread({ acceptLoop(server) }, "pc-screen-http").apply {
             isDaemon = true
             start()
+        }
+    }
+
+    /**
+     * پاسخ‌دهندهٔ کشف در شبکهٔ محلی: با دریافت `PC_DISCOVER <UID>` روی UDP،
+     * در صورت تطابق UID، پورت HTTP را به فرستندهٔ همان شبکه اعلام می‌کند.
+     * هیچ اطلاعات دیگری (نام کاربری/رمز/تصویر) در این پاسخ نیست.
+     */
+    private fun startDiscoveryResponder(uid: String, httpPort: Int) {
+        try {
+            val sock = DatagramSocket(null).apply {
+                reuseAddress = true
+                broadcast = true
+                bind(InetSocketAddress(ShareDiscovery.UDP_PORT))
+            }
+            discoverySocket = sock
+            val thread = Thread({
+                val buf = ByteArray(ShareDiscovery.MAX_PACKET)
+                while (!sock.isClosed) {
+                    try {
+                        val packet = DatagramPacket(buf, buf.size)
+                        sock.receive(packet)
+                        val sender = packet.address ?: continue
+                        // فقط از دستگاه‌های شبکهٔ محلی پاسخ می‌دهیم
+                        if (sender.isLoopbackAddress || !sender.isSiteLocalAddress) continue
+                        val text = String(packet.data, packet.offset, packet.length, Charsets.US_ASCII)
+                        val queried = ShareDiscovery.parseDiscover(text) ?: continue
+                        if (queried != uid) continue
+                        val reply = ShareDiscovery.replyPacket(uid, httpPort)
+                        sock.send(DatagramPacket(reply, reply.size, sender, packet.port))
+                    } catch (e: Exception) {
+                        if (sock.isClosed) break
+                    }
+                }
+            }, "pc-screen-discovery").apply {
+                isDaemon = true
+                start()
+            }
+            discoveryThread = thread
+        } catch (e: Exception) {
+            Log.w(TAG, "discovery responder failed", e)
         }
     }
 
@@ -593,6 +643,14 @@ class ScreenShareService : Service() {
             // نادیده
         }
         networkCallback = null
+
+        try {
+            discoverySocket?.close()
+        } catch (e: Exception) {
+            // نادیده
+        }
+        discoverySocket = null
+        discoveryThread = null
 
         try {
             serverSocket?.close()

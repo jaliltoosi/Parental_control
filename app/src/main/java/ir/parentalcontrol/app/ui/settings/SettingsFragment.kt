@@ -26,6 +26,7 @@ import ir.parentalcontrol.app.screen.ParentViewerActivity
 import ir.parentalcontrol.app.screen.ScreenShareActivity
 import ir.parentalcontrol.app.util.LauncherName
 import ir.parentalcontrol.app.util.Permissions
+import ir.parentalcontrol.app.util.SecretEntry
 import ir.parentalcontrol.core.store.ReportRepository
 import ir.parentalcontrol.core.store.SettingsStore
 import ir.parentalcontrol.core.time.PersianDigits
@@ -84,9 +85,19 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
     override fun onResume() {
         super.onResume()
         // اگر قفل والدین پس از رفتن به پس‌زمینه بسته شده، محتوای تنظیمات دوباره پنهان می‌شود
-        if (!ParentalGate.isUnlocked()) showLocked()
+        refreshGateState()
         // بازگشت از صفحه‌های مجوز اندروید → تازه‌سازی وضعیت‌ها
         refreshPermissionStatuses()
+    }
+
+    /** پس از باز شدن قفل والدین (از دیالوگ اصلی برنامه) محتوای تنظیمات نمایش داده می‌شود */
+    fun refreshGateState() {
+        val v = view ?: return
+        if (ParentalGate.isUnlocked()) {
+            if (v.findViewById<View>(R.id.settingsContent).visibility != View.VISIBLE) showContent()
+        } else {
+            showLocked()
+        }
     }
 
     private fun bind() {
@@ -106,6 +117,7 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
         updateAppNameLabel()
         v.findViewById<Button>(R.id.btnChangeAppName).setOnClickListener { editAppName() }
         v.findViewById<Button>(R.id.btnLauncherName).setOnClickListener { pickLauncherName() }
+        bindHiddenAppSwitch(v)
 
         // محدودیت‌ها
         v.findViewById<EditText>(R.id.inputScreenLimit)
@@ -182,7 +194,11 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
         v.findViewById<Button>(R.id.btnDeleteAll).setOnClickListener { confirmDeleteAll() }
 
         v.findViewById<TextView>(R.id.txtAbout).text =
-            getString(R.string.about_text, versionName())
+            getString(
+                R.string.about_text,
+                settings.displayNameOrDefault(getString(R.string.app_display_name)),
+                versionName()
+            )
     }
 
     // ---------- نام برنامه ----------
@@ -195,9 +211,12 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
             )
     }
 
-    /** پس از تغییر نام نمایشی: عنوان برنامه، اعلان سرویس و برچسب تنظیمات فوراً به‌روز می‌شوند */
+    /** پس از تغییر نام نمایشی: عنوان برنامه، بخش درباره، اعلان سرویس و برچسب تنظیمات فوراً به‌روز می‌شوند */
     private fun onDisplayNameChanged() {
         updateAppNameLabel()
+        val displayName = settings.displayNameOrDefault(getString(R.string.app_display_name))
+        view?.findViewById<TextView>(R.id.txtAbout)?.text =
+            getString(R.string.about_text, displayName, versionName())
         (activity as? ir.parentalcontrol.app.MainActivity)?.refreshDisplayName()
         if (settings.monitoringEnabled) {
             try {
@@ -233,22 +252,62 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
             .show()
     }
 
-    /** انتخاب نام آیکون در صفحه اصلی (activity-alias — محدودیت اندروید) */
+    /** انتخاب نام/نمایش آیکون در صفحه اصلی (activity-alias — محدودیت اندروید) */
     private fun pickLauncherName() {
         val labels = LauncherName.labels(requireContext()).toTypedArray()
-        var checked = settings.launcherNameIndex.coerceIn(0, labels.size - 1)
+        val current = settings.launcherNameIndex
+        var checked = if (current == LauncherName.HIDDEN_INDEX) {
+            settings.launcherVisibleIndex
+        } else {
+            current.coerceIn(0, labels.size - 1)
+        }
         MaterialAlertDialogBuilder(requireContext())
             .setTitle(R.string.launcher_name_title)
-            .setMessage(R.string.launcher_name_hint)
+            .setMessage(getString(R.string.launcher_name_hint, SecretEntry.DIAL_CODE))
             .setSingleChoiceItems(labels, checked) { _, i -> checked = i }
             .setPositiveButton(R.string.btn_save) { _, _ ->
+                settings.launcherVisibleIndex = checked
                 if (checked != settings.launcherNameIndex) {
                     settings.launcherNameIndex = checked
                     LauncherName.apply(requireContext(), checked)
                 }
+                // انتخاب یک نام مرئی، حالت «اجرای مخفی» را خاموش می‌کند
+                view?.findViewById<SwitchMaterial>(R.id.switchHiddenApp)?.isChecked = false
                 Ui.message(view, R.string.saved)
             }
             .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    /** کلید «اجرای مخفی برنامه»: مخفی/نمایش آیکون در صفحه اصلی و فهرست برنامه‌ها */
+    private fun bindHiddenAppSwitch(v: View) {
+        val switch = v.findViewById<SwitchMaterial>(R.id.switchHiddenApp)
+        val hint = v.findViewById<TextView>(R.id.txtHiddenAppHint)
+        hint.text = getString(R.string.hidden_app_hint, SecretEntry.DIAL_CODE)
+        switch.setOnCheckedChangeListener(null)
+        switch.isChecked = settings.launcherNameIndex == LauncherName.HIDDEN_INDEX
+        switch.setOnCheckedChangeListener { _, checked ->
+            val currentlyHidden = settings.launcherNameIndex == LauncherName.HIDDEN_INDEX
+            if (checked && !currentlyHidden) {
+                // آخرین آیکون مرئی را برای بازگردانی نگه می‌داریم
+                settings.launcherVisibleIndex = settings.launcherNameIndex.coerceIn(0, 4)
+                settings.launcherNameIndex = LauncherName.HIDDEN_INDEX
+                LauncherName.apply(requireContext(), LauncherName.HIDDEN_INDEX)
+                showHiddenAppDialog()
+            } else if (!checked && currentlyHidden) {
+                val restore = settings.launcherVisibleIndex.coerceIn(0, 4)
+                settings.launcherNameIndex = restore
+                LauncherName.apply(requireContext(), restore)
+                Ui.message(view, R.string.saved)
+            }
+        }
+    }
+
+    private fun showHiddenAppDialog() {
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.launcher_hidden_title)
+            .setMessage(getString(R.string.launcher_hidden_message, SecretEntry.DIAL_CODE))
+            .setPositiveButton(android.R.string.ok, null)
             .show()
     }
 

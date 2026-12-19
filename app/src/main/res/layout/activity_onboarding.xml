@@ -363,6 +363,23 @@
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
+        <com.google.android.material.switchmaterial.SwitchMaterial
+            android:id="@+id/switchHideIcon"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:checked="true"
+            android:text="@string/onboard_hide_icon"
+            android:textSize="14sp" />
+
+        <TextView
+            android:id="@+id/txtHideIconHint"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:textColor="@color/muted"
+            android:textSize="12sp" />
+
         <Button
             android:id="@+id/btnStart"
             android:layout_width="match_parent"

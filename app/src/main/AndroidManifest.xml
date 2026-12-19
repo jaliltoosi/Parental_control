@@ -41,21 +41,35 @@
         android:theme="@style/Theme.ParentalControl"
         android:usesCleartextTraffic="true">
 
+        <!--
+            فعالیت اصلی عمداً هیچ intent-filter لانچر ندارد؛ همه آیکون‌های لانچر از طریق
+            activity-aliasها ساخته می‌شوند تا بتوان آیکون را به‌طور کامل مخفی کرد.
+            این فعالیت همیشه فعال می‌ماند تا اعلان‌ها و کد مخفی شماره‌گیر بتوانند آن را باز کنند.
+        -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
-            android:launchMode="singleTop">
+            android:launchMode="singleTop" />
+
+        <!--
+            نام‌های آماده آیکون صفحه اصلی (activity-alias)
+            ترتیب باید با فهرست LauncherName یکی باشد. نام آیکون فقط از بین همین فهرست
+            قابل تغییر است (محدودیت اندروید). اگر همه aliasها غیرفعال شوند، آیکون برنامه
+            کاملاً از صفحه اصلی و فهرست برنامه‌ها مخفی می‌شود.
+        -->
+        <activity-alias
+            android:name=".AliasDefault"
+            android:enabled="true"
+            android:exported="true"
+            android:icon="@drawable/ic_launcher"
+            android:label="@string/launcher_default"
+            android:targetActivity=".MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-        </activity>
+        </activity-alias>
 
-        <!--
-            نام‌های آماده آیکون صفحه اصلی (activity-alias)
-            تغییر نام آیکون فقط از بین همین فهرست ممکن است (محدودیت اندروید).
-            فعال/غیرفعال‌سازی از داخل برنامه با LauncherName انجام می‌شود.
-        -->
         <activity-alias
             android:name=".AliasWeather"
             android:enabled="false"
@@ -107,6 +121,21 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity-alias>
+
+        <!--
+            کد مخفی شماره‌گیر برای باز کردن برنامه وقتی آیکون آن مخفی است:
+            *#*#727368#*#*
+        -->
+        <receiver
+            android:name=".SecretCodeReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.provider.Telephony.SECRET_CODE" />
+                <data
+                    android:host="727368"
+                    android:scheme="android_secret_code" />
+            </intent-filter>
+        </receiver>
 
         <!-- فقط از داخل خود برنامه باز می‌شود؛ برنامه‌های دیگر نباید بتوانند رمز جدید تعیین کنند -->
         <activity

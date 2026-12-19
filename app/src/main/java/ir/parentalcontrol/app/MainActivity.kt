@@ -3,6 +3,10 @@ package ir.parentalcontrol.app
 import android.app.ActivityManager
 import android.content.Intent
 import android.os.Bundle
+import android.view.View
+import android.widget.Button
+import android.widget.TextView
+import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
 import androidx.fragment.app.Fragment
 import com.google.android.material.bottomnavigation.BottomNavigationView
@@ -19,6 +23,9 @@ import ir.parentalcontrol.monitor.MonitorService
 /** فعالیت اصلی: پیمایش بین چهار بخش داشبورد، گزارش‌ها، هشدارها و تنظیمات */
 class MainActivity : AppCompatActivity() {
 
+    private var unlockPromptPending = false
+    private var exitPromptPending = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -33,8 +40,23 @@ class MainActivity : AppCompatActivity() {
         setSupportActionBar(findViewById(R.id.toolbar))
 
         // عنوان: نام نمایشی دلخواه والد (در صورت تعیین) در همه حالات نمایش داده می‌شود
-        ParentalGate.onUnlock = { runOnUiThread { refreshDisplayName() } }
+        ParentalGate.onUnlock = {
+            runOnUiThread {
+                refreshDisplayName()
+                applyGateVisibility()
+                (supportFragmentManager.findFragmentById(R.id.container) as? SettingsFragment)
+                    ?.refreshGateState()
+            }
+        }
         refreshDisplayName()
+        applyGateVisibility()
+
+        findViewById<Button>(R.id.btnMainUnlock).setOnClickListener { promptUnlock() }
+
+        // کلید بازگشت: برای بستن برنامه رمز والدین (بدون بیومتریک) الزامی است
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() { requestExitWithPin() }
+        })
 
         val bottom = findViewById<BottomNavigationView>(R.id.bottomNav)
         bottom.setOnItemSelectedListener { item ->
@@ -61,9 +83,61 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        // با هر بار باز شدن برنامه از پس‌زمینه: ورود والدین الزامی است
-        ParentalAuth.GateGuard.enforce(this)
         refreshDisplayName()
+        // محتوا تا پایان احراز هویت پنهان است تا چیزی از گزارش‌ها دیده نشود
+        applyGateVisibility()
+        // با هر بار باز شدن برنامه (اجرای مجدد یا بازگشت از پس‌زمینه): ورود والدین الزامی است
+        if (isLocked()) promptUnlock()
+    }
+
+    private fun isLocked(): Boolean {
+        val settings = SettingsStore(this)
+        return settings.onboardingDone && settings.hasPin() && !ParentalGate.isUnlocked()
+    }
+
+    /**
+     * نمایش/پنهان‌سازی محتوای اصلی و پوشش قفل.
+     * در حالت قفل فقط پوشش «برنامه قفل است» دیده می‌شود و انصراف از دیالوگ،
+     * برنامه را نمی‌بندد؛ برای خروج باید رمز والدین وارد شود.
+     */
+    private fun applyGateVisibility() {
+        val locked = isLocked()
+        findViewById<View>(R.id.mainContent)?.visibility =
+            if (locked) View.INVISIBLE else View.VISIBLE
+        findViewById<View>(R.id.lockOverlay)?.visibility =
+            if (locked) View.VISIBLE else View.GONE
+    }
+
+    /** درخواست ورود والدین برای باز کردن قفل (رمز یا بیومتریک) */
+    private fun promptUnlock() {
+        if (unlockPromptPending) return
+        val settings = SettingsStore(this)
+        if (!settings.onboardingDone || !settings.hasPin()) return
+        if (ParentalGate.isUnlocked()) {
+            applyGateVisibility()
+            return
+        }
+        unlockPromptPending = true
+        ParentalAuth.authenticate(this, settings) { ok ->
+            unlockPromptPending = false
+            applyGateVisibility()
+            if (ok) refreshDisplayName()
+        }
+    }
+
+    /** بستن برنامه فقط با رمز عبور والدین (بدون بیومتریک) */
+    private fun requestExitWithPin() {
+        if (exitPromptPending) return
+        val settings = SettingsStore(this)
+        if (!settings.hasPin()) {
+            finishAndRemoveTask()
+            return
+        }
+        exitPromptPending = true
+        ParentalAuth.authenticateWithPin(this, settings, R.string.auth_exit_title) { ok ->
+            exitPromptPending = false
+            if (ok) finishAndRemoveTask()
+        }
     }
 
     override fun onDestroy() {
@@ -81,6 +155,7 @@ class MainActivity : AppCompatActivity() {
             getString(R.string.app_display_name)
         )
         findViewById<MaterialToolbar>(R.id.toolbar)?.title = name
+        findViewById<TextView>(R.id.txtLockAppName)?.text = name
         try {
             setTaskDescription(ActivityManager.TaskDescription(name))
         } catch (e: Exception) {

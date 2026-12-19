@@ -137,8 +137,30 @@ object ParentalAuth {
         }
     }
 
+    /**
+     * احراز هویت فقط با رمز عبور والدین (بدون بیومتریک) — برای تأیید عملیات حساس
+     * مانند بستن برنامه.
+     */
+    fun authenticateWithPin(
+        activity: FragmentActivity,
+        settings: SettingsStore,
+        titleRes: Int,
+        onResult: (Boolean) -> Unit
+    ) {
+        if (!settings.hasPin()) {
+            showSetPin(activity, settings, onResult)
+            return
+        }
+        showPin(activity, settings, onResult, titleRes)
+    }
+
     /** دیالوگ رمز عبور */
-    private fun showPin(activity: FragmentActivity, settings: SettingsStore, onResult: (Boolean) -> Unit) {
+    private fun showPin(
+        activity: FragmentActivity,
+        settings: SettingsStore,
+        onResult: (Boolean) -> Unit,
+        titleRes: Int = R.string.auth_title
+    ) {
         var settled = false
         var verifying = false
         fun deliver(ok: Boolean) {
@@ -150,7 +172,7 @@ object ParentalAuth {
         val lockRemaining = settings.pinLockRemainingMs()
         if (lockRemaining > 0) {
             MaterialAlertDialogBuilder(activity)
-                .setTitle(R.string.auth_title)
+                .setTitle(titleRes)
                 .setMessage(
                     activity.getString(R.string.auth_locked, formatDuration(lockRemaining))
                 )
@@ -163,7 +185,7 @@ object ParentalAuth {
         val dialogView = activity.layoutInflater.inflate(R.layout.dialog_pin_verify, null)
         val input = dialogView.findViewById<TextInputEditText>(R.id.pinInput)
         MaterialAlertDialogBuilder(activity)
-            .setTitle(R.string.auth_title)
+            .setTitle(titleRes)
             .setView(dialogView)
             .setCancelable(true)
             .setPositiveButton(android.R.string.ok) { _, _ ->

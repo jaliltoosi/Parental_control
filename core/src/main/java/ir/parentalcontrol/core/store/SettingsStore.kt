@@ -2,6 +2,7 @@ package ir.parentalcontrol.core.store
 
 import android.content.Context
 import android.util.Base64
+import ir.parentalcontrol.core.util.ShareUid
 import java.security.SecureRandom
 import javax.crypto.SecretKeyFactory
 import javax.crypto.spec.PBEKeySpec
@@ -49,10 +50,15 @@ class SettingsStore(context: Context) {
         get() = prefs.getString(K_APP_NAME) ?: ""
         set(v) = prefs.putString(K_APP_NAME, v.trim().take(MAX_APP_NAME_LEN))
 
-    /** شاخص نام آیکون در صفحه اصلی — فهرست در [ir.parentalcontrol.app.util.LauncherName] */
+    /** شاخص نام/نمایش آیکون در صفحه اصلی — فهرست در [ir.parentalcontrol.app.util.LauncherName] (۵ = مخفی) */
     var launcherNameIndex: Int
         get() = prefs.getInt(K_LAUNCHER_NAME, 0)
-        set(v) = prefs.putInt(K_LAUNCHER_NAME, v)
+        set(v) = prefs.putInt(K_LAUNCHER_NAME, v.coerceIn(0, 5))
+
+    /** آخرین اندیس آیکون غیرمخفی (۰ تا ۴) برای بازگردانی پس از خاموش کردن «اجرای مخفی» */
+    var launcherVisibleIndex: Int
+        get() = prefs.getInt(K_LAUNCHER_VISIBLE, 0).coerceIn(0, 4)
+        set(v) = prefs.putInt(K_LAUNCHER_VISIBLE, v.coerceIn(0, 4))
 
     /** نام نمایشی برنامه: عبارت دلخواه والد، یا نام پیش‌فرض [defaultName] */
     fun displayNameOrDefault(defaultName: String): String {
@@ -97,10 +103,20 @@ class SettingsStore(context: Context) {
         }
     }
 
-    /** آخرین نشانی و نام کاربری استفاده‌شده در صفحه «مشاهده صفحه فرزند» (رمز ذخیره نمی‌شود) */
-    var viewerAddress: String
-        get() = prefs.getString(K_VIEWER_ADDRESS) ?: ""
-        set(v) = prefs.putString(K_VIEWER_ADDRESS, v.trim().take(64))
+    /** شناسه اتصال (UID) یکتای این گوشی؛ یک بار تولید و ماندگار می‌شود */
+    val shareUid: String
+        get() {
+            val existing = prefs.getString(K_SHARE_UID) ?: ""
+            if (ShareUid.isValid(existing)) return existing
+            val created = ShareUid.generate()
+            prefs.putString(K_SHARE_UID, created)
+            return created
+        }
+
+    /** آخرین شناسه اتصال (UID) و نام کاربری واردشده در صفحه «مشاهده صفحه فرزند» (رمز ذخیره نمی‌شود) */
+    var viewerUid: String
+        get() = prefs.getString(K_VIEWER_UID) ?: ""
+        set(v) = prefs.putString(K_VIEWER_UID, ShareUid.normalize(v).take(16))
 
     var viewerUsername: String
         get() = prefs.getString(K_VIEWER_USERNAME) ?: ""
@@ -205,10 +221,12 @@ class SettingsStore(context: Context) {
         private const val MAX_PIN_LOCK_DOUBLINGS = 4
         private const val K_APP_NAME = "app_display_name"
         private const val K_LAUNCHER_NAME = "launcher_name_index"
+        private const val K_LAUNCHER_VISIBLE = "launcher_visible_index"
         private const val K_PARENT_USERNAME = "parent_username"
         private const val K_PARENT_PASS_SALT = "parent_pass_salt"
         private const val K_PARENT_PASS_HASH = "parent_pass_hash"
-        private const val K_VIEWER_ADDRESS = "viewer_address"
+        private const val K_SHARE_UID = "share_uid"
+        private const val K_VIEWER_UID = "viewer_uid"
         private const val K_VIEWER_USERNAME = "viewer_username"
 
         /** حداکثر طول نام کاربری والدین (برای نمایش زنده صفحه) */

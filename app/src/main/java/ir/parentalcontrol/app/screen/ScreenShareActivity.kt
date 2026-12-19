@@ -14,6 +14,7 @@ import ir.parentalcontrol.app.ui.ParentalAuth
 import ir.parentalcontrol.app.ui.Ui
 import ir.parentalcontrol.app.util.applyDisplayNameToRecents
 import ir.parentalcontrol.core.store.SettingsStore
+import ir.parentalcontrol.core.util.ShareUid
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -116,14 +117,11 @@ class ScreenShareActivity : AppCompatActivity() {
                 else -> R.string.screen_share_idle
             }
         )
-        txtAddress.text = if (active) {
-            getString(R.string.screen_share_address, ScreenShareService.activeAddress)
-        } else {
-            getString(
-                R.string.screen_share_address_hint,
-                ScreenShareService.localIpv4() ?: "—"
-            )
-        }
+        // شناسه اتصال (UID) ثابت این گوشی؛ والدین فقط همین UID را وارد می‌کنند
+        txtAddress.text = getString(
+            R.string.screen_share_address,
+            ShareUid.format(settings.shareUid)
+        )
         btnToggle.text = getString(
             if (active) R.string.screen_share_stop else R.string.screen_share_start
         )
