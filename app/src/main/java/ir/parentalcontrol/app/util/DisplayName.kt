@@ -8,7 +8,7 @@ import ir.parentalcontrol.core.store.SettingsStore
 
 /**
  * نام نمایشی برنامه: نام دلخواه والد (تنظیمات ← نام نمایشی برنامه) یا نام پیش‌فرض
- * «برنامه کنترل والدین» — نام اصلی برنامه («controller») به کاربر نشان داده نمی‌شود.
+ * «controller».
  */
 fun Context.displayAppName(): String =
     SettingsStore(this).displayNameOrDefault(getString(R.string.app_display_name))

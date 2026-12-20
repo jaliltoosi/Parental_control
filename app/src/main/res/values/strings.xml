@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">برنامه کنترل والدین</string>
-    <string name="app_display_name">برنامه کنترل والدین</string>
+    <string name="app_name">controller</string>
+    <string name="app_display_name">controller</string>
 
     <!-- پیمایش -->
     <string name="nav_dashboard">داشبورد</string>
@@ -214,7 +214,7 @@
     <string name="btn_launcher_name">نام آیکون در صفحه اصلی</string>
     <string name="launcher_name_title">نام و نمایش آیکون در صفحه اصلی</string>
     <string name="launcher_name_hint">سیستم‌عامل اندروید تغییر دلخواه نام آیکون را نمی‌پذیرد؛ یکی از گزینه‌ها را انتخاب کنید. در حالت «مخفی» هیچ آیکونی در صفحه اصلی و فهرست برنامه‌ها دیده نمی‌شود؛ برای باز کردن دوباره: لمس اعلان دائمی برنامه، کد شماره‌گیر %1$s، یا کاشی «%2$s» در پنل تنظیمات سریع.</string>
-    <string name="launcher_default">برنامه کنترل والدین (پیش‌فرض)</string>
+    <string name="launcher_default">controller</string>
     <string name="launcher_weather">آب‌هوا</string>
     <string name="launcher_calc">ماشین‌حساب</string>
     <string name="launcher_notes">یادداشت</string>

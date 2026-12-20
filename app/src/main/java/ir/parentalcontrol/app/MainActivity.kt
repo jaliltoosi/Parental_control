@@ -133,7 +133,7 @@ class MainActivity : AppCompatActivity() {
     /**
      * به‌روزرسانی نام نمایشی برنامه در نوار عنوان و نمای «برنامه‌های اخیر» (Recents).
      * نام دلخواه والد (تنظیمات ← نام نمایشی برنامه) در هر دو حالت قفل/باز اولویت دارد
-     * و در نبود آن، «برنامه کنترل والدین» نمایش داده می‌شود.
+     * و در نبود آن، «controller» نمایش داده می‌شود.
      */
     fun refreshDisplayName() {
         val name = SettingsStore(this).displayNameOrDefault(

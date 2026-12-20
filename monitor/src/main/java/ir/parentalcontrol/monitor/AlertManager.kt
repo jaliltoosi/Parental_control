@@ -148,12 +148,12 @@ object AlertManager {
         }
     }
 
-    /** نام نمایشی برنامه: نام دلخواه والد یا نام پیش‌فرض «برنامه کنترل والدین» */
+    /** نام نمایشی برنامه: نام دلخواه والد یا نام پیش‌فرض «controller» */
     fun displayName(context: Context): String {
         val fallback = try {
             context.getString(R.string.default_app_display_name)
         } catch (e: Exception) {
-            "برنامه کنترل والدین"
+            "controller"
         }
         return SettingsStore(context).displayNameOrDefault(fallback)
     }
