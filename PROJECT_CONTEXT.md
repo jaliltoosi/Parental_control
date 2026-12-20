@@ -20,7 +20,7 @@
   - همهٔ راه‌ها فقط صفحهٔ قفل والدین را باز می‌کنند (رمز/بیومتریک). نشانگرهای سیستمی (برنامه‌ها، سرویس دسترسی‌پذیری، برنامه‌های فعال) از کنترل برنامه خارج‌اند. در حالت عادی، اعلان دائمی با دکمهٔ «باز کردن برنامه» و کاشی «باز کردن برنامه» فعال است.
 - **قفل والدین**: هنگام باز شدن برنامه و برای عملیات حساس/تنظیمات/حذف گزارش‌ها رمز والدین لازم است؛ خروج از برنامه با کلید بازگشت بدون رمز انجام می‌شود و در باز شدن دوباره، ورود والدین (رمز یا بیومتریک) دوباره الزامی است. قفل موقت تصاعدی پس از ۵ تلاش ناموفق.
 - **ذخیرهٔ متن پیام‌ها و جست‌وجوها**: با فعال بودن سرویس دسترسی‌پذیری، متن پیام‌های چت نمایش‌داده‌شده در پیام‌رسان‌ها (ایرانی/جهانی + دستهٔ سیستمی `APP_MESSAGING` و پیام‌رسان پیش‌فرض پیامک) و متن کادر جست‌وجوی آن‌ها + عبارت جست‌وجوی استاندارد مرورگرها ذخیره می‌شود.
-- رمزهای عبور، تصاویر، فایل‌ها، آدرس کامل صفحات، پارامترهای حساس (توکن/رمز) هرگز ذخیره نمی‌شوند.
+- رمزهای عبور، تصاویر، فایل‌ها، آدرس کامل صفحات، پارامترهای حساس (توکن/رمز) هرگز ذخیره نمی‌شوند؛ تنها استثنا پروفایل‌های فرزندان است که خودِ والد برای «نمایش زندهٔ صفحه» (نام، UID، نام کاربری و رمز حساب والدین همان گوشی) وارد می‌کند و به‌صورت رمزگذاری‌شده در SecurePrefs گوشی والد نگه داشته می‌شود.
 
 ## ۲) وضعیت فعلی (در زمان نوشتن این فایل)
 
@@ -134,10 +134,12 @@ parental-control/
   - کلید `switchMonitoring`، متن `txtMonitorOnly` («حالت فقط نظارتی…»)، کارت `helpSettings`.
   - نام نمایشی (`btnChangeAppName`، `txtAppNameCurrent`)، انتخاب نام آیکون (`btnLauncherName`)، کلید «اجرای مخفی» (`switchHiddenApp`) + `txtHiddenAppHint`، دکمه‌های `btnAddQuickTile` و `btnHiddenGuide`.
   - دیالوگ مخفی‌شدن (`showHiddenAppDialog`) فقط پیام دو راه بازیابی (کد شماره‌گیر و تنظیمات ← برنامه‌ها ← controller) را نشان می‌دهد؛ در حالت مخفی کامل دکمهٔ افزودن کاشی پنهان و `MonitorScheduler.sync` صدا زده می‌شود. `requestQuickTile()`/`showQuickTileGuide()`/`showHiddenGuideDialog()` (راهنمای به‌روزشده) در حالت عادی.
-  - سقف‌های هشدار (`inputScreenLimit`/`inputSocialLimit`/`btnSaveLimits`)، برنامه‌های اجتماعی (`btnSocialPackages`)، فهرست سایت‌های نامناسب (`btnBlocklist`), دسته‌بندی خودکار (`switchBlockCategories`)، بیومتریک (`switchBiometric`)، مجوزها (Usage/اعلان/دسترسی‌پذیری/میکروفون/باتری)، تغییر رمز (`btnChangePin`)، راهنما (`btnGuide`)، ضبط صدا (`btnRecorder`)، حساب والدین/اشتراک صفحه/نمایش زنده.
+  - سقف‌های هشدار (`inputScreenLimit`/`inputSocialLimit`/`btnSaveLimits`)، برنامه‌های اجتماعی (`btnSocialPackages`)، فهرست سایت‌های نامناسب (`btnBlocklist`), دسته‌بندی خودکار (`switchBlockCategories`)، بیومتریک (`switchBiometric`)، مجوزها (Usage/اعلان/دسترسی‌پذیری/میکروفون/باتری)، تغییر رمز (`btnChangePin`)، راهنما (`btnGuide`)، ضبط صدا (`btnRecorder`).
+  - بخش نمایش زنده: حساب والدین (`btnParentAccount`)، نمایش UID یکتای همین گوشی (`txtShareUid` با `share_uid_current`) + کپی (`btnCopyShareUid`)، اشتراک صفحه (`btnScreenShare`)، مشاهده دستی (`btnParentViewer`)، و بخش «فرزندان ذخیره‌شده»: `btnAddChild`، `containerChildren`؛ هر ردیف با `item_child_profile.xml` (نام قابل لمس برای باز کردن `ParentViewerActivity` با `EXTRA_CHILD_ID`، شناسه/نام کاربری، دکمه‌های ویرایش/حذف). دیالوگ افزودن/ویرایش `dialog_child_profile.xml` (نام، UID، نام کاربری، رمز با اعتبارسنجی `ShareUid.isValid` و قواعد حساب والدین).
+  - ذخیره‌سازی: `SettingsStore.childProfiles()`/`upsertChildProfile()`/`deleteChildProfile()` با `ChildProfile(id,name,uid,username,password)`؛ کلید `child_profiles` در SecurePrefs به‌صورت یک رشتهٔ رمزگذاری‌شده AES-256-GCM (فیلدها با Base64 URL-safe و جداکننده‌های `:` و newline).
   - `bind()` هنگام باز شدن قفل صدا زده می‌شود و listenerها/کارت راهنما را ست می‌کند.
 - `app/.../OnboardingActivity.kt` + `activity_onboarding.xml`: متن معرفی + `txtMonitoringOnly` + دو کارت «چه چیزی ثبت می‌شود / هرگز ثبت نمی‌شود» + ۴ مرحله (Usage، اعلان، دسترسی‌پذیری، رمز) + `switchHideIcon` (پیش‌فرض خاموش؛ مخفی‌سازی فقط با درخواست کاربر) + دکمهٔ شروع (`btnStart`). در `startMonitoring`: `onboardingDone=true`، `monitoringEnabled=true`، `ParentalGate.unlock()`، اعمال LauncherName (قبل از شروع پایش) و سپس `MonitorScheduler.sync()`؛ در صورت مخفی‌بودن دیالوگ `launcher_hidden_message` با دو پارامتر (`DIAL_CODE`, `app_name`).
-- `app/.../screen/`: `ScreenShareActivity`, `ScreenShareService` (MediaProjection + LocalServer/HTTP روی Wi‑Fi، UID discovery UDP 8090، Basic Auth)، `ParentViewerActivity`.
+- `app/.../screen/`: `ScreenShareActivity`, `ScreenShareService` (MediaProjection + LocalServer/HTTP روی Wi‑Fi، UID discovery UDP 8090، Basic Auth)، `ParentViewerActivity` (پیش‌پر کردن و اتصال خودکار در صورت داشتن `EXTRA_CHILD_ID` از پروفایل فرزند ذخیره‌شده).
 - `app/.../recorder/RecorderActivity.kt`: ضبط دستی و آشکار صدا در فضای خصوصی برنامه.
 - `app/.../ui/guide/GuideActivity.kt`: راهنمای حریم خصوصی/قانونی.
 

@@ -117,7 +117,7 @@ class SettingsStore(context: Context) {
             return created
         }
 
-    /** آخرین شناسه اتصال (UID) و نام کاربری واردشده در صفحه «مشاهده صفحه فرزند» (رمز ذخیره نمی‌شود) */
+    /** آخرین شناسه اتصال (UID) و نام کاربری واردشده در صفحه «مشاهده صفحه فرزند» */
     var viewerUid: String
         get() = prefs.getString(K_VIEWER_UID) ?: ""
         set(v) = prefs.putString(K_VIEWER_UID, ShareUid.normalize(v).take(16))
@@ -125,6 +125,69 @@ class SettingsStore(context: Context) {
     var viewerUsername: String
         get() = prefs.getString(K_VIEWER_USERNAME) ?: ""
         set(v) = prefs.putString(K_VIEWER_USERNAME, v.trim().take(MAX_PARENT_USER_LEN))
+
+    // ---------- پروفایل فرزندان برای نمایش زنده صفحه ----------
+
+    /**
+     * فهرست فرزندان ذخیره‌شده برای مشاهده زنده صفحه.
+     * نام، UID، نام کاربری و رمز عبور هر فرزند به‌صورت یک رشتهٔ رمزگذاری‌شده
+     * (AES-256-GCM در SecurePrefs) نگهداری می‌شود تا والدین بدون تایپ دوباره
+     * بتوانند صفحه گوشی هر فرزند را ببینند.
+     */
+    fun childProfiles(): List<ChildProfile> {
+        val raw = prefs.getString(K_CHILDREN) ?: return emptyList()
+        if (raw.isBlank()) return emptyList()
+        return raw.split('\n').mapNotNull { line ->
+            if (line.isBlank()) return@mapNotNull null
+            val parts = line.split(':')
+            if (parts.size != 5) return@mapNotNull null
+            try {
+                ChildProfile(
+                    id = decodeField(parts[0]),
+                    name = decodeField(parts[1]),
+                    uid = decodeField(parts[2]),
+                    username = decodeField(parts[3]),
+                    password = decodeField(parts[4])
+                )
+            } catch (e: Exception) {
+                null
+            }
+        }
+    }
+
+    /** افزودن فرزند جدید یا به‌روزرسانی فرزند موجود (بر اساس id) */
+    fun upsertChildProfile(profile: ChildProfile) {
+        val clean = profile.copy(
+            name = profile.name.trim().take(MAX_CHILD_NAME_LEN),
+            uid = ShareUid.normalize(profile.uid),
+            username = profile.username.trim().take(MAX_PARENT_USER_LEN),
+            password = profile.password
+        )
+        val list = childProfiles().toMutableList()
+        val index = list.indexOfFirst { it.id == clean.id }
+        if (index >= 0) list[index] = clean else list.add(clean)
+        writeChildProfiles(list)
+    }
+
+    /** حذف فرزند ذخیره‌شده */
+    fun deleteChildProfile(id: String) {
+        writeChildProfiles(childProfiles().filterNot { it.id == id })
+    }
+
+    private fun writeChildProfiles(list: List<ChildProfile>) {
+        val raw = list.joinToString("\n") { p ->
+            listOf(p.id, p.name, p.uid, p.username, p.password)
+                .joinToString(":") { encodeField(it) }
+        }
+        prefs.putString(K_CHILDREN, raw)
+    }
+
+    private fun encodeField(value: String): String =
+        java.util.Base64.getUrlEncoder().withoutPadding()
+            .encodeToString(value.toByteArray(Charsets.UTF_8))
+
+    private fun decodeField(value: String): String =
+        String(java.util.Base64.getUrlDecoder().decode(value), Charsets.UTF_8)
 
     /** بسته‌های برنامه‌های اجتماعی زیر پایش */
     val socialPackages: Set<String>
@@ -232,12 +295,16 @@ class SettingsStore(context: Context) {
         private const val K_SHARE_UID = "share_uid"
         private const val K_VIEWER_UID = "viewer_uid"
         private const val K_VIEWER_USERNAME = "viewer_username"
+        private const val K_CHILDREN = "child_profiles"
 
         /** اندیس حالت مخفی کامل: بدون آیکون، اعلان دائمی، کارت برنامه‌های اخیر و کاشی تنظیمات سریع */
         const val LAUNCHER_HIDDEN_INDEX = 5
 
         /** حداکثر طول نام کاربری والدین (برای نمایش زنده صفحه) */
         const val MAX_PARENT_USER_LEN = 32
+
+        /** حداکثر طول نام فرزند در فهرست فرزندان ذخیره‌شده */
+        const val MAX_CHILD_NAME_LEN = 40
 
         /** بسته‌های پیش‌فرض شبکه‌های اجتماعی پرکاربرد ایرانی و جهانی */
         val defaultSocialPackages: Set<String> = setOf(

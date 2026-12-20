@@ -488,6 +488,27 @@
                 android:layout_marginTop="6dp"
                 android:text="@string/btn_parent_account" />
 
+            <!-- شناسه اتصال یکتای همین گوشی برای ذخیره توسط والدین -->
+            <TextView
+                android:id="@+id/txtShareUid"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:lineSpacingExtra="3dp"
+                android:textColor="@color/primary"
+                android:textIsSelectable="true"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+            <Button
+                android:id="@+id/btnCopyShareUid"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="@string/btn_copy_share_uid"
+                android:textSize="12sp" />
+
             <Button
                 android:id="@+id/btnScreenShare"
                 style="?attr/materialButtonOutlinedStyle"
@@ -503,6 +524,39 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 android:text="@string/btn_parent_viewer" />
+
+            <!-- فهرست فرزندان ذخیره‌شده برای مشاهده زنده صفحه -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:text="@string/children_section_title"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:lineSpacingExtra="3dp"
+                android:text="@string/children_section_desc"
+                android:textColor="@color/muted"
+                android:textSize="12sp" />
+
+            <Button
+                android:id="@+id/btnAddChild"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:text="@string/btn_add_child" />
+
+            <LinearLayout
+                android:id="@+id/containerChildren"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:orientation="vertical" />
 
             <View
                 android:layout_width="match_parent"

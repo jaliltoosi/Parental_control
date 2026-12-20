@@ -39,9 +39,16 @@ import java.util.Collections
  * (Wi-Fi مشترک) گوشی فرزند را با UDP پیدا می‌کند و سپس تصویر را با احراز هویت
  * Basic (نام کاربری و رمز عبور والدینِ تعریف‌شده در تنظیمات گوشی فرزند) دریافت
  * و نمایش می‌دهد. هر کسی که UID و نام کاربری و رمز عبور والدین را داشته باشد و
- * روی همان شبکه باشد می‌تواند صفحه را ببیند. رمز عبور در این گوشی ذخیره نمی‌شود.
+ * روی همان شبکه باشد می‌تواند صفحه را ببیند. اگر صفحه از فهرست فرزندان ذخیره‌شده
+ * باز شود، اطلاعات (از جمله رمز) از پروفایل رمزگذاری‌شده خوانده و اتصال خودکار
+ * آغاز می‌شود.
  */
 class ParentViewerActivity : AppCompatActivity() {
+
+    companion object {
+        /** شناسهٔ پروفایل ذخیره‌شده در SettingsStore.childProfiles() برای اتصال خودکار */
+        const val EXTRA_CHILD_ID = "child_id"
+    }
 
     private data class Endpoint(val host: String, val port: Int)
 
@@ -76,8 +83,18 @@ class ParentViewerActivity : AppCompatActivity() {
         btnConnect.setOnClickListener { toggleConnect() }
 
         if (savedInstanceState == null) {
-            inputUid.setText(ShareUid.format(settings.viewerUid))
-            inputUser.setText(settings.viewerUsername)
+            val childId = intent.getStringExtra(EXTRA_CHILD_ID)
+            val child = childId?.let { id -> settings.childProfiles().firstOrNull { it.id == id } }
+            if (child != null) {
+                inputUid.setText(ShareUid.format(child.uid))
+                inputUser.setText(child.username)
+                inputPass.setText(child.password)
+                // اتصال خودکار پس از چیده شدن ویوها (والدین فقط روی نام فرزند زده‌اند)
+                window.decorView.post { if (!isFinishing) toggleConnect() }
+            } else {
+                inputUid.setText(ShareUid.format(settings.viewerUid))
+                inputUser.setText(settings.viewerUsername)
+            }
         }
     }
 
@@ -121,7 +138,8 @@ class ParentViewerActivity : AppCompatActivity() {
             txtStatus.text = getString(R.string.viewer_credentials_required)
             return
         }
-        // فقط UID/نشانی و نام کاربری برای اتصال بعدی نگه داشته می‌شود؛ رمز ذخیره نمی‌شود
+        // فقط UID/نشانی و نام کاربری برای اتصال بعدی نگه داشته می‌شود؛
+        // رمز فقط در صورت ذخیرهٔ صریح پروفایل فرزند (رمزگذاری‌شده) نگه داشته می‌شود
         if (uidMode) settings.viewerUid = uid
         settings.viewerUsername = user
 

@@ -1,6 +1,8 @@
 package ir.parentalcontrol.app.ui.settings
 
 import android.Manifest
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
@@ -29,14 +31,17 @@ import ir.parentalcontrol.app.util.LauncherName
 import ir.parentalcontrol.app.util.Permissions
 import ir.parentalcontrol.app.util.SecretEntry
 import ir.parentalcontrol.app.util.displayAppName
+import ir.parentalcontrol.core.store.ChildProfile
 import ir.parentalcontrol.core.store.ReportRepository
 import ir.parentalcontrol.core.store.SettingsStore
 import ir.parentalcontrol.core.time.PersianDigits
+import ir.parentalcontrol.core.util.ShareUid
 import ir.parentalcontrol.monitor.BrowserAccessibilityService
 import ir.parentalcontrol.monitor.MonitorScheduler
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.util.UUID
 
 /** تنظیمات والدین — پشت قفل رمز/بیومتریک */
 class SettingsFragment : Fragment(R.layout.fragment_settings) {
@@ -193,8 +198,10 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
             startActivity(Intent(requireContext(), ir.parentalcontrol.app.recorder.RecorderActivity::class.java))
         }
 
-        // نمایش زنده صفحه: تعریف حساب والدین + اشتراک گوشی + مشاهده از گوشی والدین
+        // نمایش زنده صفحه: تعریف حساب والدین + UID یکتای این گوشی + اشتراک گوشی + فهرست فرزندان ذخیره‌شده
         updateParentAccountLabel()
+        updateShareUidLabel()
+        v.findViewById<Button>(R.id.btnCopyShareUid).setOnClickListener { copyShareUid() }
         v.findViewById<Button>(R.id.btnParentAccount).setOnClickListener { editParentAccount() }
         v.findViewById<Button>(R.id.btnScreenShare).setOnClickListener {
             startActivity(Intent(requireContext(), ScreenShareActivity::class.java))
@@ -202,6 +209,8 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
         v.findViewById<Button>(R.id.btnParentViewer).setOnClickListener {
             startActivity(Intent(requireContext(), ParentViewerActivity::class.java))
         }
+        v.findViewById<Button>(R.id.btnAddChild).setOnClickListener { editChildProfile(null) }
+        renderChildren()
 
         updateStorageLabel()
         v.findViewById<Button>(R.id.btnDeleteAll).setOnClickListener { confirmDeleteAll() }
@@ -398,6 +407,135 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
             } else {
                 getString(R.string.parent_account_none)
             }
+    }
+
+    // ---------- UID یکتای این گوشی + فهرست فرزندان ذخیره‌شده ----------
+
+    /** نمایش شناسه اتصال یکتای همین گوشی برای ذخیره توسط والدین */
+    private fun updateShareUidLabel() {
+        view?.findViewById<TextView>(R.id.txtShareUid)?.text =
+            getString(R.string.share_uid_current, ShareUid.format(settings.shareUid))
+    }
+
+    /** کپی UID در کلیپ‌بورد برای ذخیره/ارسال به گوشی والدین */
+    private fun copyShareUid() {
+        val uid = ShareUid.format(settings.shareUid)
+        try {
+            val cm = requireContext().getSystemService(ClipboardManager::class.java)
+            cm?.setPrimaryClip(ClipData.newPlainText(getString(R.string.share_uid_clip_label), uid))
+            Ui.message(view, R.string.share_uid_copied)
+        } catch (e: Exception) {
+            // در صورت در دسترس نبودن کلیپ‌بورد، متن UID همچنان قابل انتخاب است
+        }
+    }
+
+    /** نمایش فهرست فرزندان ذخیره‌شده؛ لمس نام فرزند صفحه گوشی او را باز می‌کند */
+    private fun renderChildren() {
+        val container = view?.findViewById<LinearLayout>(R.id.containerChildren) ?: return
+        container.removeAllViews()
+        val children = settings.childProfiles()
+        if (children.isEmpty()) {
+            container.addView(TextView(requireContext()).apply {
+                text = getString(R.string.children_empty)
+                textSize = 12f
+                setTextColor(ContextCompat.getColor(context, R.color.muted))
+                setPadding(0, 8, 0, 8)
+            })
+            return
+        }
+        children.forEach { child ->
+            val item = layoutInflater.inflate(R.layout.item_child_profile, container, false)
+            item.findViewById<TextView>(R.id.txtChildName).apply {
+                text = child.name
+                setOnClickListener { openChildViewer(child) }
+            }
+            item.findViewById<TextView>(R.id.txtChildInfo).text =
+                getString(R.string.child_item_info, ShareUid.format(child.uid), child.username)
+            item.findViewById<Button>(R.id.btnChildEdit).setOnClickListener { editChildProfile(child) }
+            item.findViewById<Button>(R.id.btnChildDelete).setOnClickListener { confirmDeleteChild(child) }
+            container.addView(item)
+        }
+    }
+
+    /** باز کردن صفحه مشاهده زنده صفحه فرزند با اطلاعات ذخیره‌شده */
+    private fun openChildViewer(child: ChildProfile) {
+        startActivity(
+            Intent(requireContext(), ParentViewerActivity::class.java)
+                .putExtra(ParentViewerActivity.EXTRA_CHILD_ID, child.id)
+        )
+    }
+
+    /** افزودن فرزند جدید یا ویرایش فرزند موجود */
+    private fun editChildProfile(existing: ChildProfile?) {
+        val dialogView = layoutInflater.inflate(R.layout.dialog_child_profile, null)
+        val nameLayout = dialogView.findViewById<TextInputLayout>(R.id.childNameLayout)
+        val uidLayout = dialogView.findViewById<TextInputLayout>(R.id.childUidLayout)
+        val userLayout = dialogView.findViewById<TextInputLayout>(R.id.childUserLayout)
+        val passLayout = dialogView.findViewById<TextInputLayout>(R.id.childPassLayout)
+        val nameInput = dialogView.findViewById<TextInputEditText>(R.id.childNameInput)
+        val uidInput = dialogView.findViewById<TextInputEditText>(R.id.childUidInput)
+        val userInput = dialogView.findViewById<TextInputEditText>(R.id.childUserInput)
+        val passInput = dialogView.findViewById<TextInputEditText>(R.id.childPassInput)
+        if (existing != null) {
+            nameInput.setText(existing.name)
+            uidInput.setText(ShareUid.format(existing.uid))
+            userInput.setText(existing.username)
+            passInput.setText(existing.password)
+        }
+
+        val dialog = MaterialAlertDialogBuilder(requireContext())
+            .setTitle(
+                if (existing == null) R.string.child_dialog_add_title
+                else R.string.child_dialog_edit_title
+            )
+            .setView(dialogView)
+            .setPositiveButton(R.string.btn_save, null)
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+
+        // اعتبارسنجی پیش از بستن دیالوگ تا کاربر مجبور به تایپ دوباره نشود
+        dialog.getButton(android.content.DialogInterface.BUTTON_POSITIVE)?.setOnClickListener {
+            val name = nameInput.text?.toString().orEmpty().trim()
+            val uid = ShareUid.normalize(uidInput.text?.toString().orEmpty())
+            val username = userInput.text?.toString().orEmpty().trim()
+            val password = passInput.text?.toString().orEmpty()
+            val nameOk = name.isNotEmpty()
+            val uidOk = ShareUid.isValid(uid)
+            val userOk = username.matches(Regex("^[A-Za-z0-9._-]{3,32}$"))
+            val passOk = password.length >= 6
+            nameLayout.error = if (nameOk) null else getString(R.string.child_name_required)
+            uidLayout.error = if (uidOk) null else getString(R.string.viewer_invalid_address)
+            userLayout.error = if (userOk) null else getString(R.string.parent_account_invalid_user)
+            passLayout.error = if (passOk) null else getString(R.string.parent_account_invalid_pass)
+            if (nameOk && uidOk && userOk && passOk) {
+                settings.upsertChildProfile(
+                    ChildProfile(
+                        id = existing?.id ?: UUID.randomUUID().toString(),
+                        name = name,
+                        uid = uid,
+                        username = username,
+                        password = password
+                    )
+                )
+                dialog.dismiss()
+                renderChildren()
+                Ui.message(view, R.string.child_profile_saved)
+            }
+        }
+    }
+
+    /** حذف فرزند ذخیره‌شده با تأیید */
+    private fun confirmDeleteChild(child: ChildProfile) {
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.child_delete_title)
+            .setMessage(getString(R.string.child_delete_confirm, child.name))
+            .setPositiveButton(R.string.btn_child_delete) { _, _ ->
+                settings.deleteChildProfile(child.id)
+                renderChildren()
+                Ui.message(view, R.string.child_deleted)
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
     }
 
     /** دیالوگ تعیین/تغییر نام کاربری و رمز عبور والدین برای مشاهده زنده صفحه */
