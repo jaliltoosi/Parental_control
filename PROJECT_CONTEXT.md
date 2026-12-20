@@ -20,7 +20,7 @@
   3. کد مخفی شماره‌گیر: ارقام `1363` — قالب استاندارد اندروید: `*#*#1363#*#*`
   4. تنظیمات اندروید ← برنامه‌ها ← برنامه کنترل والدین
   - همهٔ راه‌ها فقط صفحهٔ قفل والدین را باز می‌کنند (رمز/بیومتریک).
-- **قفل والدین**: هنگام باز شدن برنامه و برای بستن برنامه (کلید بازگشت) و برای عملیات حساس/تنظیمات/حذف گزارش‌ها رمز والدین لازم است؛ بستن برنامه فقط با رمز (بدون بیومتریک). قفل موقت تصاعدی پس از ۵ تلاش ناموفق.
+- **قفل والدین**: هنگام باز شدن برنامه و برای عملیات حساس/تنظیمات/حذف گزارش‌ها رمز والدین لازم است؛ خروج از برنامه با کلید بازگشت بدون رمز انجام می‌شود و در باز شدن دوباره، ورود والدین (رمز یا بیومتریک) دوباره الزامی است. قفل موقت تصاعدی پس از ۵ تلاش ناموفق.
 - **ذخیرهٔ متن پیام‌ها و جست‌وجوها**: با فعال بودن سرویس دسترسی‌پذیری، متن پیام‌های چت نمایش‌داده‌شده در پیام‌رسان‌ها (ایرانی/جهانی + دستهٔ سیستمی `APP_MESSAGING` و پیام‌رسان پیش‌فرض پیامک) و متن کادر جست‌وجوی آن‌ها + عبارت جست‌وجوی استاندارد مرورگرها ذخیره می‌شود.
 - رمزهای عبور، تصاویر، فایل‌ها، آدرس کامل صفحات، پارامترهای حساس (توکن/رمز) هرگز ذخیره نمی‌شوند.
 
@@ -106,14 +106,14 @@ parental-control/
   - `OpenAppTileService` (TileService با `BIND_QUICK_SETTINGS_TILE`) برای کاشی تنظیمات سریع.
   - `SecretCodeReceiver` با `SECRET_CODE` host=`1363`، scheme=`android_secret_code` → فقط `MainActivity` را باز می‌کند.
   - Activityهای غیرexport: Onboarding, Guide, Recorder, ReportDetail, ScreenShare, ParentViewer؛ `ScreenShareService`؛ `FileProvider`.
-- `app/.../MainActivity.kt`: ناوبری پایین (داشبورد/گزارش‌ها/هشدارها/تنظیمات)؛ در `onCreate` اگر `onboardingDone=false` به `OnboardingActivity` می‌رود؛ قفل/پوشش روی محتوا؛ خروج با رمز؛ `refreshDisplayName` با نام نمایشی.
+- `app/.../MainActivity.kt`: ناوبری پایین (داشبورد/گزارش‌ها/هشدارها/تنظیمات)؛ در `onCreate` اگر `onboardingDone=false` به `OnboardingActivity` می‌رود؛ قفل/پوشش روی محتوا؛ خروج با کلید بازگشت بدون رمز؛ `refreshDisplayName` با نام نمایشی.
 - `app/.../util/DisplayName.kt`: `Context.displayAppName()` و `Activity.applyDisplayNameToRecents()`.
 - `app/.../util/LauncherName.kt`: `HIDDEN_INDEX=5`، `apply(context,index)` فعال/غیرفعال‌کردن aliasها.
 - `app/.../util/SecretEntry.kt`: `HOST="1363"`، `DIAL_CODE="*#*#1363#*#*"`.
 - `app/.../SecretCodeReceiver.kt`: بررسی host و باز کردن `MainActivity` با `NEW_TASK|CLEAR_TOP`.
 - `app/.../OpenAppTileService.kt`: `onStartListening`/`onClick`؛ برچسب کاشی = `displayAppName()`؛ آیکون `ic_tile_open`؛ در اندروید ۱۴+ `startActivityAndCollapse(PendingIntent)` و در پایین‌تر Intent؛ اگر قفل باشد `unlockAndRun`؛ فقط `MainActivity` را باز می‌کند. (لاگ‌های دیباگ موقت حذف شدند.)
 - `app/.../QuickAccess.kt`: `requestTile(activity, onResult)` با `StatusBarManager.requestAddTileService` در API 33+؛ در غیر این صورت/خطا `RESULT_MANUAL=-1`؛ `RESULT_*`های StatusBarManager در SettingsFragment تفسیر می‌شوند.
-- `app/.../ui/ParentalAuth.kt`: `ParentalGate` (۲۰ دقیقه اعتبار)، `GateGuard.enforce` در `onResume` فعالیت‌ها، `authenticate` (بیومتریک + رمز)، `authenticateWithPin` (فقط رمز برای خروج)، `showSetPin`/`showPin` با عنوان نام نمایشی.
+- `app/.../ui/ParentalAuth.kt`: `ParentalGate` (۲۰ دقیقه اعتبار)، `GateGuard.enforce` در `onResume` فعالیت‌ها، `authenticate` (بیومتریک + رمز)، `showSetPin`/`showPin` با عنوان نام نمایشی.
 - `app/.../ui/SectionHelp.kt` + `res/layout/view_section_help.xml`:
   - کارت «راهنمای این بخش» با `txtHelpTitle`، `txtHelpBody`، `txtHelpToggle`، `helpHeader`؛ باز/بسته شدن با لمس هدر و ذخیرهٔ وضعیت در SharedPreferences `ui_help_prefs` با کلیدهای `dashboard`/`reports`/`alerts`/`settings` (پیش‌فرض باز).
   - در `DashboardFragment.onViewCreated`، `ReportsFragment.onViewCreated`، `AlertsFragment.onViewCreated` و `SettingsFragment.bind` فراخوانی می‌شود.

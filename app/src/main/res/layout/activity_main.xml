@@ -37,7 +37,7 @@
             app:menu="@menu/menu_bottom" />
     </LinearLayout>
 
-    <!-- پوشش قفل: تا ورود رمز والدین هیچ محتوایی دیده نمی‌شود؛ بستن هم رمز می‌خواهد -->
+    <!-- پوشش قفل: تا ورود رمز والدین هیچ محتوایی دیده نمی‌شود؛ خروج با کلید بازگشت بدون رمز است -->
     <LinearLayout
         android:id="@+id/lockOverlay"
         android:layout_width="match_parent"

@@ -24,7 +24,6 @@ import ir.parentalcontrol.monitor.MonitorService
 class MainActivity : AppCompatActivity() {
 
     private var unlockPromptPending = false
-    private var exitPromptPending = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -53,9 +52,9 @@ class MainActivity : AppCompatActivity() {
 
         findViewById<Button>(R.id.btnMainUnlock).setOnClickListener { promptUnlock() }
 
-        // کلید بازگشت: برای بستن برنامه رمز والدین (بدون بیومتریک) الزامی است
+        // کلید بازگشت: خروج بدون رمز؛ در باز شدن دوباره، ورود والدین دوباره الزامی است
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
-            override fun handleOnBackPressed() { requestExitWithPin() }
+            override fun handleOnBackPressed() { finishAndRemoveTask() }
         })
 
         val bottom = findViewById<BottomNavigationView>(R.id.bottomNav)
@@ -98,7 +97,8 @@ class MainActivity : AppCompatActivity() {
     /**
      * نمایش/پنهان‌سازی محتوای اصلی و پوشش قفل.
      * در حالت قفل فقط پوشش «برنامه قفل است» دیده می‌شود و انصراف از دیالوگ،
-     * برنامه را نمی‌بندد؛ برای خروج باید رمز والدین وارد شود.
+     * برنامه را نمی‌بندد؛ خروج با کلید بازگشت بدون رمز انجام می‌شود و در
+     * باز شدن دوباره، ورود والدین دوباره الزامی است.
      */
     private fun applyGateVisibility() {
         val locked = isLocked()
@@ -122,21 +122,6 @@ class MainActivity : AppCompatActivity() {
             unlockPromptPending = false
             applyGateVisibility()
             if (ok) refreshDisplayName()
-        }
-    }
-
-    /** بستن برنامه فقط با رمز عبور والدین (بدون بیومتریک) */
-    private fun requestExitWithPin() {
-        if (exitPromptPending) return
-        val settings = SettingsStore(this)
-        if (!settings.hasPin()) {
-            finishAndRemoveTask()
-            return
-        }
-        exitPromptPending = true
-        ParentalAuth.authenticateWithPin(this, settings, R.string.auth_exit_title) { ok ->
-            exitPromptPending = false
-            if (ok) finishAndRemoveTask()
         }
     }
 
