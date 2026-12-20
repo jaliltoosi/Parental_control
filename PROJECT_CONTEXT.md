@@ -1,0 +1,193 @@
+# کانتکس پروژه — پایش خانوادگی (Parental Control)
+
+> این فایل خلاصهٔ کامل و به‌روزِ پروژه برای ادامهٔ کار در جلسات بعدی (بارگذاری در OpenCode یا هر ابزار هوش مصنوعی) است.
+> آخرین به‌روزرسانی: ۲۰۲۶-۱۲-۲۰ — بعد از کامیت `3c244ad`.
+
+## ۱) هدف و اصول محصول
+
+- اپلیکیشن اندروید **فارسی و RTL** برای مدیریت و نظارت والدین بر استفادهٔ فرزند از گوشی.
+- **فقط نظارتی و بدون مداخله**: برنامه هیچ برنامه یا سایتی را نمی‌بندد، مسدود/فیلتر نمی‌کند، برنامه‌ای را kill نمی‌کند، کلیک/ورودی تزریق نمی‌کند و تنظیمات گوشی را تغییر نمی‌دهد.
+  - «سقف‌های مصرف» فقط **سقف هشدار** هستند (`SCREEN_LIMIT` / `APP_LIMIT`).
+  - فهرست سایت‌ها فقط **فهرست نامناسب برای هشدار** است (`BLOCKED_SITE`) و هیچ مسدودسازی واقعی انجام نمی‌شود.
+  - در متن‌های UI و مستندات این موضوع صریحاً ذکر شده است.
+- **محلی و خصوصی**: همهٔ گزارش‌ها روی خود دستگاه و رمزگذاری‌شده (AES-256-GCM با کلید AndroidKeyStore) در `filesDir/reports/r_yyyyMMdd.enc` ذخیره می‌شوند؛ هیچ سروری در کار نیست.
+  - تنها ارتباط شبکه‌ای: «نمایش زندهٔ صفحه» روی همان Wi-Fi مشترک (HTTP + Basic Auth با حساب والدین، بدون ذخیرهٔ تصویر) و آن هم فقط با تأیید صریح MediaProjection.
+- **شفافیت**: صفحهٔ آشناسازی، کارت‌های راهنما، مستندات `README.md` و `docs/` باید هر تغییر در دامنهٔ داده‌ها را منعکس کنند.
+- **نام نمایشی دلخواه** والد باید در همه‌جای برنامه (عنوان، قفل/ورود، اعلان‌ها، تنظیمات، Recents و…)، به‌جای نام اصلی، نمایش داده شود.
+- **آیکون مخفی**: با activity-aliasها؛ در حالت مخفی هیچ آیکونی در لانچر/فهرست برنامه‌ها نیست و بازگشایی از این راه‌هاست:
+  1. اعلان دائمی سرویس پایش (با دکمهٔ «باز کردن برنامه»)
+  2. کاشی «باز کردن برنامه» در پنل تنظیمات سریع (`OpenAppTileService`)
+  3. کد مخفی شماره‌گیر: ارقام `1363` — قالب استاندارد اندروید: `*#*#1363#*#*`
+  4. تنظیمات اندروید ← برنامه‌ها ← برنامه کنترل والدین
+  - همهٔ راه‌ها فقط صفحهٔ قفل والدین را باز می‌کنند (رمز/بیومتریک).
+- **قفل والدین**: هنگام باز شدن برنامه و برای بستن برنامه (کلید بازگشت) و برای عملیات حساس/تنظیمات/حذف گزارش‌ها رمز والدین لازم است؛ بستن برنامه فقط با رمز (بدون بیومتریک). قفل موقت تصاعدی پس از ۵ تلاش ناموفق.
+- **ذخیرهٔ متن پیام‌ها و جست‌وجوها**: با فعال بودن سرویس دسترسی‌پذیری، متن پیام‌های چت نمایش‌داده‌شده در پیام‌رسان‌ها (ایرانی/جهانی + دستهٔ سیستمی `APP_MESSAGING` و پیام‌رسان پیش‌فرض پیامک) و متن کادر جست‌وجوی آن‌ها + عبارت جست‌وجوی استاندارد مرورگرها ذخیره می‌شود.
+- رمزهای عبور، تصاویر، فایل‌ها، آدرس کامل صفحات، پارامترهای حساس (توکن/رمز) هرگز ذخیره نمی‌شوند.
+
+## ۲) وضعیت فعلی (در زمان نوشتن این فایل)
+
+- مسیر پروژه: `H:\Projects\parental control` (ویندوز، PowerShell).
+- مخزن Git محلی روی شاخهٔ `main`؛ push انجام نشده مگر درخواست شود.
+- آخرین کامیت‌ها:
+  - `3c244ad` — افزودن کارت راهنمای هر بخش (داشبورد، گزارش‌ها، هشدارها، تنظیمات) با توضیح قابل باز/بسته شدن
+  - `a32b4ee` — کد شماره‌گیر ۱۳۶۳، راهنمای حالت مخفی در تنظیمات و شفاف‌سازی حالت فقط نظارتی
+  - `0a5311d` — کاشی تنظیمات سریع، دکمهٔ باز کردن در اعلان و راهنمای بازیابی
+  - `1ef02e9` — ذخیرهٔ متن پیام‌های چت و جست‌وجوها + رفع ذخیره‌نشدن فوری جست‌وجوی مرورگر
+  - `593d76e` — نمایش نام دلخواه برنامه در همه صفحه‌ها و صفحهٔ ورود
+- آخرین بیلد: `testDebugUnitTest assembleDebug` موفق؛ ۱۹ تست واحد در `:core` پاس (تست‌های `:app` و `:monitor` `NO-SOURCE` هستند).
+- APK ساخته‌شده: `app\build\outputs\apk\debug\app-debug.apk` (نسخهٔ `1.0.0`، versionCode 1، debug).
+- دستگاه متصل تست: Redmi مدل `23021RAAEG` (کد `tapas`)، Android 15 / HyperOS 2 (`OS2.0.210.0.VMTMIXM`)، سریال `9c607714`.
+  - نصب از ADB اکنون کار می‌کند (`adb install -r` → Success) چون «نصب از طریق USB» روی گوشی فعال شده است.
+  - آخرین APK روی گوشی نصب شده است، اما **آشناسازی کامل نشده** (سرویس دسترسی‌پذیری فعال نیست و رمز والدین تعیین نشده)؛ پیش‌نویس‌های آزمایشی SharedPreferences پاک شدند تا صفحهٔ آشناسازی دست‌نخورده بماند.
+  - «اشکال‌زدایی USB (تنظیمات امنیتی)» روی گوشی روشن نیست؛ در نتیجه `adb shell input tap/keyevent` و `settings put secure` و `pm grant` از پوستهٔ ADB با SecurityException رد می‌شوند. برای تست‌های خودکار لمسی باید کاربر آن را هم روشن کند.
+  - در جریان تست، کاشی برنامه به پنل تنظیمات سریع گوشی اضافه شد (با `cmd statusbar add-tile`).
+- بک‌گراند: در جلسهٔ قبل یک جست‌وجوی متنی در APKهای MIUI انجام شد (بی‌ربط به کد پروژه؛ روی `C:\Users\jalil\AppData\Local\Temp\miui_check`).
+
+## ۳) ساختار ماژول‌ها
+
+```
+parental-control/
+├── app/        رابط کاربری (Activity/Fragment، داشبورد، گزارش‌ها، هشدارها، تنظیمات، ضبط صدا، نمایش زنده صفحه)
+├── core/       مدل‌ها، رمزنگاری، مخزن گزارش، تاریخ جلالی، خروجی CSV، فیلتر متن چت/جست‌وجو (بدون UI)
+├── monitor/    سرویس پایش پس‌زمینه، سرویس دسترسی‌پذیری، موتور هشدار، UsageCollector
+├── docs/       ARCHITECTURE.md، PRIVACY_POLICY.md، LEGAL_GUIDE.md، ROADMAP.md، VSCODE.md
+├── README.md           معرفی و راهنمای کاربری
+└── PROJECT_CONTEXT.md  همین فایل
+```
+
+- `app` به `monitor` و `core` وابسته است؛ `monitor` به `core`؛ `core` مستقل از UI.
+- Kotlin، AGP 8.5.2، Gradle 8.9، compileSdk 34، targetSdk 34، minSdk 26، JDK 17.
+- repositories دارای mirror علی‌بابا (Aliyun) + google/mavenCentral در `settings.gradle.kts`.
+
+## ۴) فایل‌های کلیدی
+
+### core
+- `core/src/main/java/ir/parentalcontrol/core/model/Models.kt`
+  - `DailyReport(date, updatedAt, screenTimeMs, apps, sites, alerts, notes, messages, searches, anonSessions)`
+  - `AppUsage`, `SiteVisit(host, visits, firstAt, lastAt, blocked, times, links, queries)`
+  - `AlertEntry(type, message, key)` و `AlertType` (`SCREEN_LIMIT`, `APP_LIMIT`, `BLOCKED_SITE`, `ANON_MODE`, `SERVICE_OFF`, `SUSPICIOUS`)
+  - `NoteEntry`, `ChatMessageEntry(at, pkg, appLabel, text)`, `SearchEntry(at, pkg, appLabel, query)`
+  - ثابت‌ها: `MAX_TIMELINE_POINTS=40`، `MAX_CHAT_MESSAGES_PER_DAY=2000`، `MAX_SEARCHES_PER_DAY=500`، `MAX_CHAT_TEXT_LEN=2000`.
+- `core/.../store/Crypto.kt`: `AesCipher` (AES-256-GCM با AndroidKeyStore) و `SecurePrefs` (رشته‌ها/مجموعه‌رشته‌ها رمزگذاری‌شده؛ boolean/int/long ساده).
+- `core/.../store/SettingsStore.kt`: کلیدهای تنظیمات:
+  - `onboarding_done`، `monitoring_enabled`، `screen_limit_min` (پیش‌فرض 240)، `social_limit_min` (120)، `biometric_enabled`، `app_display_name`، `launcher_name_index` (۰..۴ و ۵=مخفی)، `launcher_visible_index`، `block_categories`، `social_packages`، `blocklist`، حساب والدین (نام کاربری + هش PBKDF2 ۱۲۰٬۰۰۰ تکراری)، `pin_hash`/`pin_salt` (PBKDF2)، شمارندهٔ قفل موقت، `share_uid` و اطلاعات بیننده.
+- `core/.../store/ReportCodec.kt`: JSON فشرده؛ فیلدهای جدید `msgs` و `srch` با سازگاری عقب‌رو (فایل‌های قدیمی بدون این فیلدها خوانده می‌شوند؛ نسخه `v=1`).
+- `core/.../store/ReportRepository.kt`: `attach`، `get`، `put`، `mutate`، `listDates`، `loadRange`، `delete`، `deleteAll`، `totalSizeBytes`، `recordSiteVisit`، `recordChatMessages`، `recordSearches`، `sort`.
+  - حذف تکراری پیام: همان `pkg` + متن نرمال‌شده در بازهٔ ۱۰ دقیقه؛ سقف ۲۰۰۰ پیام در روز.
+  - حذف تکراری جست‌وجو: همان `pkg` + متن نرمال‌شده در بازهٔ ۳۰ دقیقه؛ سقف ۵۰۰ در روز.
+- `core/.../util/ChatTextFilter.kt`: نرمال‌سازی فارسی/عربی (`ي/ی`, `ك/ک`, `ة/ه`, فاصله‌ها)، `clean` (فشرده‌سازی فاصله + برش ۲۰۰۰)، `isNoise` (فیلتر برچسب‌های UI، ساعت، تاریخ، شمارنده، فقط نشانه‌گذاری؛ لیست `NOISE_EXACT` فارسی/انگلیسی)، `isMessageText`، `isSearchQuery` (۲ تا ۱۶۰ نویسه، رد URL/`www.`)، `isSearchField` (شناسه/توضیح/راهنما شامل search/جست/جستجو/فیلتر/find/explore…).
+- `core/.../util/DomainUtil.kt`: `normalizeHost` (رد `chrome://`, `about:`, `localhost`, ایمیل/رمز `user:pass@`, `user@`)، `matchesList`، `isBlocked` (بر اساس دسته و فهرست دستی؛ فقط برچسب‌گذاری برای هشدار)، `extractSearchQuery` (فقط پارامترهای استاندارد q/query/search/text/p و مسیر search یا موتورهای شناخته‌شده).
+- `core/.../KnownPackages.kt`: `browsers`، `socialCatalog` (برچسب فارسی)، `defaultSocial`، `messengers` (ایتا، بله، شاد `com.shad.child`/`ir.medu.shad`، سروش، روبیکا `com.rbika.app`/`app.rbmain.a`، گپ `im.gap.android`/`com.gap.ir`/`com.gapafzar.messenger`، نسیم `ir.nasim`/`com.gapafzar.nasimrezvan`، تلگرام/واتساپ/سیگنال/لاین/…، پیامک پیش‌فرض).
+- `core/.../export/Exporter.kt`: خروجی CSV با BOM (شامل نوع‌های «متن چت» و «جست‌وجو»)، `shortSummary`.
+- `core/.../time/` (`TimeUtil`, `JalaliDate`, `PersianDigits`).
+- تست‌های core: `JalaliTest` (۵)، `ReportCodecTest` (۶)، `ShareUidTest` (۴)، `ChatTextFilterTest` (۴) → در مجموع ۱۹ تست.
+
+### monitor
+- `monitor/.../MonitorService.kt`: Foreground Service با `START_STICKY`، همگام‌سازی اولیه و هر ۱۵ دقیقه (بدون WakeLock)، جمع‌آوری `UsageCollector` و هشدارها از `AlertManager.compute`؛ اعلان پایدار کانال `monitor` با عنوان نام نمایشی، محتوای «سرویس پایش فعال است» و اکشن «باز کردن برنامه» (`AlertManager.openAppIntent`).
+- `monitor/.../UsageCollector.kt`: UsageStatsManager برای `INTERVAL_DAILY` + رویدادهای `MOVE_TO_FOREGROUND` (بدون داده خصوصی).
+- `monitor/.../AlertManager.kt`: ساخت/ثبت هشدار، کانال‌های اعلان، `displayName`، `openAppIntent`، پیام‌های هشدار (سقف هشدار زمان صفحه/برنامه، سایت نامناسب، حالت ناشناس، سرویس غیرفعال). متن پیام‌ها با ادبیات «فقط هشدار» به‌روز شده است.
+- `monitor/.../BrowserAccessibilityService.kt`:
+  - فقط رویدادهای مرورگرها و پیام‌رسان‌ها را پردازش می‌کند؛ `packageNames = null` در `onServiceConnected` تا کش پیکربندی قدیمی از بین برود؛ `flags` شامل `FLAG_REPORT_VIEW_IDS | FLAG_INCLUDE_NOT_IMPORTANT_VIEWS | FLAG_RETRIEVE_INTERACTIVE_WINDOWS`، `eventTypes` شامل `WINDOW_STATE_CHANGED | WINDOW_CONTENT_CHANGED | VIEW_TEXT_CHANGED`، `notificationTimeout = 250`.
+  - **مرورگر:** پیمایش BFS در `scanBrowserNow` (throttle 300ms، حداکثر ۳۰۰ گره در هر پنجره، عمق ۱۴)؛ نوار نشانی بر اساس `viewIdResourceName` شامل url/omnibox/address/location اولویت دارد؛ `extractUrl` روی `node.text` و `node.contentDescription` جداگانه؛ در صورت نبود، پنجره‌های دیگر همان بسته و در نهایت متن رویدادها بررسی می‌شوند؛ صفحه‌های ناشناس و ثبت `SiteVisit` به‌علاوهٔ `recordSearches` برای query مرورگر (لاگ فقط `browser search saved pkg`). BFS قبلاً با DFS/۸۰ گره مشکل داشت و رفع شد.
+  - **پیام‌رسان‌ها:** `processMessengerScan` با throttle ۱۸۰ms (و زمان‌بندی رویداد آخر)؛ `scanMessenger` حداکثر ۳۵۰ گره/عمق ۲۵:
+    - کادرهای `EditText`: فقط اگر `isVisibleToUser` و bounds معتبر باشد؛ اگر `isSearchField` → ثبت جست‌وجو؛ در غیر این صورت اگر `centerY > 0.55*height` و `!isPassword` → `hasMessageInput = true` (کادر ورودی گفت‌وگو).
+    - متن‌های غیرقابل‌ویرایش قابل‌مشاهده با `centerY` در بازهٔ `0.11..0.90` ارتفاع صفحه = کاندیدهای پیام؛ با `ChatTextFilter.isMessageText` فیلتر می‌شوند.
+    - پیام‌ها فقط وقتی `hasMessageInput` باشد ذخیره می‌شوند (در بازهٔ ۱۵ دقیقه تکرار نمی‌شوند).
+    - جست‌وجو: `scheduleSearchCommit` با تأخیر ۶۰۰ms؛ با پاک شدن کادر یا نبودن کادر جست‌وجو، `flushPendingSearch` فوراً عبارت را ذخیره می‌کند (قبلاً لغو می‌شد و مشکل ذخیره‌نشدن داشت).
+    - `isMessengerPackage`: `KnownPackages.isMessenger(pkg)` یا عضویت در `categoryMessengerPackages()` (کوئری `Intent(ACTION_MAIN).addCategory(CATEGORY_APP_MESSAGING)` + پیام‌رسان پیش‌فرض پیامک).
+    - لاگ‌های `Chat saved`/`search saved` فقط شمارش/طول دارند و محتوای پیام/جست‌وجو را لاگ نمی‌کنند.
+- `monitor/src/main/res/xml/browser_accessibility_config.xml`: بدون `packageNames` (فیلتر در کد)، `accessibilityEventTypes` شامل سه نوع رویداد، `accessibilityFlags` شامل `flagReportViewIds|flagIncludeNotImportantViews|flagRetrieveInteractiveWindows`.
+- `monitor/src/main/AndroidManifest.xml`: permissionهای FGS/اعلان/Usage/PACKAGE_USAGE_STATS؛ `<queries>` برای `CATEGORY_APP_MESSAGING`؛ سرویس دسترسی‌پذیری و `MonitorService` و `BootReceiver`.
+
+### app
+- `app/src/main/AndroidManifest.xml`:
+  - permissionها: `PACKAGE_USAGE_STATS`، `POST_NOTIFICATIONS`، `FOREGROUND_SERVICE`، `FOREGROUND_SERVICE_SPECIAL_USE`، `RECEIVE_BOOT_COMPLETED`، `USE_BIOMETRIC`، `VIBRATE`، `RECORD_AUDIO`، `INTERNET`، `ACCESS_NETWORK_STATE`، `FOREGROUND_SERVICE_MEDIA_PROJECTION`.
+  - `MainActivity` بدون intent-filter لانچر؛ aliasها: `AliasDefault`، `AliasWeather`، `AliasCalc`، `AliasNotes`، `AliasCalendar`؛ حالت مخفی = همه غیرفعال.
+  - `OpenAppTileService` (TileService با `BIND_QUICK_SETTINGS_TILE`) برای کاشی تنظیمات سریع.
+  - `SecretCodeReceiver` با `SECRET_CODE` host=`1363`، scheme=`android_secret_code` → فقط `MainActivity` را باز می‌کند.
+  - Activityهای غیرexport: Onboarding, Guide, Recorder, ReportDetail, ScreenShare, ParentViewer؛ `ScreenShareService`؛ `FileProvider`.
+- `app/.../MainActivity.kt`: ناوبری پایین (داشبورد/گزارش‌ها/هشدارها/تنظیمات)؛ در `onCreate` اگر `onboardingDone=false` به `OnboardingActivity` می‌رود؛ قفل/پوشش روی محتوا؛ خروج با رمز؛ `refreshDisplayName` با نام نمایشی.
+- `app/.../util/DisplayName.kt`: `Context.displayAppName()` و `Activity.applyDisplayNameToRecents()`.
+- `app/.../util/LauncherName.kt`: `HIDDEN_INDEX=5`، `apply(context,index)` فعال/غیرفعال‌کردن aliasها.
+- `app/.../util/SecretEntry.kt`: `HOST="1363"`، `DIAL_CODE="*#*#1363#*#*"`.
+- `app/.../SecretCodeReceiver.kt`: بررسی host و باز کردن `MainActivity` با `NEW_TASK|CLEAR_TOP`.
+- `app/.../OpenAppTileService.kt`: `onStartListening`/`onClick`؛ برچسب کاشی = `displayAppName()`؛ آیکون `ic_tile_open`؛ در اندروید ۱۴+ `startActivityAndCollapse(PendingIntent)` و در پایین‌تر Intent؛ اگر قفل باشد `unlockAndRun`؛ فقط `MainActivity` را باز می‌کند. (لاگ‌های دیباگ موقت حذف شدند.)
+- `app/.../QuickAccess.kt`: `requestTile(activity, onResult)` با `StatusBarManager.requestAddTileService` در API 33+؛ در غیر این صورت/خطا `RESULT_MANUAL=-1`؛ `RESULT_*`های StatusBarManager در SettingsFragment تفسیر می‌شوند.
+- `app/.../ui/ParentalAuth.kt`: `ParentalGate` (۲۰ دقیقه اعتبار)، `GateGuard.enforce` در `onResume` فعالیت‌ها، `authenticate` (بیومتریک + رمز)، `authenticateWithPin` (فقط رمز برای خروج)، `showSetPin`/`showPin` با عنوان نام نمایشی.
+- `app/.../ui/SectionHelp.kt` + `res/layout/view_section_help.xml`:
+  - کارت «راهنمای این بخش» با `txtHelpTitle`، `txtHelpBody`، `txtHelpToggle`، `helpHeader`؛ باز/بسته شدن با لمس هدر و ذخیرهٔ وضعیت در SharedPreferences `ui_help_prefs` با کلیدهای `dashboard`/`reports`/`alerts`/`settings` (پیش‌فرض باز).
+  - در `DashboardFragment.onViewCreated`، `ReportsFragment.onViewCreated`، `AlertsFragment.onViewCreated` و `SettingsFragment.bind` فراخوانی می‌شود.
+  - متن‌های `help_*_title/body` و `section_help_*` در `app/src/main/res/values/strings.xml`.
+- `app/.../ui/dashboard/DashboardFragment.kt` + `fragment_dashboard.xml`: تاریخ، کارت مصرف امروز + نوار پیشرفت + سقف هشدار، نمودار هفتگی، پرمصرف‌ترین برنامه‌ها، شبکه‌های اجتماعی، سایت‌ها، خلاصهٔ روز.
+- `app/.../ui/reports/ReportsFragment.kt` + `fragment_reports.xml`:
+  - `ReportKind`: `SCREEN, APP, SITE, BLOCKED_SITE, ALERT, NOTE, MESSAGE, SEARCH, ANON`.
+  - `ReportRow(id, dateKey, typeLabel, title, subtitle, time, sortTs, kind, removable)`.
+  - ردیف‌ها: `screen|<date>`، `app|<date>|<pkg>`، `site|<date>|<host>|<blocked>`، `alert|<date>|<key>`، `note|<date>|<at>`، `msg|<date>|<at>|<pkg>`، `srch|<date>|<at>|<pkg>`، `anon|<date>`.
+  - فیلتر بازه (امروز/۷/۳۰/همه)، جست‌وجوی نرمال‌شده، چیپ‌های نوع، خروجی CSV، یادداشت جدید، حذف انتخابی (نیازمند احراز هویت؛ حذف `app/site/alert/note/msg/srch/anon` پشتیبانی می‌شود)، لمس سطر → `ReportDetailActivity`.
+  - کارت راهنما در بالای صفحه.
+- `app/.../ui/reports/ReportDetailActivity.kt`: جزئیات `screen` (خلاصه روز)، `anon`، `app` (آمار استفاده/باز شدن‌ها/زمان‌ها و سایت‌ها برای مرورگر)، `site` (آمار بازدید، لینک‌ها، عبارت‌های جست‌وجو)، `alert`، `note`، `msg` (متن پیام + پیام‌رسان + زمان + شناسه بسته)، `srch` (عبارت جست‌وجو + برنامه + زمان).
+- `app/.../ui/alerts/AlertsFragment.kt` + `fragment_alerts.xml`: هشدارهای ۳۰ روز گذشته و برچسب‌های فارسی `alertTypeLabel`.
+- `app/.../ui/settings/SettingsFragment.kt` + `fragment_settings.xml`:
+  - کلید `switchMonitoring`، متن `txtMonitorOnly` («حالت فقط نظارتی…»)، کارت `helpSettings`.
+  - نام نمایشی (`btnChangeAppName`، `txtAppNameCurrent`)، انتخاب نام آیکون (`btnLauncherName`)، کلید «اجرای مخفی» (`switchHiddenApp`) + `txtHiddenAppHint`، دکمه‌های `btnAddQuickTile` و `btnHiddenGuide`.
+  - دیالوگ مخفی‌شدن (`showHiddenAppDialog`) با پیام سه/چهار راه بازیابی و دکمهٔ افزودن کاشی؛ `requestQuickTile()`/`showQuickTileGuide()`/`showHiddenGuideDialog()`.
+  - سقف‌های هشدار (`inputScreenLimit`/`inputSocialLimit`/`btnSaveLimits`)، برنامه‌های اجتماعی (`btnSocialPackages`)، فهرست سایت‌های نامناسب (`btnBlocklist`), دسته‌بندی خودکار (`switchBlockCategories`)، بیومتریک (`switchBiometric`)، مجوزها (Usage/اعلان/دسترسی‌پذیری/میکروفون/باتری)، تغییر رمز (`btnChangePin`)، راهنما (`btnGuide`)، ضبط صدا (`btnRecorder`)، حساب والدین/اشتراک صفحه/نمایش زنده.
+  - `bind()` هنگام باز شدن قفل صدا زده می‌شود و listenerها/کارت راهنما را ست می‌کند.
+- `app/.../OnboardingActivity.kt` + `activity_onboarding.xml`: متن معرفی + `txtMonitoringOnly` + دو کارت «چه چیزی ثبت می‌شود / هرگز ثبت نمی‌شود» + ۴ مرحله (Usage، اعلان، دسترسی‌پذیری، رمز) + `switchHideIcon` + دکمهٔ شروع (`btnStart`). در `startMonitoring`: `onboardingDone=true`، `monitoringEnabled=true`، `ParentalGate.unlock()`، `MonitorService.start()`، اعمال LauncherName؛ در صورت مخفی‌بودن دیالوگ `launcher_hidden_message` با دو پارامتر (`DIAL_CODE`, `displayAppName()`).
+- `app/.../screen/`: `ScreenShareActivity`, `ScreenShareService` (MediaProjection + LocalServer/HTTP روی Wi‑Fi، UID discovery UDP 8090، Basic Auth)، `ParentViewerActivity`.
+- `app/.../recorder/RecorderActivity.kt`: ضبط دستی و آشکار صدا در فضای خصوصی برنامه.
+- `app/.../ui/guide/GuideActivity.kt`: راهنمای حریم خصوصی/قانونی.
+
+## ۵) مدل UI و رشته‌ها
+
+- همهٔ رشته‌های فارسی در `app/src/main/res/values/strings.xml` (و چند رشتهٔ ماژول `monitor` در `monitor/src/main/res/values/strings.xml`).
+- ناوبری پایین: `R.menu.menu_bottom` با `nav_dashboard`, `nav_reports`, `nav_alerts`, `nav_settings`.
+- رنگ‌ها (`colors.xml`): primary `#0F766E`, primary_container `#CCFBF1`, surface_variant `#EEF5F3`, stroke `#DCE7E4`, muted `#6B7280`, danger `#DC2626`, bg `#F4F7F6`.
+- layoutهای مهم: `fragment_dashboard.xml`، `fragment_reports.xml`، `fragment_alerts.xml`، `fragment_settings.xml`، `view_section_help.xml`، `activity_onboarding.xml`، `activity_main.xml` (toolbar + container + bottomNav + lockOverlay).
+- کارت راهنمای بخش‌ها با `<include layout="@layout/view_section_help"/>` در هر چهار صفحه اضافه شده و در کد با `SectionHelp.bind(...)` مقداردهی می‌شود.
+
+## ۶) دستورهای ساخت و نصب
+
+```powershell
+# بیلد + تست واحد
+$env:JAVA_HOME='C:\dev\jdk\jdk-17.0.21.1+2'
+$env:ANDROID_HOME='C:\dev\android-sdk'
+$env:ANDROID_SDK_ROOT='C:\dev\android-sdk'
+.\gradlew.bat --console=plain --no-daemon testDebugUnitTest assembleDebug
+
+# خروجی
+# app\build\outputs\apk\debug\app-debug.apk
+
+# نصب روی گوشی متصل (اکنون مجاز است)
+C:\dev\android-sdk\platform-tools\adb.exe install -r "H:\Projects\parental control\app\build\outputs\apk\debug\app-debug.apk"
+
+# کپی برای نصب دستی در صورت نیاز
+C:\dev\android-sdk\platform-tools\adb.exe push "H:\Projects\parental control\app\build\outputs\apk\debug\app-debug.apk" /sdcard/Download/pc-app-debug.apk
+```
+
+- Git (احراز هویت محلی):
+  `C:\dev\git\cmd\git.exe -c safe.directory='H:/Projects/parental control' -c user.name='jaliltoosi' -c user.email='jaliltoosi@gmail.com' -C 'H:\Projects\parental control' ...`
+- تست‌های دستی مفید روی گوشی:
+  - `adb shell cmd package query-receivers --brief -a android.provider.Telephony.SECRET_CODE -d android_secret_code://1363` → باید `ir.parentalcontrol.app/.SecretCodeReceiver` را برگرداند.
+  - `adb shell cmd package query-receivers --brief -a android.provider.Telephony.SECRET_CODE -d android_secret_code://727368` → نباید گیرندهٔ برنامه را برگرداند.
+  - `adb shell cmd statusbar add-tile 'ir.parentalcontrol.app/.OpenAppTileService'`؛ برای فعال شدن bind کاشی، پنل تنظیمات سریع را باز کنید (`cmd statusbar expand-settings`) سپس `cmd statusbar click-tile ...` (تست شد و OnboardingActivity باز شد).
+  - `adb shell cmd statusbar collapse` (روی MIUI ممکن است نیاز به باز کردن دستی پنل باشد).
+  - لاگ‌های مفید: `adb logcat -s BrowserA11y:*`.
+
+## ۷) محدودیت‌ها و کارهای باقی‌مانده
+
+- **آشناسازی روی گوشی تست کامل نشده**: سرویس دسترسی‌پذیری باید از UI گوشی فعال شود و رمز والدین تعیین شود؛ چون «اشکال‌زدایی USB (تنظیمات امنیتی)» روشن نیست، تزریق لمس/کلید و `settings put secure` از ADB ممکن نیست. برای تست خودکار باید کاربر آن گزینه را هم فعال کند یا مراحل را دستی روی گوشی انجام دهد.
+- تست زندهٔ ذخیرهٔ پیام/جست‌وجوی پیام‌رسان‌ها و مرورگر روی گوشی فعلی (پس از تکمیل آشناسازی و فعال‌کردن سرویس دسترسی‌پذیری) هنوز انجام نشده؛ منطق آن با تست واحد `ChatTextFilterTest` و تست قبلی مرورگر (Chrome/DuckDuckGo) بررسی شده است.
+- تست بصری کارت‌های راهنمای بخش‌ها روی دستگاه انجام نشد (صفحه هنگام تست قفل بود)؛ بیلد موفق و layoutها کامپایل شده‌اند.
+- مستندات `docs/PRIVACY_POLICY.md` و `docs/LEGAL_GUIDE.md` باید پیش از انتشار عمومی توسط وکیل/مرجع قانونی بازبینی شوند.
+- `README.md` و `docs/ARCHITECTURE.md` باید با هر تغییر جدید هم‌گام بمانند.
+- نقشهٔ راه آیندهٔ ثبت‌شده در `docs/ROADMAP.md` (از جمله قالب‌های آمادهٔ فهرست هشدار و اقدام‌های اعلان) هنوز پیاده نشده و باید با اصل «فقط نظارتی» سازگار بماند.
+
+## ۸) قواعد ادامهٔ کار
+
+1. پاسخ‌ها به کاربر فارسی و خلاصه باشد؛ کد/UI فارسی و RTL بماند.
+2. هیچ قابلیت مسدودسازی، بستن اجباری برنامه، فیلتر شبکه یا تزریق ورودی اضافه نشود مگر با درخواست صریح و شفاف؛ «فقط نظارتی» اصل ثابت است.
+3. هر تغییر در داده‌های جمع‌آوری‌شده باید در `strings.xml` (آشناسازی/راهنماها)، `README.md`، `docs/PRIVACY_POLICY.md`، `docs/LEGAL_GUIDE.md` و `docs/ARCHITECTURE.md` منعکس شود.
+4. تغییرات را با بیلد و تست‌های واحد بررسی و با پیام فارسی و نویسندهٔ `jaliltoosi <jaliltoosi@gmail.com>` کامیت کنید؛ push فقط در صورت درخواست.
+5. برای تغییر کد شماره‌گیر، هم `SecretEntry.kt` و هم `AndroidManifest.xml` (host) و هم متن‌های مستندات/راهنما باید به‌روزرسانی شوند؛ قالب استاندارد `*#*#<کد>#*#*` است.
+6. در صورت تغییر چیدمان یا افزودن بخش جدید، کارت راهنمای آن بخش (`SectionHelp`) و رشته‌های توضیحی را اضافه کنید.
