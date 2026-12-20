@@ -1,10 +1,13 @@
 package ir.parentalcontrol.app.util
 
+import android.app.ActivityManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.pm.PackageManager
 import ir.parentalcontrol.app.MainActivity
+import ir.parentalcontrol.app.OpenAppTileService
 import ir.parentalcontrol.app.R
+import ir.parentalcontrol.core.store.SettingsStore
 
 /**
  * نام/نمایش آیکون برنامه در صفحه اصلی.
@@ -14,14 +17,16 @@ import ir.parentalcontrol.app.R
  * «activity-alias» است: چند کامپوننت با نام از پیش‌تعریف‌شده در مانیفست که یکی‌یکی
  * فعال/غیرفعال می‌شوند.
  *
- * حالت «مخفی» یعنی غیرفعال شدن همهٔ aliasها؛ در نتیجه هیچ آیکونی در صفحه اصلی و
- * فهرست برنامه‌ها دیده نمی‌شود. خودِ [MainActivity] همیشه فعال می‌ماند تا اعلان‌ها و
- * کد مخفی شماره‌گیر ([SecretEntry]) بتوانند برنامه را باز کنند.
+ * حالت «مخفی کامل» یعنی غیرفعال شدن همهٔ aliasها، غیرفعال شدن کاشی تنظیمات سریع و
+ * حذف کارت برنامه از «برنامه‌های اخیر». در این حالت اعلان دائمی سرویس پایش هم
+ * بی‌صدا و بدون آیکون نوار وضعیت می‌شود (اعلان هشدارها هم ارسال نمی‌شود و فقط در
+ * گزارش‌ها ثبت می‌گردد). خودِ [MainActivity] همیشه فعال می‌ماند تا کد مخفی شماره‌گیر
+ * ([SecretEntry]) و مسیر تنظیمات اندروید بتوانند برنامه را باز کنند.
  */
 object LauncherName {
 
-    /** اندیس حالت مخفی: بدون آیکون در صفحه اصلی و فهرست برنامه‌ها */
-    const val HIDDEN_INDEX = 5
+    /** اندیس حالت مخفی کامل: بدون آیکون، اعلان دائمی، کارت برنامه‌های اخیر و کاشی تنظیمات سریع */
+    const val HIDDEN_INDEX = SettingsStore.LAUNCHER_HIDDEN_INDEX
 
     /**
      * فهرست نام‌های قابل انتخاب — ترتیب باید با activity-aliasهای مانیفست
@@ -48,21 +53,38 @@ object LauncherName {
     /** برچسب‌های نمایشی برای دیالوگ انتخاب */
     fun labels(context: Context): List<String> = labelRes.map { context.getString(it) }
 
-    /** اعمال نام/نمایش آیکون از روی شاخص (۰ = نام پیش‌فرض، ۵ = مخفی) */
+    /** اعمال نام/نمایش آیکون از روی شاخص (۰ = نام پیش‌فرض، ۵ = مخفی کامل) */
     fun apply(context: Context, index: Int) {
         val pm = context.packageManager
         val chosen = index.coerceIn(0, HIDDEN_INDEX)
-        // خودِ فعالیت اصلی همیشه فعال است تا باز شدن با intent صریح (اعلان/کد مخفی) کار کند
+        val hidden = chosen == HIDDEN_INDEX
+        // خودِ فعالیت اصلی همیشه فعال است تا باز شدن با intent صریح (کد مخفی) کار کند
         setEnabled(pm, ComponentName(context, MainActivity::class.java.name), true)
         val aliases = aliasNames.map { ComponentName(context, it) }
 
         // ابتدا alias انتخابی فعال می‌شود تا در حالت غیرمخفی در هیچ لحظه‌ای آیکونی وجود نداشته باشد
-        val selected = if (chosen == HIDDEN_INDEX) null else aliases[chosen]
+        val selected = if (hidden) null else aliases[chosen]
         if (selected != null) setEnabled(pm, selected, true)
 
         // سپس بقیه (و در حالت مخفی همه) غیرفعال می‌شوند
         aliases.forEachIndexed { i, cn ->
             if (cn != selected) setEnabled(pm, cn, false)
+        }
+
+        // کاشی تنظیمات سریع فقط در حالت نمایش عادی در دسترس است
+        setEnabled(pm, ComponentName(context, OpenAppTileService::class.java), !hidden)
+        // در حالت مخفی کامل، کارت برنامه از «برنامه‌های اخیر» حذف می‌شود
+        syncRecents(context, hidden)
+    }
+
+    /** حذف/بازگردانی کارت برنامه در نمای «برنامه‌های اخیر» بر اساس حالت مخفی */
+    fun syncRecents(context: Context, hidden: Boolean) {
+        try {
+            context.getSystemService(ActivityManager::class.java)?.appTasks?.forEach {
+                it.setExcludeFromRecents(hidden)
+            }
+        } catch (e: Exception) {
+            // در برخی رام‌ها ممکن است در دسترس نباشد
         }
     }
 

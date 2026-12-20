@@ -3,9 +3,8 @@ package ir.parentalcontrol.monitor
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import ir.parentalcontrol.core.store.SettingsStore
 
-/** راه‌اندازی مجدد سرویس پایش پس از ریاستارت دستگاه یا به‌روزرسانی برنامه */
+/** راه‌اندازی مجدد پایش پس از ریاستارت دستگاه، به‌روزرسانی برنامه یا بوت سریع */
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
         val action = intent?.action ?: return
@@ -14,8 +13,6 @@ class BootReceiver : BroadcastReceiver() {
             action != "android.intent.action.QUICKBOOT_POWERON"
         ) return
 
-        if (SettingsStore(context).monitoringEnabled) {
-            MonitorService.start(context)
-        }
+        MonitorScheduler.sync(context)
     }
 }

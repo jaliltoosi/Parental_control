@@ -28,6 +28,12 @@
                 android:value="consented parental usage monitoring with on-device encrypted reports" />
         </service>
 
+        <!-- همگام‌سازی دوره‌ای در حالت مخفی کامل (JobScheduler، بدون اعلان) -->
+        <service
+            android:name="ir.parentalcontrol.monitor.MonitorJobService"
+            android:exported="true"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+
         <!-- سرویس دسترسی‌پذیری: خواندن دامنه در مرورگرهای مجاز -->
         <service
             android:name="ir.parentalcontrol.monitor.BrowserAccessibilityService"

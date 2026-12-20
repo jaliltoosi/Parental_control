@@ -35,9 +35,9 @@
    │
    ├─ AlertManager.compute(settings, report, accessibilityOn)
    │     ├─ SCREEN_LIMIT / APP_LIMIT / BLOCKED_SITE / ANON_MODE / SERVICE_OFF (فقط هشدار؛ بدون مسدودسازی یا بستن برنامه)
-   │     └─ هر کلید فقط یک بار در روز → اعلان سیستمی (کانال alerts)
+   │     └─ هر کلید فقط یک بار در روز → اعلان سیستمی (کانال alerts؛ در حالت مخفی کامل ارسال نمی‌شود و فقط در گزارش ثبت می‌گردد)
    │
-   └─ به‌روزرسانی اعلان پایدار (کانال monitor)
+   └─ به‌روزرسانی اعلان پایدار (کانال monitor؛ در حالت مخفی کامل MonitorService اجرا نمی‌شود، اعلانی وجود ندارد و همین همگام‌سازی هر ۱۵ دقیقه با MonitorJobService/JobScheduler انجام می‌شود)
 
 BrowserAccessibilityService (همیشه؛ فیلتر بسته در کد: مرورگرهای شناخته‌شده و پیام‌رسان‌ها)
    │
@@ -81,7 +81,7 @@ BrowserAccessibilityService (همیشه؛ فیلتر بسته در کد: مرو�
 | راه‌اندازی مجدد | `RECEIVE_BOOT_COMPLETED` | پایش پس از ریبوت دستگاه |
 | `ScreenShareService` | `FOREGROUND_SERVICE_MEDIA_PROJECTION` + `MediaProjection` | اشتراک زنده صفحه فقط با تأیید صریح کاربر در پنجره سیستمی |
 | `ScreenShareService` / `ParentViewerActivity` | `INTERNET` | فقط سرور/مشتری HTTP روی شبکه محلی (Wi-Fi مشترک) با Basic Auth حساب والدین (PBKDF2)؛ بدون سرور خارجی |
-| `OpenAppTileService` | `BIND_QUICK_SETTINGS_TILE` | کاشی تنظیمات سریع برای باز کردن برنامه در حالت مخفی؛ فقط صفحه قفل والدین را باز می‌کند؛ افزودن آن با `requestAddTileService` (اندروید ۱۳+) یا راهنمای دستی |
+| `OpenAppTileService` | `BIND_QUICK_SETTINGS_TILE` | کاشی تنظیمات سریع برای باز کردن سریع برنامه در حالت عادی؛ فقط صفحه قفل والدین را باز می‌کند؛ افزودن آن با `requestAddTileService` (اندروید ۱۳+) یا راهنمای دستی. در «اجرای مخفی کامل» (`launcher_name_index=5`) کامپوننت کاشی غیرفعال می‌شود |
 | ضبط صدا | `RECORD_AUDIO` | فقط ضبط دستی و آشکار در `RecorderActivity` |
 
 **طراحی کم‌مصرف باتری:** بدون WakeLock، همگام‌سازی هر ۱۵ دقیقه روی Executor جدا، کوئری‌های تجمیعی (نه رهگیری لحظه‌ای)، پیمایش محدود گره‌های UI.

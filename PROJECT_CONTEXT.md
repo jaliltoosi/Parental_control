@@ -14,12 +14,10 @@
   - تنها ارتباط شبکه‌ای: «نمایش زندهٔ صفحه» روی همان Wi-Fi مشترک (HTTP + Basic Auth با حساب والدین، بدون ذخیرهٔ تصویر) و آن هم فقط با تأیید صریح MediaProjection.
 - **شفافیت**: صفحهٔ آشناسازی، کارت‌های راهنما، مستندات `README.md` و `docs/` باید هر تغییر در دامنهٔ داده‌ها را منعکس کنند.
 - **نام نمایشی دلخواه** والد باید در همه‌جای برنامه (عنوان، قفل/ورود، اعلان‌ها، تنظیمات، Recents و…)، به‌جای نام اصلی، نمایش داده شود.
-- **آیکون مخفی**: با activity-aliasها؛ در حالت مخفی هیچ آیکونی در لانچر/فهرست برنامه‌ها نیست و بازگشایی از این راه‌هاست:
-  1. اعلان دائمی سرویس پایش (با دکمهٔ «باز کردن برنامه»)
-  2. کاشی «باز کردن برنامه» در پنل تنظیمات سریع (`OpenAppTileService`)
-  3. کد مخفی شماره‌گیر: ارقام `1363` — قالب استاندارد اندروید: `*#*#1363#*#*`
-  4. تنظیمات اندروید ← برنامه‌ها ← controller
-  - همهٔ راه‌ها فقط صفحهٔ قفل والدین را باز می‌کنند (رمز/بیومتریک).
+- **اجرای مخفی کامل** (`launcher_name_index=5`، `SettingsStore.isHiddenMode`): با activity-aliasها آیکون از لانچر/فهرست برنامه‌ها پنهان می‌شود، `OpenAppTileService` غیرفعال می‌شود، کارت برنامه از «برنامه‌های اخیر» حذف می‌شود (`AppTask.setExcludeFromRecents`)، `MonitorService` (سرویس پیش‌زمینه) متوقف و اعلان دائمی آن حذف می‌شود و به‌جای آن همگام‌سازی ۱۵ دقیقه‌ای با `MonitorJobService`/`JobScheduler` و بدون هیچ اعلانی انجام می‌شود (`MonitorScheduler.sync`). اعلان هشدارها (`alerts`) هم ارسال نمی‌شود (هشدارها فقط در گزارش‌ها ثبت می‌شوند). کانال `monitor_hidden` فقط لایهٔ دفاعی است اگر سرویس به هر دلیلی در حالت مخفی شروع شود. بازگشایی فقط از این راه‌هاست:
+  1. کد مخفی شماره‌گیر: ارقام `1363` — قالب استاندارد اندروید: `*#*#1363#*#*`
+  2. تنظیمات اندروید ← برنامه‌ها ← controller
+  - همهٔ راه‌ها فقط صفحهٔ قفل والدین را باز می‌کنند (رمز/بیومتریک). نشانگرهای سیستمی (برنامه‌ها، سرویس دسترسی‌پذیری، برنامه‌های فعال) از کنترل برنامه خارج‌اند. در حالت عادی، اعلان دائمی با دکمهٔ «باز کردن برنامه» و کاشی «باز کردن برنامه» فعال است.
 - **قفل والدین**: هنگام باز شدن برنامه و برای عملیات حساس/تنظیمات/حذف گزارش‌ها رمز والدین لازم است؛ خروج از برنامه با کلید بازگشت بدون رمز انجام می‌شود و در باز شدن دوباره، ورود والدین (رمز یا بیومتریک) دوباره الزامی است. قفل موقت تصاعدی پس از ۵ تلاش ناموفق.
 - **ذخیرهٔ متن پیام‌ها و جست‌وجوها**: با فعال بودن سرویس دسترسی‌پذیری، متن پیام‌های چت نمایش‌داده‌شده در پیام‌رسان‌ها (ایرانی/جهانی + دستهٔ سیستمی `APP_MESSAGING` و پیام‌رسان پیش‌فرض پیامک) و متن کادر جست‌وجوی آن‌ها + عبارت جست‌وجوی استاندارد مرورگرها ذخیره می‌شود.
 - رمزهای عبور، تصاویر، فایل‌ها، آدرس کامل صفحات، پارامترهای حساس (توکن/رمز) هرگز ذخیره نمی‌شوند.
@@ -83,9 +81,14 @@ parental-control/
 - تست‌های core: `JalaliTest` (۵)، `ReportCodecTest` (۶)، `ShareUidTest` (۴)، `ChatTextFilterTest` (۴) → در مجموع ۱۹ تست.
 
 ### monitor
-- `monitor/.../MonitorService.kt`: Foreground Service با `START_STICKY`، همگام‌سازی اولیه و هر ۱۵ دقیقه (بدون WakeLock)، جمع‌آوری `UsageCollector` و هشدارها از `AlertManager.compute`؛ اعلان پایدار کانال `monitor` با عنوان نام نمایشی، محتوای «سرویس پایش فعال است» و اکشن «باز کردن برنامه» (`AlertManager.openAppIntent`).
+- `monitor/.../MonitorService.kt`: Foreground Service با `START_STICKY`، همگام‌سازی اولیه و هر ۱۵ دقیقه (بدون WakeLock) در حالت عادی؛ اعلان پایدار کانال `monitor` با عنوان نام نمایشی، محتوای «سرویس پایش فعال است» و اکشن «باز کردن برنامه» (`AlertManager.openAppIntent`). در حالت مخفی کامل یا خاموش بودن پایش در `onStartCommand` خود را متوقف می‌کند.
+- `monitor/.../MonitorSync.kt`: منطق مشترک همگام‌سازی (`UsageCollector` + `AlertManager.compute` + `AlertManager.notify`) برای سرویس و جاب.
+- `monitor/.../MonitorScheduler.kt`: انتخاب روش اجرا: خاموش → توقف هر دو؛ عادی → `MonitorService`؛ مخفی کامل → توقف سرویس + `JobScheduler` دوره‌ای ۱۵ دقیقه‌ای (`JOB_ID=0x50434D4F`، `setPersisted(true)`). همهٔ نقاط شروع/توقف (Onboarding، MainActivity، SettingsFragment، BootReceiver) از این استفاده می‌کنند.
+- `monitor/.../MonitorJobService.kt`: `JobService` با مجوز `BIND_JOB_SERVICE` برای اجرای `MonitorSync.run` در حالت مخفی کامل، بدون اعلان؛ `onStartJob` روی Executor و `onStopJob` → true.
+- `App.kt` / `LauncherName.kt`: `LauncherName.apply` علاوه بر aliasها، `OpenAppTileService` را فعال/غیرفعال و `AppTask.setExcludeFromRecents` را برای همهٔ تسک‌ها اعمال می‌کند؛ `MainActivity.onResume` هم `syncRecents` را صدا می‌زند.
 - `monitor/.../UsageCollector.kt`: UsageStatsManager برای `INTERVAL_DAILY` + رویدادهای `MOVE_TO_FOREGROUND` (بدون داده خصوصی).
-- `monitor/.../AlertManager.kt`: ساخت/ثبت هشدار، کانال‌های اعلان، `displayName`، `openAppIntent`، پیام‌های هشدار (سقف هشدار زمان صفحه/برنامه، سایت نامناسب، حالت ناشناس، سرویس غیرفعال). متن پیام‌ها با ادبیات «فقط هشدار» به‌روز شده است.
+- `monitor/.../AlertManager.kt`: ساخت/ثبت هشدار، کانال‌های اعلان (`alerts`، `monitor`، `monitor_hidden`)، `displayName`، `openAppIntent`، پیام‌های هشدار (سقف هشدار زمان صفحه/برنامه، سایت نامناسب، حالت ناشناس، سرویس غیرفعال). متن پیام‌ها با ادبیات «فقط هشدار» به‌روز شده است. در حالت مخفی کامل `notify` اعلان سیستمی ارسال نمی‌کند (ثبت در گزارش همچنان انجام می‌شود).
+- `monitor/src/main/AndroidManifest.xml`: افزون بر `MonitorService` و `BrowserAccessibilityService` و `BootReceiver`، سرویس `MonitorJobService` با `android:permission="android.permission.BIND_JOB_SERVICE"` ثبت شده است.
 - `monitor/.../BrowserAccessibilityService.kt`:
   - فقط رویدادهای مرورگرها و پیام‌رسان‌ها را پردازش می‌کند؛ `packageNames = null` در `onServiceConnected` تا کش پیکربندی قدیمی از بین برود؛ `flags` شامل `FLAG_REPORT_VIEW_IDS | FLAG_INCLUDE_NOT_IMPORTANT_VIEWS | FLAG_RETRIEVE_INTERACTIVE_WINDOWS`، `eventTypes` شامل `WINDOW_STATE_CHANGED | WINDOW_CONTENT_CHANGED | VIEW_TEXT_CHANGED`، `notificationTimeout = 250`.
   - **مرورگر:** پیمایش BFS در `scanBrowserNow` (throttle 300ms، حداکثر ۳۰۰ گره در هر پنجره، عمق ۱۴)؛ نوار نشانی بر اساس `viewIdResourceName` شامل url/omnibox/address/location اولویت دارد؛ `extractUrl` روی `node.text` و `node.contentDescription` جداگانه؛ در صورت نبود، پنجره‌های دیگر همان بسته و در نهایت متن رویدادها بررسی می‌شوند؛ صفحه‌های ناشناس و ثبت `SiteVisit` به‌علاوهٔ `recordSearches` برای query مرورگر (لاگ فقط `browser search saved pkg`). BFS قبلاً با DFS/۸۰ گره مشکل داشت و رفع شد.
@@ -97,7 +100,7 @@ parental-control/
     - `isMessengerPackage`: `KnownPackages.isMessenger(pkg)` یا عضویت در `categoryMessengerPackages()` (کوئری `Intent(ACTION_MAIN).addCategory(CATEGORY_APP_MESSAGING)` + پیام‌رسان پیش‌فرض پیامک).
     - لاگ‌های `Chat saved`/`search saved` فقط شمارش/طول دارند و محتوای پیام/جست‌وجو را لاگ نمی‌کنند.
 - `monitor/src/main/res/xml/browser_accessibility_config.xml`: بدون `packageNames` (فیلتر در کد)، `accessibilityEventTypes` شامل سه نوع رویداد، `accessibilityFlags` شامل `flagReportViewIds|flagIncludeNotImportantViews|flagRetrieveInteractiveWindows`.
-- `monitor/src/main/AndroidManifest.xml`: permissionهای FGS/اعلان/Usage/PACKAGE_USAGE_STATS؛ `<queries>` برای `CATEGORY_APP_MESSAGING`؛ سرویس دسترسی‌پذیری و `MonitorService` و `BootReceiver`.
+- `monitor/src/main/AndroidManifest.xml`: permissionهای FGS/اعلان/Usage/PACKAGE_USAGE_STATS؛ `<queries>` برای `CATEGORY_APP_MESSAGING`؛ سرویس‌های `BrowserAccessibilityService`، `MonitorService`، `MonitorJobService` (`BIND_JOB_SERVICE`) و `BootReceiver`.
 
 ### app
 - `app/src/main/AndroidManifest.xml`:
@@ -130,10 +133,10 @@ parental-control/
 - `app/.../ui/settings/SettingsFragment.kt` + `fragment_settings.xml`:
   - کلید `switchMonitoring`، متن `txtMonitorOnly` («حالت فقط نظارتی…»)، کارت `helpSettings`.
   - نام نمایشی (`btnChangeAppName`، `txtAppNameCurrent`)، انتخاب نام آیکون (`btnLauncherName`)، کلید «اجرای مخفی» (`switchHiddenApp`) + `txtHiddenAppHint`، دکمه‌های `btnAddQuickTile` و `btnHiddenGuide`.
-  - دیالوگ مخفی‌شدن (`showHiddenAppDialog`) با پیام سه/چهار راه بازیابی و دکمهٔ افزودن کاشی؛ `requestQuickTile()`/`showQuickTileGuide()`/`showHiddenGuideDialog()`.
+  - دیالوگ مخفی‌شدن (`showHiddenAppDialog`) فقط پیام دو راه بازیابی (کد شماره‌گیر و تنظیمات ← برنامه‌ها ← controller) را نشان می‌دهد؛ در حالت مخفی کامل دکمهٔ افزودن کاشی پنهان و `MonitorScheduler.sync` صدا زده می‌شود. `requestQuickTile()`/`showQuickTileGuide()`/`showHiddenGuideDialog()` (راهنمای به‌روزشده) در حالت عادی.
   - سقف‌های هشدار (`inputScreenLimit`/`inputSocialLimit`/`btnSaveLimits`)، برنامه‌های اجتماعی (`btnSocialPackages`)، فهرست سایت‌های نامناسب (`btnBlocklist`), دسته‌بندی خودکار (`switchBlockCategories`)، بیومتریک (`switchBiometric`)، مجوزها (Usage/اعلان/دسترسی‌پذیری/میکروفون/باتری)، تغییر رمز (`btnChangePin`)، راهنما (`btnGuide`)، ضبط صدا (`btnRecorder`)، حساب والدین/اشتراک صفحه/نمایش زنده.
   - `bind()` هنگام باز شدن قفل صدا زده می‌شود و listenerها/کارت راهنما را ست می‌کند.
-- `app/.../OnboardingActivity.kt` + `activity_onboarding.xml`: متن معرفی + `txtMonitoringOnly` + دو کارت «چه چیزی ثبت می‌شود / هرگز ثبت نمی‌شود» + ۴ مرحله (Usage، اعلان، دسترسی‌پذیری، رمز) + `switchHideIcon` (پیش‌فرض خاموش؛ مخفی‌سازی فقط با درخواست کاربر) + دکمهٔ شروع (`btnStart`). در `startMonitoring`: `onboardingDone=true`، `monitoringEnabled=true`، `ParentalGate.unlock()`، `MonitorService.start()`، اعمال LauncherName؛ در صورت مخفی‌بودن دیالوگ `launcher_hidden_message` با دو پارامتر (`DIAL_CODE`, `displayAppName()`).
+- `app/.../OnboardingActivity.kt` + `activity_onboarding.xml`: متن معرفی + `txtMonitoringOnly` + دو کارت «چه چیزی ثبت می‌شود / هرگز ثبت نمی‌شود» + ۴ مرحله (Usage، اعلان، دسترسی‌پذیری، رمز) + `switchHideIcon` (پیش‌فرض خاموش؛ مخفی‌سازی فقط با درخواست کاربر) + دکمهٔ شروع (`btnStart`). در `startMonitoring`: `onboardingDone=true`، `monitoringEnabled=true`، `ParentalGate.unlock()`، اعمال LauncherName (قبل از شروع پایش) و سپس `MonitorScheduler.sync()`؛ در صورت مخفی‌بودن دیالوگ `launcher_hidden_message` با دو پارامتر (`DIAL_CODE`, `app_name`).
 - `app/.../screen/`: `ScreenShareActivity`, `ScreenShareService` (MediaProjection + LocalServer/HTTP روی Wi‑Fi، UID discovery UDP 8090، Basic Auth)، `ParentViewerActivity`.
 - `app/.../recorder/RecorderActivity.kt`: ضبط دستی و آشکار صدا در فضای خصوصی برنامه.
 - `app/.../ui/guide/GuideActivity.kt`: راهنمای حریم خصوصی/قانونی.

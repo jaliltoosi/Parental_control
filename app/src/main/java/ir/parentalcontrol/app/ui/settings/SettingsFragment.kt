@@ -33,7 +33,7 @@ import ir.parentalcontrol.core.store.ReportRepository
 import ir.parentalcontrol.core.store.SettingsStore
 import ir.parentalcontrol.core.time.PersianDigits
 import ir.parentalcontrol.monitor.BrowserAccessibilityService
-import ir.parentalcontrol.monitor.MonitorService
+import ir.parentalcontrol.monitor.MonitorScheduler
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -119,8 +119,8 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
             isChecked = settings.monitoringEnabled
             setOnCheckedChangeListener { _, checked ->
                 settings.monitoringEnabled = checked
-                if (checked) MonitorService.start(requireContext())
-                else MonitorService.stop(requireContext())
+                if (checked) MonitorScheduler.sync(requireContext())
+                else MonitorScheduler.stop(requireContext())
             }
         }
 
@@ -233,7 +233,7 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
         (activity as? ir.parentalcontrol.app.MainActivity)?.refreshDisplayName()
         if (settings.monitoringEnabled) {
             try {
-                MonitorService.start(requireContext().applicationContext)
+                MonitorScheduler.sync(requireContext().applicationContext)
             } catch (e: Exception) {
                 // اگر سرویس قابل شروع نبود، در همگام‌سازی بعدی عنوان به‌روز می‌شود
             }
@@ -276,41 +276,57 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
         }
         MaterialAlertDialogBuilder(requireContext())
             .setTitle(R.string.launcher_name_title)
-            .setMessage(getString(R.string.launcher_name_hint, SecretEntry.DIAL_CODE, requireContext().displayAppName()))
+            .setMessage(getString(R.string.launcher_name_hint, SecretEntry.DIAL_CODE, getString(R.string.app_name)))
             .setSingleChoiceItems(labels, checked) { _, i -> checked = i }
             .setPositiveButton(R.string.btn_save) { _, _ ->
                 settings.launcherVisibleIndex = checked
                 if (checked != settings.launcherNameIndex) {
                     settings.launcherNameIndex = checked
                     LauncherName.apply(requireContext(), checked)
+                    MonitorScheduler.sync(requireContext())
                 }
                 // انتخاب یک نام مرئی، حالت «اجرای مخفی» را خاموش می‌کند
                 view?.findViewById<SwitchMaterial>(R.id.switchHiddenApp)?.isChecked = false
+                view?.findViewById<View>(R.id.btnAddQuickTile)?.visibility = View.VISIBLE
                 Ui.message(view, R.string.saved)
             }
             .setNegativeButton(android.R.string.cancel, null)
             .show()
     }
 
-    /** کلید «اجرای مخفی برنامه»: مخفی/نمایش آیکون در صفحه اصلی و فهرست برنامه‌ها */
+    /** کلید «اجرای مخفی کامل»: پنهان‌کردن آیکون، اعلان دائمی، کارت برنامه‌های اخیر و کاشی تنظیمات سریع */
     private fun bindHiddenAppSwitch(v: View) {
         val switch = v.findViewById<SwitchMaterial>(R.id.switchHiddenApp)
         val hint = v.findViewById<TextView>(R.id.txtHiddenAppHint)
-        hint.text = getString(R.string.hidden_app_hint, SecretEntry.DIAL_CODE, requireContext().displayAppName())
+        val quickTileBtn = v.findViewById<View>(R.id.btnAddQuickTile)
+        hint.text = getString(
+            R.string.hidden_app_hint,
+            SecretEntry.DIAL_CODE,
+            getString(R.string.app_name)
+        )
         switch.setOnCheckedChangeListener(null)
-        switch.isChecked = settings.launcherNameIndex == LauncherName.HIDDEN_INDEX
+        val hidden = settings.isHiddenMode
+        switch.isChecked = hidden
+        // کاشی تنظیمات سریع در حالت مخفی کامل غیرفعال است
+        quickTileBtn.visibility = if (hidden) View.GONE else View.VISIBLE
         switch.setOnCheckedChangeListener { _, checked ->
-            val currentlyHidden = settings.launcherNameIndex == LauncherName.HIDDEN_INDEX
+            val currentlyHidden = settings.isHiddenMode
             if (checked && !currentlyHidden) {
                 // آخرین آیکون مرئی را برای بازگردانی نگه می‌داریم
                 settings.launcherVisibleIndex = settings.launcherNameIndex.coerceIn(0, 4)
                 settings.launcherNameIndex = LauncherName.HIDDEN_INDEX
                 LauncherName.apply(requireContext(), LauncherName.HIDDEN_INDEX)
+                quickTileBtn.visibility = View.GONE
+                // توقف سرویس پیش‌زمینه (حذف اعلان) و ادامه پایش با JobScheduler
+                MonitorScheduler.sync(requireContext())
                 showHiddenAppDialog()
             } else if (!checked && currentlyHidden) {
                 val restore = settings.launcherVisibleIndex.coerceIn(0, 4)
                 settings.launcherNameIndex = restore
                 LauncherName.apply(requireContext(), restore)
+                quickTileBtn.visibility = View.VISIBLE
+                // بازگشت به سرویس پیش‌زمینه با اعلان دائمی و دکمه «باز کردن برنامه»
+                MonitorScheduler.sync(requireContext())
                 Ui.message(view, R.string.saved)
             }
         }
@@ -323,11 +339,10 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
                 getString(
                     R.string.launcher_hidden_message,
                     SecretEntry.DIAL_CODE,
-                    requireContext().displayAppName()
+                    getString(R.string.app_name)
                 )
             )
-            .setPositiveButton(R.string.btn_add_quick_tile) { _, _ -> requestQuickTile() }
-            .setNegativeButton(R.string.btn_close, null)
+            .setPositiveButton(android.R.string.ok, null)
             .show()
     }
 
@@ -358,7 +373,7 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
                 getString(
                     R.string.hidden_guide_message,
                     SecretEntry.DIAL_CODE,
-                    requireContext().displayAppName()
+                    getString(R.string.app_name)
                 )
             )
             .setPositiveButton(android.R.string.ok, null)

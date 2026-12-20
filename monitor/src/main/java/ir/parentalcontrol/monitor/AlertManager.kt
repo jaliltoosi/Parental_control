@@ -27,6 +27,7 @@ object AlertManager {
 
     const val CHANNEL_ALERTS = "alerts"
     const val CHANNEL_MONITOR = "monitor"
+    const val CHANNEL_MONITOR_HIDDEN = "monitor_hidden"
 
     /** محاسبه هشدارهای جدید بر اساس وضعیت فعلی (بدون تکرار) */
     fun compute(settings: SettingsStore, report: DailyReport, accessibilityOn: Boolean): List<AlertEntry> {
@@ -124,6 +125,8 @@ object AlertManager {
      * تا جزئیات فعالیت (نام برنامه/دامنه و مدت) روی قفل صفحه یا نوار اعلان دیده نشود.
      */
     fun notify(context: Context, message: String) {
+        // در حالت مخفی کامل، اعلان سیستمی ارسال نمی‌شود؛ هشدار فقط در گزارش‌ها ثبت می‌ماند
+        if (SettingsStore(context).isHiddenMode) return
         if (Build.VERSION.SDK_INT >= 33 &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
             PackageManager.PERMISSION_GRANTED
@@ -196,6 +199,18 @@ object AlertManager {
                     CHANNEL_MONITOR, "سرویس پایش",
                     NotificationManager.IMPORTANCE_LOW
                 ).apply { description = "نمایش وضعیت سرویس پایش در پس‌زمینه" }
+            )
+        }
+        // کانال بی‌صدا و بدون آیکون نوار وضعیت برای حالت مخفی کامل
+        if (nm.getNotificationChannel(CHANNEL_MONITOR_HIDDEN) == null) {
+            nm.createNotificationChannel(
+                android.app.NotificationChannel(
+                    CHANNEL_MONITOR_HIDDEN, "وضعیت سرویس",
+                    NotificationManager.IMPORTANCE_MIN
+                ).apply {
+                    description = "وضعیت کم‌اهمیت سرویس پس‌زمینه"
+                    setShowBadge(false)
+                }
             )
         }
     }

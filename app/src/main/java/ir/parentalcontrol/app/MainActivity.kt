@@ -17,8 +17,9 @@ import ir.parentalcontrol.app.ui.alerts.AlertsFragment
 import ir.parentalcontrol.app.ui.dashboard.DashboardFragment
 import ir.parentalcontrol.app.ui.reports.ReportsFragment
 import ir.parentalcontrol.app.ui.settings.SettingsFragment
+import ir.parentalcontrol.app.util.LauncherName
 import ir.parentalcontrol.core.store.SettingsStore
-import ir.parentalcontrol.monitor.MonitorService
+import ir.parentalcontrol.monitor.MonitorScheduler
 
 /** فعالیت اصلی: پیمایش بین چهار بخش داشبورد، گزارش‌ها، هشدارها و تنظیمات */
 class MainActivity : AppCompatActivity() {
@@ -75,14 +76,15 @@ class MainActivity : AppCompatActivity() {
             bottom.selectedItemId = R.id.nav_dashboard
         }
 
-        if (settings.monitoringEnabled) {
-            MonitorService.start(this)
-        }
+        // انتخاب خودکار بین سرویس پیش‌زمینه (نمایش عادی) و JobScheduler (حالت مخفی کامل)
+        MonitorScheduler.sync(this)
     }
 
     override fun onResume() {
         super.onResume()
         refreshDisplayName()
+        // همگام‌سازی حذف/نمایش کارت برنامه در «برنامه‌های اخیر» با حالت مخفی کامل
+        LauncherName.syncRecents(this, SettingsStore(this).isHiddenMode)
         // محتوا تا پایان احراز هویت پنهان است تا چیزی از گزارش‌ها دیده نشود
         applyGateVisibility()
         // با هر بار باز شدن برنامه (اجرای مجدد یا بازگشت از پس‌زمینه): ورود والدین الزامی است

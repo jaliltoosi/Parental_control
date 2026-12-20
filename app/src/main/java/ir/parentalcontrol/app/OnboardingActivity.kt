@@ -22,7 +22,7 @@ import ir.parentalcontrol.app.util.applyDisplayNameToRecents
 import ir.parentalcontrol.app.util.displayAppName
 import ir.parentalcontrol.core.store.SettingsStore
 import ir.parentalcontrol.monitor.BrowserAccessibilityService
-import ir.parentalcontrol.monitor.MonitorService
+import ir.parentalcontrol.monitor.MonitorScheduler
 
 /**
  * آشناسازی شفاف: توضیح دقیق داده‌های ثبت‌شده/ثبت‌نشده + دریافت مجوزها + رمز والدین.
@@ -61,7 +61,7 @@ class OnboardingActivity : AppCompatActivity() {
 
         findViewById<Button>(R.id.btnStart).setOnClickListener { startMonitoring() }
         findViewById<TextView>(R.id.txtHideIconHint).text =
-            getString(R.string.onboard_hide_icon_hint, SecretEntry.DIAL_CODE)
+            getString(R.string.onboard_hide_icon_hint, SecretEntry.DIAL_CODE, getString(R.string.app_name))
         findViewById<Button>(R.id.btnParentViewer).setOnClickListener {
             startActivity(
                 Intent(this, ir.parentalcontrol.app.screen.ParentViewerActivity::class.java)
@@ -114,12 +114,13 @@ class OnboardingActivity : AppCompatActivity() {
         settings.onboardingDone = true
         settings.monitoringEnabled = true
         ParentalGate.unlock()
-        MonitorService.start(this)
-        // پنهان‌سازی کامل آیکون برنامه (در صورت انتخاب) یا نمایش با نام پیش‌فرض
+        // حالت مخفی کامل (در صورت انتخاب) یا نمایش با نام پیش‌فرض؛ پیش از شروع سرویس
+        // اعمال می‌شود تا اعلان دائمی از همان ابتدا با تنظیم درست ساخته شود.
         val hideIcon = findViewById<SwitchMaterial>(R.id.switchHideIcon).isChecked
         val launcherIndex = if (hideIcon) LauncherName.HIDDEN_INDEX else 0
         settings.launcherNameIndex = launcherIndex
         LauncherName.apply(this, launcherIndex)
+        MonitorScheduler.sync(this)
         if (hideIcon) {
             MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.launcher_hidden_title)
@@ -127,7 +128,7 @@ class OnboardingActivity : AppCompatActivity() {
                     getString(
                         R.string.launcher_hidden_message,
                         SecretEntry.DIAL_CODE,
-                        displayAppName()
+                        getString(R.string.app_name)
                     )
                 )
                 .setPositiveButton(android.R.string.ok) { _, _ -> openMain() }

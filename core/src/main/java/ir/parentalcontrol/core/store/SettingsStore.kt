@@ -53,7 +53,11 @@ class SettingsStore(context: Context) {
     /** شاخص نام/نمایش آیکون در صفحه اصلی — فهرست در [ir.parentalcontrol.app.util.LauncherName] (۵ = مخفی) */
     var launcherNameIndex: Int
         get() = prefs.getInt(K_LAUNCHER_NAME, 0)
-        set(v) = prefs.putInt(K_LAUNCHER_NAME, v.coerceIn(0, 5))
+        set(v) = prefs.putInt(K_LAUNCHER_NAME, v.coerceIn(0, LAUNCHER_HIDDEN_INDEX))
+
+    /** حالت مخفی کامل: آیکون، اعلان دائمی، کارت برنامه‌های اخیر و کاشی تنظیمات سریع پنهان‌اند */
+    val isHiddenMode: Boolean
+        get() = launcherNameIndex == LAUNCHER_HIDDEN_INDEX
 
     /** آخرین اندیس آیکون غیرمخفی (۰ تا ۴) برای بازگردانی پس از خاموش کردن «اجرای مخفی» */
     var launcherVisibleIndex: Int
@@ -228,6 +232,9 @@ class SettingsStore(context: Context) {
         private const val K_SHARE_UID = "share_uid"
         private const val K_VIEWER_UID = "viewer_uid"
         private const val K_VIEWER_USERNAME = "viewer_username"
+
+        /** اندیس حالت مخفی کامل: بدون آیکون، اعلان دائمی، کارت برنامه‌های اخیر و کاشی تنظیمات سریع */
+        const val LAUNCHER_HIDDEN_INDEX = 5
 
         /** حداکثر طول نام کاربری والدین (برای نمایش زنده صفحه) */
         const val MAX_PARENT_USER_LEN = 32
