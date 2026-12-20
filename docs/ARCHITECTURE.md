@@ -39,17 +39,24 @@
    │
    └─ به‌روزرسانی اعلان پایدار (کانال monitor)
 
-BrowserAccessibilityService (همیشه، محدود به بسته مرورگرها)
+BrowserAccessibilityService (همیشه؛ فیلتر بسته در کد: مرورگرهای شناخته‌شده و پیام‌رسان‌ها)
    │
-   ├─ پیمایش گره‌های UI (حداکثر ۸۰ گره، عمق ۶)
+   ├─ مرورگر: پیمایش سطح‌به‌سطح (BFS) گره‌های UI (حداکثر ۳۰۰ گره، عمق ۱۴)
    │     ├─ استخراج میزبان دامنه → DomainUtil.normalizeHost
    │     │     └─ رد هرچیزی شبیه ایمیل/رمز/آدرس غیرمرورگری
+   │     ├─ ثبت عبارت جست‌وجوی استاندارد در SiteVisit.queries + SearchEntry
    │     └─ کلیدواژه‌های حالت ناشناس (Incognito/ناشناس/…)
+   │
+   ├─ پیام‌رسان‌ها (ایرانی/جهانی + دسته APP_MESSAGING و پیامک پیش‌فرض): پیمایش صفحه (حداکثر ۳۵۰ گره)
+   │     ├─ شناسایی کادر ورود پیام (EditText غیرجست‌وجو) → صفحه گفت‌وگو
+   │     │     └─ متن‌های ناحیه میانی صفحه → فیلتر نویز UI → ChatMessageEntry (با حذف تکراری)
+   │     └─ کادر جست‌وجو (شناسه/توضیح/راهنما) → SearchEntry پس از تأخیر ۱٫۲ ثانیه
    │
    └─ رشته پس‌زمینه:
          ├─ ثبت SiteVisit (بدون رد debounce ۴۵ ثانیه)
          ├─ بررسی فهرست مسدود → ثبت «تلاش» + هشدار
-         └─ شمارش anonSessions (حداکثر هر ۱۰ دقیقه) + هشدار
+         ├─ شمارش anonSessions (حداکثر هر ۱۰ دقیقه) + هشدار
+         └─ ذخیره پیام‌ها/جست‌وجوها در گزارش رمزگذاری‌شده روزانه (recordChatMessages/recordSearches)
 ```
 
 ## ذخیره‌سازی
@@ -59,7 +66,7 @@ BrowserAccessibilityService (همیشه، محدود به بسته مرورگر�
 | فایل گزارش | یک فایل به‌ازای هر روز: `filesDir/reports/r_14051205.enc` (نام تاریخ میلادی فشرده → مرتب‌سازی طبیعی) |
 | رمزنگاری | AES-256-GCM با کلید `AndroidKeyStore` (سخت‌افزاری)؛ ساختار: `۱۲ بایت IV + ciphertext` |
 | همروندی | `ReentrantLock` در `ReportRepository` (سرویس و UI همزمان می‌نویسند) |
-| مرتب‌سازی | apps بر اساس مصرف، sites/alerts/notes بر اساس زمان (الزام بخش ۷) |
+| مرتب‌سازی | apps بر اساس مصرف، sites/alerts/notes/messages/searches بر اساس زمان (الزام بخش ۷) |
 | رمز والدین | PBKDF2-HMAC-SHA256 با نمک تصادفی و ۱۲۰٬۰۰۰ تکرار — هرگز رمز خام ذخیره نمی‌شود |
 | حجم | JSON تک‌خطی + داده‌های تجمیعی؛ گزارش یک روز معمولاً ۱ تا ۵ کیلوبایت |
 
@@ -68,7 +75,7 @@ BrowserAccessibilityService (همیشه، محدود به بسته مرورگر�
 | جزء | مجوز | چرایی |
 |-----|------|-------|
 | `MonitorService` | `FOREGROUND_SERVICE_SPECIAL_USE` (+property) | اجرای قانونی پایش در پس‌زمینه اندروید ۱۴+ |
-| `BrowserAccessibilityService` | `BIND_ACCESSIBILITY_SERVICE` + `packageNames` در XML | فقط مرورگرهای شناخته‌شده؛ بدون `QUERY_ALL_PACKAGES` |
+| `BrowserAccessibilityService` | `BIND_ACCESSIBILITY_SERVICE` (بدون `packageNames` در XML؛ فیلتر در کد) | مرورگرهای شناخته‌شده + پیام‌رسان‌های شناخته‌شده/دسته `APP_MESSAGING`؛ بدون `QUERY_ALL_PACKAGES` |
 | آمار استفاده | `PACKAGE_USAGE_STATS` (appops) | استانداردترین API برای مدت/تعداد باز شدن |
 | اعلان | `POST_NOTIFICATIONS` (۳۳+) | هشدارهای عبور از محدودیت |
 | راه‌اندازی مجدد | `RECEIVE_BOOT_COMPLETED` | پایش پس از ریبوت دستگاه |

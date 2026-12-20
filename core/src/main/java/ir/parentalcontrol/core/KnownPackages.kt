@@ -48,11 +48,16 @@ object KnownPackages {
         "ir.eitaa.messenger" to "ایتا",
         "com.mahdiyar.bale" to "بله",
         "com.shad.child" to "شاد",
+        "ir.medu.shad" to "شاد",
         "com.soroush.app" to "سروش",
         "com.soroush.android" to "سروش",
         "com.rbika.app" to "روبیکا",
+        "app.rbmain.a" to "روبیکا",
         "im.gap.android" to "گپ",
         "com.gap.ir" to "گپ",
+        "com.gapafzar.messenger" to "گپ",
+        "com.gapafzar.nasimrezvan" to "نسیم",
+        "ir.nasim" to "نسیم",
         "org.telegram.messenger" to "تلگرام",
         "org.telegram.messenger.web" to "تلگرام (وب)",
         // پیام‌رسان‌های جهانی
@@ -77,6 +82,58 @@ object KnownPackages {
     fun isSocialCatalog(pkg: String): Boolean = socialCatalog.containsKey(pkg)
 
     fun socialLabel(pkg: String): String? = socialCatalog[pkg]
+
+    /**
+     * پیام‌رسان‌های شناخته‌شده برای ذخیرهٔ متن چت و متن جست‌وجو.
+     * علاوه بر این فهرست، هر برنامه‌ای که اندروید با دسته APP_MESSAGING یا به‌عنوان
+     * پیام‌رسان پیش‌فرض پیامک معرفی شود نیز در سرویس دسترسی‌پذیری پشتیبانی می‌شود.
+     */
+    val messengers: Set<String> = setOf(
+        // پیام‌رسان‌های ایرانی
+        "ir.eitaa.messenger",
+        "com.mahdiyar.bale",
+        "com.shad.child",
+        "ir.medu.shad",
+        "com.soroush.app",
+        "com.soroush.android",
+        "com.rbika.app",
+        "app.rbmain.a",
+        "im.gap.android",
+        "com.gap.ir",
+        "com.gapafzar.messenger",
+        "com.gapafzar.nasimrezvan",
+        "ir.nasim",
+        // تلگرام
+        "org.telegram.messenger",
+        "org.telegram.messenger.web",
+        "org.telegram.plus",
+        "org.telegram.messenger.beta",
+        "org.thunderdog.challegram",
+        // پیام‌رسان‌های جهانی
+        "com.whatsapp",
+        "com.whatsapp.w4b",
+        "jp.naver.line.android",
+        "org.thoughtcrime.securesms",
+        "org.thoughtcrime.securesignaldesktop",
+        "com.facebook.orca",
+        "com.viber.voip",
+        "com.imo.android.imoim",
+        "com.tencent.mm",
+        "com.discord",
+        "com.snapchat.android",
+        "com.instagram.android",
+        "com.skype.raider",
+        "com.microsoft.teams",
+        "com.Slack",
+        "com.zalo",
+        // پیامک/پیام‌رسان پیش‌فرض گوشی
+        "com.google.android.apps.messaging",
+        "com.samsung.android.messaging",
+        "com.android.mms",
+        "com.android.messaging"
+    )
+
+    fun isMessenger(pkg: String): Boolean = pkg in messengers
 
     fun isBrowser(pkg: String): Boolean = pkg in browsers
 }

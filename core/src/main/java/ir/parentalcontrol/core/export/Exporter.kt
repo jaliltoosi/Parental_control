@@ -68,6 +68,32 @@ object Exporter {
                 sb.append(csvRow(dateFa, TimeUtil.formatTime(n.at), "یادداشت رضایت‌مند", n.text, "", ""))
             }
 
+            r.messages.forEach { m ->
+                sb.append(
+                    csvRow(
+                        dateFa,
+                        TimeUtil.formatTime(m.at),
+                        "متن چت (${m.appLabel})",
+                        m.text,
+                        "",
+                        ""
+                    )
+                )
+            }
+
+            r.searches.forEach { s ->
+                sb.append(
+                    csvRow(
+                        dateFa,
+                        TimeUtil.formatTime(s.at),
+                        "جست‌وجو (${s.appLabel})",
+                        s.query,
+                        "",
+                        ""
+                    )
+                )
+            }
+
             if (r.anonSessions > 0) {
                 sb.append(
                     csvRow(dateFa, "—", "حالت ناشناس", "محدودیت ثبت تاریخچه شناسایی شد", "",
@@ -100,6 +126,12 @@ object Exporter {
         if (report.blockedAttempts > 0) append(" (${PersianDigits.of(report.blockedAttempts)} مورد مسدود)")
         append('\n')
         append("🔔 هشدارها: ${PersianDigits.of(report.alerts.size)}")
+        if (report.messages.isNotEmpty()) {
+            append("\n💬 پیام‌های چت ذخیره‌شده: ${PersianDigits.of(report.messages.size)}")
+        }
+        if (report.searches.isNotEmpty()) {
+            append("\n🔎 جست‌وجوها: ${PersianDigits.of(report.searches.size)}")
+        }
         if (report.anonSessions > 0) {
             append("\n🕶 حالت ناشناس: ${PersianDigits.of(report.anonSessions)} نشست")
         }

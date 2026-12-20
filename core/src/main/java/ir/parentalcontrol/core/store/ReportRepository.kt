@@ -1,9 +1,15 @@
 package ir.parentalcontrol.core.store
 
 import android.content.Context
+import ir.parentalcontrol.core.model.MAX_CHAT_MESSAGES_PER_DAY
+import ir.parentalcontrol.core.model.MAX_CHAT_TEXT_LEN
+import ir.parentalcontrol.core.model.MAX_SEARCHES_PER_DAY
 import ir.parentalcontrol.core.model.MAX_TIMELINE_POINTS
+import ir.parentalcontrol.core.model.ChatMessageEntry
 import ir.parentalcontrol.core.model.DailyReport
+import ir.parentalcontrol.core.model.SearchEntry
 import ir.parentalcontrol.core.model.SiteVisit
+import ir.parentalcontrol.core.util.ChatTextFilter
 import java.io.File
 import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
@@ -129,6 +135,91 @@ object ReportRepository {
             report.copy(sites = sites, updatedAt = System.currentTimeMillis())
         }
 
+    /**
+     * ثبت متن پیام‌های چت خوانده‌شده از صفحه پیام‌رسان‌ها.
+     * پیام‌های تکراری (همان برنامه و همان متن در بازه ۱۰ دقیقه) دوباره ذخیره نمی‌شوند.
+     */
+    fun recordChatMessages(
+        dateKey: String,
+        incoming: List<ChatMessageEntry>
+    ): DailyReport = mutate(dateKey) { report ->
+        val now = System.currentTimeMillis()
+        val added = ArrayList<ChatMessageEntry>()
+        for (raw in incoming) {
+            val text = ChatTextFilter.clean(raw.text).take(MAX_CHAT_TEXT_LEN)
+            if (text.isEmpty()) continue
+            val norm = ChatTextFilter.normalize(text)
+            val duplicate = report.messages.any { old ->
+                old.pkg == raw.pkg &&
+                    Math.abs(old.at - raw.at) < MESSAGE_DEDUPE_MS &&
+                    ChatTextFilter.normalize(old.text) == norm
+            } || added.any { newEntry ->
+                newEntry.pkg == raw.pkg &&
+                    Math.abs(newEntry.at - raw.at) < MESSAGE_DEDUPE_MS &&
+                    ChatTextFilter.normalize(newEntry.text) == norm
+            }
+            if (!duplicate) {
+                added.add(
+                    ChatMessageEntry(
+                        at = raw.at,
+                        pkg = raw.pkg,
+                        appLabel = raw.appLabel,
+                        text = text
+                    )
+                )
+            }
+        }
+        if (added.isEmpty()) return@mutate report
+        val messages = (report.messages + added)
+            .sortedBy { it.at }
+            .takeLast(MAX_CHAT_MESSAGES_PER_DAY)
+        report.copy(messages = messages, updatedAt = now)
+    }
+
+    /**
+     * ثبت متن جست‌وجوهای واردشده در کادر جست‌وجوی برنامه‌ها/پیام‌رسان‌ها.
+     * جست‌وجوی یکسان در همان برنامه در بازه ۳۰ دقیقه فقط یک بار ذخیره می‌شود.
+     */
+    fun recordSearches(
+        dateKey: String,
+        incoming: List<SearchEntry>
+    ): DailyReport = mutate(dateKey) { report ->
+        val now = System.currentTimeMillis()
+        val added = ArrayList<SearchEntry>()
+        for (raw in incoming) {
+            val query = ChatTextFilter.clean(raw.query).take(MAX_CHAT_TEXT_LEN)
+            if (query.isEmpty()) continue
+            val norm = ChatTextFilter.normalize(query)
+            val duplicate = report.searches.any { old ->
+                old.pkg == raw.pkg &&
+                    Math.abs(old.at - raw.at) < SEARCH_DEDUPE_MS &&
+                    ChatTextFilter.normalize(old.query) == norm
+            } || added.any { newEntry ->
+                newEntry.pkg == raw.pkg &&
+                    Math.abs(newEntry.at - raw.at) < SEARCH_DEDUPE_MS &&
+                    ChatTextFilter.normalize(newEntry.query) == norm
+            }
+            if (!duplicate) {
+                added.add(
+                    SearchEntry(
+                        at = raw.at,
+                        pkg = raw.pkg,
+                        appLabel = raw.appLabel,
+                        query = query
+                    )
+                )
+            }
+        }
+        if (added.isEmpty()) return@mutate report
+        val searches = (report.searches + added)
+            .sortedBy { it.at }
+            .takeLast(MAX_SEARCHES_PER_DAY)
+        report.copy(searches = searches, updatedAt = now)
+    }
+
+    private const val MESSAGE_DEDUPE_MS = 10 * 60_000L
+    private const val SEARCH_DEDUPE_MS = 30 * 60_000L
+
     // ---------- داخل قفل ----------
 
     private fun getLocked(dateKey: String): DailyReport {
@@ -163,6 +254,8 @@ object ReportRepository {
         apps = r.apps.sortedWith(compareByDescending<ir.parentalcontrol.core.model.AppUsage> { it.usageMs }.thenBy { it.label }),
         sites = r.sites.sortedByDescending { it.lastAt },
         alerts = r.alerts.sortedByDescending { it.at },
-        notes = r.notes.sortedByDescending { it.at }
+        notes = r.notes.sortedByDescending { it.at },
+        messages = r.messages.sortedByDescending { it.at },
+        searches = r.searches.sortedByDescending { it.at }
     )
 }

@@ -1,14 +1,22 @@
 package ir.parentalcontrol.core.model
 
 /**
- * مدل‌های داده گزارش‌ها (دسته‌بندی‌شده و کم‌حجم).
+ * مدل‌های داده گزارش‌ها (دسته‌بندی‌شده).
  *
- * اصل حریم خصوصی: هیچ پیام، رمز عبور، متن صفحه یا محتوای خصوصی ذخیره نمی‌شود.
- * تنها «میزبان دامنه»، «مدت استفاده» و «تعداد باز شدن» ثبت می‌شود.
+ * داده‌ها فقط روی همین دستگاه و به‌صورت رمزگذاری‌شده ذخیره می‌شوند. متن پیام‌های چت
+ * و متن جست‌وجوها (با اطلاع والدین و از طریق سرویس دسترسی‌پذیری) ثبت می‌شود؛
+ * رمزهای عبور، اطلاعات بانکی، تصاویر و فایل‌ها هرگز ذخیره نمی‌شوند.
  */
 
 /** حداکثر زمان‌های دقیق نگه‌داشته‌شده برای هر برنامه/دامنه در یک روز (کم‌حجم‌سازی) */
 const val MAX_TIMELINE_POINTS = 40
+
+/** حداکثر تعداد پیام‌های چت و جست‌وجوهای نگهداری‌شده در هر روز */
+const val MAX_CHAT_MESSAGES_PER_DAY = 2000
+const val MAX_SEARCHES_PER_DAY = 500
+
+/** حداکثر طول متن ذخیره‌شده برای هر پیام چت یا جست‌وجو */
+const val MAX_CHAT_TEXT_LEN = 2000
 
 /** مصرف یک برنامه در یک روز */
 data class AppUsage(
@@ -71,6 +79,22 @@ data class NoteEntry(
     val text: String
 )
 
+/** یک متن چت ذخیره‌شده از صفحه پیام‌رسان (خوانده‌شده توسط سرویس دسترسی‌پذیری) */
+data class ChatMessageEntry(
+    val at: Long,
+    val pkg: String,
+    val appLabel: String,
+    val text: String
+)
+
+/** یک متن جست‌وجوشده در پیام‌رسان‌ها/برنامه‌ها (از کادر جست‌وجوی صفحه) */
+data class SearchEntry(
+    val at: Long,
+    val pkg: String,
+    val appLabel: String,
+    val query: String
+)
+
 /** گزارش یک روز — در یک فایل رمزگذاری‌شده جداگانه ذخیره می‌شود */
 data class DailyReport(
     /** کلید مرتب‌شدنی: yyyy-MM-dd */
@@ -81,6 +105,10 @@ data class DailyReport(
     val sites: List<SiteVisit> = emptyList(),
     val alerts: List<AlertEntry> = emptyList(),
     val notes: List<NoteEntry> = emptyList(),
+    /** متن پیام‌های چت ذخیره‌شده (محلی و رمزگذاری‌شده) */
+    val messages: List<ChatMessageEntry> = emptyList(),
+    /** متن جست‌وجوهای ثبت‌شده */
+    val searches: List<SearchEntry> = emptyList(),
     /** تعداد نشست‌های شناسایی‌شده در حالت ناشناس */
     val anonSessions: Int = 0
 ) {

@@ -2,8 +2,10 @@ package ir.parentalcontrol.core
 
 import ir.parentalcontrol.core.model.AlertEntry
 import ir.parentalcontrol.core.model.AppUsage
+import ir.parentalcontrol.core.model.ChatMessageEntry
 import ir.parentalcontrol.core.model.DailyReport
 import ir.parentalcontrol.core.model.NoteEntry
+import ir.parentalcontrol.core.model.SearchEntry
 import ir.parentalcontrol.core.model.SiteVisit
 import ir.parentalcontrol.core.store.ReportCodec
 import ir.parentalcontrol.core.util.DomainUtil
@@ -43,6 +45,14 @@ class ReportCodecTest {
             ),
             alerts = listOf(AlertEntry(300L, "SCREEN_LIMIT", "عبور از محدودیت", "SCREEN_LIMIT@2026-12-05")),
             notes = listOf(NoteEntry(400L, "کانال X با رضایت فرزند")),
+            messages = listOf(
+                ChatMessageEntry(500L, "org.telegram.messenger", "تلگرام", "سلام خوبی؟"),
+                ChatMessageEntry(510L, "com.whatsapp", "واتس‌اپ", "فردا می‌بینمت")
+            ),
+            searches = listOf(
+                SearchEntry(600L, "org.telegram.messenger", "تلگرام", "کانال آموزشی"),
+                SearchEntry(610L, "com.android.chrome", "Chrome", "kotlin tutorial")
+            ),
             anonSessions = 2
         )
         val back = ReportCodec.fromJson(ReportCodec.toJson(report))
@@ -55,6 +65,8 @@ class ReportCodecTest {
         assertEquals("2026-12-05", back.date)
         assertEquals(0, back.apps.size)
         assertTrue(back.alerts.isEmpty())
+        assertTrue(back.messages.isEmpty())
+        assertTrue(back.searches.isEmpty())
     }
 
     /** فایل‌های قدیمی (بدون زمان‌های دقیق) باید بدون خطا خوانده شوند */
@@ -70,6 +82,9 @@ class ReportCodecTest {
         // فایل‌های قدیمی بدون فیلد لینک و جست‌وجو باید خالی خوانده شوند
         assertTrue(back.sites[0].links.isEmpty())
         assertTrue(back.sites[0].queries.isEmpty())
+        // فایل‌های قدیمی بدون پیام و جست‌وجو
+        assertTrue(back.messages.isEmpty())
+        assertTrue(back.searches.isEmpty())
     }
 
     @Test

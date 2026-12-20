@@ -11,24 +11,25 @@
 
     <!-- آشناسازی -->
     <string name="onboard_title">پایش شفاف و قانونی خانواده</string>
-    <string name="onboard_intro">این برنامه با اطلاع و رضایت والدین نصب می‌شود و فقط داده‌های کم‌حجم و غیرحساس زیر را به‌صورت محلی و رمزگذاری‌شده ثبت می‌کند:</string>
+    <string name="onboard_intro">این برنامه با اطلاع و رضایت والدین نصب می‌شود و داده‌های زیر را به‌صورت محلی و رمزگذاری‌شده ثبت می‌کند:</string>
     <string name="onboard_do">چه چیزی ثبت می‌شود</string>
     <string name="onboard_dont">چه چیزی هرگز ثبت نمی‌شود</string>
     <string name="onboard_item_do_1">• مدت استفاده، زمان اجرا و تعداد باز شدن هر برنامه</string>
     <string name="onboard_item_do_2">• دامنه، مسیر لینک و عبارت‌های جست‌وجوشده در مرورگر (بدون آدرس کامل و بدون پارامترهای حساس مثل توکن یا رمز)</string>
-    <string name="onboard_item_do_3">• تلاش برای ورود به سایت‌های فهرست مسدود</string>
-    <string name="onboard_item_do_4">• هشدار عبور از محدودیت‌ها و شناسایی حالت ناشناس</string>
-    <string name="onboard_item_do_5">• نمایش زنده صفحه فقط با تأیید صریح شما، با حساب والدین و روی شبکه محلی (بدون ذخیره تصویر)</string>
-    <string name="onboard_item_dont_1">• متن پیام‌ها، رمزهای عبور و اطلاعات خصوصی</string>
-    <string name="onboard_item_dont_2">• محتوای صفحات، تصاویر و فایل‌های کاربران</string>
+    <string name="onboard_item_do_3">• متن پیام‌های چت نمایش‌داده‌شده در صفحه پیام‌رسان‌ها و متن واردشده در کادر جست‌وجوی آن‌ها (با سرویس دسترسی‌پذیری و فقط به‌صورت محلی و رمزگذاری‌شده)</string>
+    <string name="onboard_item_do_4">• تلاش برای ورود به سایت‌های فهرست مسدود</string>
+    <string name="onboard_item_do_5">• هشدار عبور از محدودیت‌ها و شناسایی حالت ناشناس</string>
+    <string name="onboard_item_do_6">• نمایش زنده صفحه فقط با تأیید صریح شما، با حساب والدین و روی شبکه محلی (بدون ذخیره تصویر)</string>
+    <string name="onboard_item_dont_1">• رمزهای عبور، اطلاعات بانکی و داده‌های ورود</string>
+    <string name="onboard_item_dont_2">• تصاویر، فایل‌های کاربران و محتوای صفحات وب</string>
     <string name="onboard_item_dont_3">• ارسال گزارش‌ها به سرور یا اینترنت — گزارش‌ها محلی و رمزگذاری‌شده‌اند</string>
     <string name="onboard_item_dont_4">• گزارش گروه‌ها و کانال‌ها بدون رضایت صاحب حساب</string>
     <string name="perm_usage_title">دسترسی آمار استفاده</string>
     <string name="perm_usage_desc">برای مدت استفاده و تعداد باز شدن برنامه‌ها</string>
     <string name="perm_notif_title">مجوز اعلان‌ها</string>
     <string name="perm_notif_desc">برای نمایش هشدارهای عبور از محدودیت</string>
-    <string name="perm_a11y_title">سرویس دسترسی‌پذیری مرورگر</string>
-    <string name="perm_a11y_desc">فقط برای خواندن دامنه، مسیر لینک و عبارت جست‌وجوی سایت بازدیدشده (شفاف و محدود به مرورگرها)</string>
+    <string name="perm_a11y_title">سرویس دسترسی‌پذیری مرورگر و پیام‌رسان‌ها</string>
+    <string name="perm_a11y_desc">برای خواندن دامنه، مسیر لینک و عبارت جست‌وجوی مرورگر، و ذخیره محلی متن پیام‌ها و جست‌وجوهای نمایش‌داده‌شده در پیام‌رسان‌ها (بدون ارسال به سرور)</string>
     <string name="perm_pin_title">رمز عبور والدین</string>
     <string name="perm_pin_desc">برای محافظت از تنظیمات و حذف گزارش‌ها</string>
     <string name="btn_enable">فعال‌سازی</string>
@@ -82,6 +83,8 @@
     <string name="type_blocked">سایت مسدود</string>
     <string name="type_alert">هشدار</string>
     <string name="type_note">یادداشت</string>
+    <string name="type_message">متن چت</string>
+    <string name="type_search">جست‌وجو</string>
     <string name="type_anon">حالت ناشناس</string>
     <string name="type_screen">جمع صفحه</string>
 
@@ -93,6 +96,8 @@
     <string name="detail_site_count">دامنه‌های بازدیدشده</string>
     <string name="detail_blocked_count">تلاش‌های مسدود</string>
     <string name="detail_alert_count">هشدارها</string>
+    <string name="detail_message_count">متن‌های چت ذخیره‌شده</string>
+    <string name="detail_search_count">جست‌وجوهای ذخیره‌شده</string>
     <string name="detail_anon_count">نشست حالت ناشناس</string>
     <string name="detail_top_apps">پرمصرف‌ترین برنامه‌ها</string>
     <string name="detail_day_sites">سایت‌های بازدیدشده</string>
@@ -129,12 +134,24 @@
     <string name="detail_note_title">جزئیات یادداشت</string>
     <string name="detail_note_text">متن یادداشت</string>
     <string name="detail_note_privacy">این یادداشت به‌صورت دستی و با رضایت صاحب حساب ثبت شده است.</string>
+    <string name="detail_message_info">اطلاعات پیام</string>
+    <string name="detail_message_app">پیام‌رسان</string>
+    <string name="detail_message_time">زمان ثبت</string>
+    <string name="detail_message_pkg">شناسه بسته</string>
+    <string name="detail_message_text">متن پیام</string>
+    <string name="detail_message_privacy">این متن توسط سرویس دسترسی‌پذیری از صفحه پیام‌رسان خوانده و فقط روی همین دستگاه و به‌صورت رمزگذاری‌شده ذخیره شده است. رمزهای عبور، تصاویر و فایل‌ها ذخیره نمی‌شوند و هیچ داده‌ای به سرور ارسال نمی‌شود.</string>
+    <string name="detail_search_info">اطلاعات جست‌وجو</string>
+    <string name="detail_search_app">برنامه</string>
+    <string name="detail_search_time">زمان ثبت</string>
+    <string name="detail_search_pkg">شناسه بسته</string>
+    <string name="detail_search_query">عبارت جست‌وجو</string>
+    <string name="detail_search_privacy">این عبارت از کادر جست‌وجوی برنامه یا نوار آدرس مرورگر خوانده و فقط روی همین دستگاه و به‌صورت رمزگذاری‌شده ذخیره شده است. هیچ داده‌ای به سرور ارسال نمی‌شود.</string>
     <string name="detail_anon_title">نشست حالت ناشناس</string>
     <string name="detail_anon_info">اطلاعات</string>
     <string name="detail_anon_explain">مرورگر در حالت ناشناس تاریخچه را ذخیره نمی‌کند؛ این برنامه فقط «وجود» چنین حالتی را گزارش می‌کند و هیچ محتوایی از این حالت خوانده نمی‌شود.</string>
     <string name="detail_not_found">این مورد دیگر در گزارش موجود نیست (شاید حذف شده باشد).</string>
     <string name="detail_privacy_head">چه چیزی برای این مورد ثبت نشده است</string>
-    <string name="detail_privacy_body">متن پیام‌ها، رمزهای عبور، محتوای صفحات و داخل برنامه‌ها هرگز خوانده یا ذخیره نمی‌شود. این صفحه فقط همان داده‌های کم‌حجم و غیرحساسی را نشان می‌دهد که در صفحه آشناسازی اعلام شده است.</string>
+    <string name="detail_privacy_body">رمزهای عبور، اطلاعات بانکی، تصاویر، فایل‌ها، آدرس کامل صفحات و اطلاعات ورود هرگز خوانده یا ذخیره نمی‌شود. متن پیام‌های چت و عبارت‌های جست‌وجو فقط با فعال بودن سرویس دسترسی‌پذیری و به‌صورت محلی و رمزگذاری‌شده ذخیره می‌شوند و همه در همین صفحه قابل مشاهده و حذف هستند.</string>
     <string name="reports_hint">برای دیدن جزئیات، روی هر سطر بزنید.</string>
 
     <!-- هشدارها -->
@@ -246,7 +263,7 @@
     <string name="guide_p1c">• توافق خانوادگی مکتوب: قوانین استفاده، ساعات مجاز و پیامدهای عبور از محدودیت.</string>
     <string name="guide_p1d">• برای مقاطع حساس‌تر، استفاده از راهکارهای سازمانی/مدرسه‌ای مجاز با قرارداد روشن.</string>
     <string name="guide_h2">۲. گروه‌ها و کانال‌ها</string>
-    <string name="guide_p2">این برنامه گروه‌ها و کانال‌ها را فقط از طریق اطلاعاتی ثبت می‌کند که صاحب حساب آگاهانه و با رضایت در اختیار خانواده می‌گذارد (بخش «یادداشت» در گزارش‌ها). هیچ پیام، رمز یا داده خصوصی جمع‌آوری نمی‌شود.</string>
+    <string name="guide_p2">این برنامه گروه‌ها و کانال‌ها را از دو راه ثبت می‌کند: یادداشت‌هایی که صاحب حساب آگاهانه و با رضایت در اختیار خانواده می‌گذارد، و متن پیام‌های چت و جست‌وجوهایی که با فعال بودن سرویس دسترسی‌پذیری روی صفحه پیام‌رسان‌ها نمایش داده می‌شوند و فقط به‌صورت محلی و رمزگذاری‌شده ذخیره می‌گردند. رمزهای عبور، تصاویر و فایل‌ها ذخیره نمی‌شوند و همه موارد در بخش «گزارش‌ها» قابل مشاهده و حذف هستند.</string>
     <string name="guide_h3">۳. حقوق کاربر</string>
     <string name="guide_p3">همه گزارش‌ها فقط روی همین دستگاه و به‌صورت رمزگذاری‌شده نگهداری می‌شوند؛ در هر لحظه قابل مشاهده، جست‌وجو و حذف کامل هستند. هیچ داده‌ای به سرور ارسال نمی‌شود؛ تنها استثنا «نمایش زنده صفحه» است که فقط با تأیید صریح کاربر، با حساب والدین و روی شبکه محلی (Wi-Fi مشترک) فعال می‌شود و تصویر آن ذخیره نمی‌شود.</string>
     <string name="guide_h4">۴. محدودیت قانونی</string>

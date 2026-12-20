@@ -36,7 +36,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 
 /** نوع رکورد گزارش — برای فیلتر نوع در صفحه گزارش‌ها */
-enum class ReportKind { SCREEN, APP, SITE, BLOCKED_SITE, ALERT, NOTE, ANON }
+enum class ReportKind { SCREEN, APP, SITE, BLOCKED_SITE, ALERT, NOTE, MESSAGE, SEARCH, ANON }
 
 /** ردیف یک رکورد گزارش برای نمایش، جست‌وجو و حذف انتخابی */
 data class ReportRow(
@@ -93,6 +93,8 @@ class ReportsFragment : Fragment(R.layout.fragment_reports) {
                     R.id.chipBlockedSite -> ReportKind.BLOCKED_SITE
                     R.id.chipAlert -> ReportKind.ALERT
                     R.id.chipNote -> ReportKind.NOTE
+                    R.id.chipMessage -> ReportKind.MESSAGE
+                    R.id.chipSearch -> ReportKind.SEARCH
                     R.id.chipAnon -> ReportKind.ANON
                     R.id.chipScreen -> ReportKind.SCREEN
                     else -> null
@@ -268,6 +270,36 @@ class ReportsFragment : Fragment(R.layout.fragment_reports) {
                 )
             }
 
+            r.messages.forEach { msg ->
+                rows.add(
+                    ReportRow(
+                        id = "msg|${r.date}|${msg.at}|${msg.pkg}",
+                        dateKey = r.date,
+                        typeLabel = getString(R.string.type_message),
+                        title = msg.text,
+                        subtitle = msg.appLabel,
+                        time = TimeUtil.formatTime(msg.at),
+                        sortTs = msg.at,
+                        kind = ReportKind.MESSAGE
+                    )
+                )
+            }
+
+            r.searches.forEach { search ->
+                rows.add(
+                    ReportRow(
+                        id = "srch|${r.date}|${search.at}|${search.pkg}",
+                        dateKey = r.date,
+                        typeLabel = getString(R.string.type_search),
+                        title = search.query,
+                        subtitle = search.appLabel,
+                        time = TimeUtil.formatTime(search.at),
+                        sortTs = search.at,
+                        kind = ReportKind.SEARCH
+                    )
+                )
+            }
+
             if (r.anonSessions > 0) {
                 rows.add(
                     ReportRow(
@@ -428,6 +460,16 @@ class ReportsFragment : Fragment(R.layout.fragment_reports) {
                                 }
                                 "note" -> cur = cur.copy(
                                     notes = cur.notes.filterNot { it.at.toString() == parts[2] }
+                                )
+                                "msg" -> cur = cur.copy(
+                                    messages = cur.messages.filterNot {
+                                        it.at.toString() == parts[2] && it.pkg == parts.getOrNull(3)
+                                    }
+                                )
+                                "srch" -> cur = cur.copy(
+                                    searches = cur.searches.filterNot {
+                                        it.at.toString() == parts[2] && it.pkg == parts.getOrNull(3)
+                                    }
                                 )
                                 "anon" -> cur = cur.copy(anonSessions = 0)
                             }

@@ -23,8 +23,9 @@ import kotlinx.coroutines.withContext
 /**
  * جزئیات یک سطر از گزارش: با لمس هر سطر در صفحه «گزارش‌ها» باز می‌شود.
  *
- * داده نمایش‌داده‌شده همان چیزی است که واقعاً ثبت شده (زمان باز شدن، مدت، دامنه‌ها)
- * + یادداشت شفاف درباره آنچه هرگز ثبت نمی‌شود (متن پیام، رمز، محتوای داخل برنامه).
+ * داده نمایش‌داده‌شده همان چیزی است که واقعاً ثبت شده (زمان باز شدن، مدت، دامنه‌ها،
+ * متن پیام‌های چت و جست‌وجوها) + یادداشت شفاف درباره آنچه هرگز ثبت نمی‌شود
+ * (رمز عبور، تصاویر، فایل‌ها، آدرس کامل و اطلاعات ورود).
  */
 class ReportDetailActivity : AppCompatActivity() {
 
@@ -76,6 +77,12 @@ class ReportDetailActivity : AppCompatActivity() {
             }
             "alert" -> if (parts.size >= 3) renderAlert(report, id.substringAfter("|${parts[1]}|"), dateFa)
             "note" -> if (parts.size >= 3) renderNote(report, parts[2], dateFa)
+            "msg" -> if (parts.size >= 3) {
+                renderMessage(report, parts[2], parts.getOrNull(3), dateFa)
+            }
+            "srch" -> if (parts.size >= 3) {
+                renderSearch(report, parts[2], parts.getOrNull(3), dateFa)
+            }
         }
         if (container.childCount == 0) {
             paragraph(getString(R.string.detail_not_found))
@@ -98,6 +105,12 @@ class ReportDetailActivity : AppCompatActivity() {
             PersianDigits.of(r.blockedAttempts)
         )
         row(s, getString(R.string.detail_alert_count), PersianDigits.of(r.alerts.size))
+        if (r.messages.isNotEmpty()) {
+            row(s, getString(R.string.detail_message_count), PersianDigits.of(r.messages.size))
+        }
+        if (r.searches.isNotEmpty()) {
+            row(s, getString(R.string.detail_search_count), PersianDigits.of(r.searches.size))
+        }
         row(s, getString(R.string.detail_anon_count), PersianDigits.of(r.anonSessions))
 
         if (r.apps.isNotEmpty()) {
@@ -288,6 +301,48 @@ class ReportDetailActivity : AppCompatActivity() {
         section(getString(R.string.detail_note_text))
         paragraph(note.text)
         paragraph(getString(R.string.detail_note_privacy))
+    }
+
+    /** جزئیات یک متن چت ذخیره‌شده */
+    private fun renderMessage(r: DailyReport, at: String, pkg: String?, dateFa: String) {
+        val msg = r.messages.find { it.at.toString() == at && (pkg == null || it.pkg == pkg) }
+            ?: r.messages.find { it.at.toString() == at }
+        if (msg == null) {
+            paragraph(getString(R.string.detail_not_found))
+            return
+        }
+        setType(R.string.type_message)
+        title(msg.appLabel)
+        subtitle("$dateFa — ${TimeUtil.formatTime(msg.at)}")
+
+        val s = section(getString(R.string.detail_message_info))
+        row(s, getString(R.string.detail_message_app), msg.appLabel)
+        row(s, getString(R.string.detail_message_time), TimeUtil.formatTime(msg.at))
+        row(s, getString(R.string.detail_message_pkg), msg.pkg)
+        section(getString(R.string.detail_message_text))
+        paragraph(msg.text)
+        paragraph(getString(R.string.detail_message_privacy))
+    }
+
+    /** جزئیات یک عبارت جست‌وجوشده */
+    private fun renderSearch(r: DailyReport, at: String, pkg: String?, dateFa: String) {
+        val search = r.searches.find { it.at.toString() == at && (pkg == null || it.pkg == pkg) }
+            ?: r.searches.find { it.at.toString() == at }
+        if (search == null) {
+            paragraph(getString(R.string.detail_not_found))
+            return
+        }
+        setType(R.string.type_search)
+        title(search.query)
+        subtitle("$dateFa — ${TimeUtil.formatTime(search.at)}")
+
+        val s = section(getString(R.string.detail_search_info))
+        row(s, getString(R.string.detail_search_app), search.appLabel)
+        row(s, getString(R.string.detail_search_time), TimeUtil.formatTime(search.at))
+        row(s, getString(R.string.detail_search_pkg), search.pkg)
+        section(getString(R.string.detail_search_query))
+        paragraph("«${search.query}»")
+        paragraph(getString(R.string.detail_search_privacy))
     }
 
     /** حالت ناشناس */

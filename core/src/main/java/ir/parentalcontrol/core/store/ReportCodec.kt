@@ -2,8 +2,10 @@ package ir.parentalcontrol.core.store
 
 import ir.parentalcontrol.core.model.AlertEntry
 import ir.parentalcontrol.core.model.AppUsage
+import ir.parentalcontrol.core.model.ChatMessageEntry
 import ir.parentalcontrol.core.model.DailyReport
 import ir.parentalcontrol.core.model.NoteEntry
+import ir.parentalcontrol.core.model.SearchEntry
 import ir.parentalcontrol.core.model.SiteVisit
 import org.json.JSONArray
 import org.json.JSONObject
@@ -79,6 +81,28 @@ object ReportCodec {
             }
         })
 
+        root.put("msgs", JSONArray().apply {
+            r.messages.forEach { m ->
+                put(JSONObject().apply {
+                    put("t", m.at)
+                    put("p", m.pkg)
+                    put("a", m.appLabel)
+                    put("m", m.text)
+                })
+            }
+        })
+
+        root.put("srch", JSONArray().apply {
+            r.searches.forEach { s ->
+                put(JSONObject().apply {
+                    put("t", s.at)
+                    put("p", s.pkg)
+                    put("a", s.appLabel)
+                    put("q", s.query)
+                })
+            }
+        })
+
         return root.toString()
     }
 
@@ -92,7 +116,9 @@ object ReportCodec {
             apps = root.optJSONArray("apps").toAppList(),
             sites = root.optJSONArray("sites").toSiteList(),
             alerts = root.optJSONArray("alerts").toAlertList(),
-            notes = root.optJSONArray("notes").toNoteList()
+            notes = root.optJSONArray("notes").toNoteList(),
+            messages = root.optJSONArray("msgs").toMessageList(),
+            searches = root.optJSONArray("srch").toSearchList()
         )
     }
 
@@ -160,6 +186,48 @@ object ReportCodec {
         for (i in 0 until length()) {
             val o = getJSONObject(i)
             out.add(NoteEntry(at = o.optLong("t"), text = o.optString("m")))
+        }
+        return out
+    }
+
+    private fun JSONArray?.toMessageList(): List<ChatMessageEntry> {
+        if (this == null) return emptyList()
+        val out = ArrayList<ChatMessageEntry>(length())
+        for (i in 0 until length()) {
+            val o = getJSONObject(i)
+            val pkg = o.optString("p")
+            val text = o.optString("m")
+            if (pkg.isNotEmpty() && text.isNotEmpty()) {
+                out.add(
+                    ChatMessageEntry(
+                        at = o.optLong("t"),
+                        pkg = pkg,
+                        appLabel = o.optString("a", pkg),
+                        text = text
+                    )
+                )
+            }
+        }
+        return out
+    }
+
+    private fun JSONArray?.toSearchList(): List<SearchEntry> {
+        if (this == null) return emptyList()
+        val out = ArrayList<SearchEntry>(length())
+        for (i in 0 until length()) {
+            val o = getJSONObject(i)
+            val pkg = o.optString("p")
+            val query = o.optString("q")
+            if (pkg.isNotEmpty() && query.isNotEmpty()) {
+                out.add(
+                    SearchEntry(
+                        at = o.optLong("t"),
+                        pkg = pkg,
+                        appLabel = o.optString("a", pkg),
+                        query = query
+                    )
+                )
+            }
         }
         return out
     }
