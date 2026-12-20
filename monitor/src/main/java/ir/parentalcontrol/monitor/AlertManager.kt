@@ -19,7 +19,8 @@ import ir.parentalcontrol.core.time.PersianDigits
 import ir.parentalcontrol.core.time.TimeUtil
 
 /**
- * موتور هشدار: عبور از محدودیت‌ها، سایت مسدود، حالت ناشناس و غیرفعال شدن سرویس.
+ * موتور هشدار (فقط نظارتی): عبور از سقف‌های مصرف، بازدید از سایت فهرست نامناسب،
+ * حالت ناشناس و غیرفعال شدن سرویس. هیچ مسدودسازی/بستن برنامه‌ای انجام نمی‌شود.
  * هر هشدار در هر دوره فقط یک بار ثبت و اعلان می‌شود (با کلید یکتا).
  */
 object AlertManager {
@@ -38,18 +39,18 @@ object AlertManager {
             }
         }
 
-        // ۱) عبور از محدودیت زمان کل صفحه
+        // ۱) عبور از سقف هشدار زمان کل صفحه (فقط هشدار؛ هیچ بستن/محدودسازی انجام نمی‌شود)
         val screenLimitMs = settings.screenDailyLimitMin * 60_000L
         if (report.screenTimeMs > screenLimitMs) {
             add(
                 AlertType.SCREEN_LIMIT,
                 "SCREEN_LIMIT@$dateKey",
-                "عبور از محدودیت زمان صفحه: ${TimeUtil.formatDuration(report.screenTimeMs)} " +
+                "عبور از سقف هشدار زمان صفحه: ${TimeUtil.formatDuration(report.screenTimeMs)} " +
                     "(سقف ${PersianDigits.of(settings.screenDailyLimitMin)} دقیقه)"
             )
         }
 
-        // ۲) عبور از محدودیت برنامه‌های اجتماعی
+        // ۲) عبور از سقف هشدار برنامه‌های اجتماعی (فقط هشدار)
         val socialLimitMs = settings.socialDailyLimitMin * 60_000L
         settings.socialPackages.forEach { pkg ->
             val usage = report.appUsage(pkg) ?: return@forEach
@@ -57,18 +58,18 @@ object AlertManager {
                 add(
                     AlertType.APP_LIMIT,
                     "APP_LIMIT@$dateKey@$pkg",
-                    "عبور از محدودیت «${usage.label}»: ${TimeUtil.formatDuration(usage.usageMs)} " +
+                    "عبور از سقف هشدار «${usage.label}»: ${TimeUtil.formatDuration(usage.usageMs)} " +
                         "(سقف ${PersianDigits.of(settings.socialDailyLimitMin)} دقیقه)"
                 )
             }
         }
 
-        // ۳) تلاش برای ورود به سایت نامناسب
+        // ۳) بازدید از سایت فهرست نامناسب (فقط ثبت هشدار؛ سایتی مسدود نمی‌شود)
         report.sites.filter { it.blocked }.forEach { site ->
             add(
                 AlertType.BLOCKED_SITE,
                 "BLOCKED_SITE@$dateKey@${site.host}",
-                "تلاش برای ورود به سایت مسدود: ${site.host}"
+                "بازدید از سایت نامناسب (فهرست هشدار): ${site.host}"
             )
         }
 

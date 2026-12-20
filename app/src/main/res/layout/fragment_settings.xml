@@ -63,6 +63,16 @@
                 android:text="@string/set_monitoring"
                 android:textSize="14sp" />
 
+            <TextView
+                android:id="@+id/txtMonitorOnly"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:lineSpacingExtra="2dp"
+                android:text="@string/settings_monitor_only"
+                android:textColor="@color/primary"
+                android:textSize="12sp" />
+
             <!-- نام برنامه (پنهان‌سازی نام اصلی) -->
             <View
                 android:layout_width="match_parent"
@@ -132,6 +142,15 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 android:text="@string/btn_add_quick_tile"
+                android:textSize="12sp" />
+
+            <Button
+                android:id="@+id/btnHiddenGuide"
+                style="?attr/materialButtonOutlinedStyle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="@string/btn_hidden_guide"
                 android:textSize="12sp" />
 
             <TextView

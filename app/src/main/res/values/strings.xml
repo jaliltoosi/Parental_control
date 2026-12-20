@@ -11,14 +11,15 @@
 
     <!-- آشناسازی -->
     <string name="onboard_title">پایش شفاف و قانونی خانواده</string>
-    <string name="onboard_intro">این برنامه با اطلاع و رضایت والدین نصب می‌شود و داده‌های زیر را به‌صورت محلی و رمزگذاری‌شده ثبت می‌کند:</string>
+    <string name="onboard_intro">این برنامه با اطلاع و رضایت والدین نصب می‌شود، فقط نظارتی است و داده‌های زیر را به‌صورت محلی و رمزگذاری‌شده ثبت می‌کند:</string>
     <string name="onboard_do">چه چیزی ثبت می‌شود</string>
     <string name="onboard_dont">چه چیزی هرگز ثبت نمی‌شود</string>
     <string name="onboard_item_do_1">• مدت استفاده، زمان اجرا و تعداد باز شدن هر برنامه</string>
     <string name="onboard_item_do_2">• دامنه، مسیر لینک و عبارت‌های جست‌وجوشده در مرورگر (بدون آدرس کامل و بدون پارامترهای حساس مثل توکن یا رمز)</string>
     <string name="onboard_item_do_3">• متن پیام‌های چت نمایش‌داده‌شده در صفحه پیام‌رسان‌ها و متن واردشده در کادر جست‌وجوی آن‌ها (با سرویس دسترسی‌پذیری و فقط به‌صورت محلی و رمزگذاری‌شده)</string>
-    <string name="onboard_item_do_4">• تلاش برای ورود به سایت‌های فهرست مسدود</string>
-    <string name="onboard_item_do_5">• هشدار عبور از محدودیت‌ها و شناسایی حالت ناشناس</string>
+    <string name="onboard_item_do_4">• ثبت بازدید از سایت‌های فهرست نامناسب (فقط هشدار، بدون مسدودسازی)</string>
+    <string name="onboard_item_do_5">• هشدار عبور از سقف‌های مصرف و شناسایی حالت ناشناس (بدون قطع یا بستن برنامه)</string>
+    <string name="onboard_monitor_only">فقط نظارتی: این برنامه هیچ برنامه یا سایتی را نمی‌بندد، مسدود یا فیلتر نمی‌کند و در استفاده از گوشی دخالت نمی‌کند؛ فقط ثبت و هشدار می‌دهد.</string>
     <string name="onboard_item_do_6">• نمایش زنده صفحه فقط با تأیید صریح شما، با حساب والدین و روی شبکه محلی (بدون ذخیره تصویر)</string>
     <string name="onboard_item_dont_1">• رمزهای عبور، اطلاعات بانکی و داده‌های ورود</string>
     <string name="onboard_item_dont_2">• تصاویر، فایل‌های کاربران و محتوای صفحات وب</string>
@@ -27,7 +28,7 @@
     <string name="perm_usage_title">دسترسی آمار استفاده</string>
     <string name="perm_usage_desc">برای مدت استفاده و تعداد باز شدن برنامه‌ها</string>
     <string name="perm_notif_title">مجوز اعلان‌ها</string>
-    <string name="perm_notif_desc">برای نمایش هشدارهای عبور از محدودیت</string>
+    <string name="perm_notif_desc">برای نمایش هشدارهای عبور از سقف مصرف</string>
     <string name="perm_a11y_title">سرویس دسترسی‌پذیری مرورگر و پیام‌رسان‌ها</string>
     <string name="perm_a11y_desc">برای خواندن دامنه، مسیر لینک و عبارت جست‌وجوی مرورگر، و ذخیره محلی متن پیام‌ها و جست‌وجوهای نمایش‌داده‌شده در پیام‌رسان‌ها (بدون ارسال به سرور)</string>
     <string name="perm_pin_title">رمز عبور والدین</string>
@@ -44,7 +45,7 @@
     <!-- داشبورد -->
     <string name="dashboard_empty">هنوز داده‌ای ثبت نشده است. پس از چند دقیقه استفاده، آمار اینجا نمایش داده می‌شود.</string>
     <string name="today_screen_time">مصرف امروز صفحه</string>
-    <string name="of_limit">سقف: %1$s دقیقه</string>
+    <string name="of_limit">سقف هشدار: %1$s دقیقه</string>
     <string name="week_chart_title">مصرف هفتگی (دقیقه)</string>
     <string name="section_top_apps">پرمصرف‌ترین برنامه‌ها</string>
     <string name="section_social">شبکه‌های اجتماعی زیر پایش</string>
@@ -54,7 +55,7 @@
     <string name="last_run">آخرین اجرا %1$s</string>
     <string name="no_data">بدون داده</string>
     <string name="sites_count">%1$s بازدید از %2$s دامنه</string>
-    <string name="blocked_count">%1$s تلاش مسدود</string>
+    <string name="blocked_count">%1$s هشدار سایت نامناسب</string>
     <string name="alerts_count">%1$s هشدار ثبت شده</string>
     <string name="no_social_selected">در تنظیمات، برنامه‌های اجتماعی را انتخاب کنید.</string>
 
@@ -80,7 +81,7 @@
     <string name="deleted_count">%1$s مورد حذف شد.</string>
     <string name="type_app">برنامه</string>
     <string name="type_site">سایت</string>
-    <string name="type_blocked">سایت مسدود</string>
+    <string name="type_blocked">سایت نامناسب</string>
     <string name="type_alert">هشدار</string>
     <string name="type_note">یادداشت</string>
     <string name="type_message">متن چت</string>
@@ -94,14 +95,14 @@
     <string name="detail_total_screen">جمع استفاده صفحه</string>
     <string name="detail_app_count">تعداد برنامه‌های ثبت‌شده</string>
     <string name="detail_site_count">دامنه‌های بازدیدشده</string>
-    <string name="detail_blocked_count">تلاش‌های مسدود</string>
+    <string name="detail_blocked_count">هشدارهای سایت نامناسب</string>
     <string name="detail_alert_count">هشدارها</string>
     <string name="detail_message_count">متن‌های چت ذخیره‌شده</string>
     <string name="detail_search_count">جست‌وجوهای ذخیره‌شده</string>
     <string name="detail_anon_count">نشست حالت ناشناس</string>
     <string name="detail_top_apps">پرمصرف‌ترین برنامه‌ها</string>
     <string name="detail_day_sites">سایت‌های بازدیدشده</string>
-    <string name="detail_blocked_mark">(مسدود)</string>
+    <string name="detail_blocked_mark">(هشدار)</string>
     <string name="detail_usage_stats">آمار استفاده</string>
     <string name="detail_usage">مدت استفاده</string>
     <string name="detail_opens">دفعات باز شدن</string>
@@ -117,9 +118,9 @@
     <string name="detail_first_visit">اولین بازدید</string>
     <string name="detail_last_visit">آخرین بازدید</string>
     <string name="detail_blocked_status">وضعیت</string>
-    <string name="detail_blocked_yes">مسدود — تلاش ورود ثبت شده</string>
-    <string name="detail_blocked_no">در فهرست مسدود نیست</string>
-    <string name="detail_blocked_hint">تلاش برای ورود به سایت مسدود</string>
+    <string name="detail_blocked_yes">در فهرست نامناسب — فقط ثبت هشدار (بدون مسدودسازی)</string>
+    <string name="detail_blocked_no">در فهرست هشدار نیست</string>
+    <string name="detail_blocked_hint">سایت در فهرست نامناسب (فقط هشدار)</string>
     <string name="detail_visit_times">زمان‌های بازدید</string>
     <string name="detail_blocked_legal">راهکارهای قانونی و شفاف برای این مورد در «راهنمای حریم خصوصی» برنامه آمده است.</string>
     <string name="detail_site_links">کانال/گروه/لینک‌های بازدیدشده</string>
@@ -162,8 +163,9 @@
     <string name="settings_locked">برای دسترسی به تنظیمات، احراز هویت والدین لازم است.</string>
     <string name="settings_unlock">ورود به تنظیمات</string>
     <string name="set_monitoring">فعال بودن سرویس پایش</string>
-    <string name="limit_screen">محدودیت روزانه صفحه (دقیقه)</string>
-    <string name="limit_social">محدودیت روزانه هر برنامه اجتماعی (دقیقه)</string>
+    <string name="settings_monitor_only">حالت فقط نظارتی: این برنامه فقط ثبت و گزارش می‌کند؛ «سقف هشدار» و فهرست سایت‌های نامناسب صرفاً برای اطلاع‌رسانی هستند و هیچ برنامه یا سایتی مسدود، بسته یا محدود نمی‌شود.</string>
+    <string name="limit_screen">سقف هشدار مصرف روزانه صفحه (دقیقه)</string>
+    <string name="limit_social">سقف هشدار مصرف روزانه هر برنامه اجتماعی (دقیقه)</string>
     <string name="btn_save">ذخیره</string>
     <string name="saved">ذخیره شد.</string>
     <string name="social_packages">برنامه‌های اجتماعی زیر پایش</string>
@@ -172,12 +174,12 @@
     <string name="social_no_selection">هنوز برنامه‌ای انتخاب نشده — «افزودن» را بزنید.</string>
     <string name="social_pick_title">برنامه‌های قابل پایش (نصب‌شده‌ها)</string>
     <string name="social_removed">از فهرست پایش حذف شد.</string>
-    <string name="blocklist">فهرست سایت‌های مسدود</string>
+    <string name="blocklist">فهرست سایت‌های نامناسب (برای هشدار)</string>
     <string name="blocklist_desc">%1$s دامنه</string>
     <string name="blocklist_add_hint">دامنه جدید (مثلاً example.ir)</string>
-    <string name="blocklist_dialog_title">افزودن دامنه به فهرست مسدود</string>
-    <string name="block_categories">دسته‌بندی خودکار سایت‌های نامناسب</string>
-    <string name="block_categories_desc">تشخیص خودکار دامنه‌های دسته مسدود + فهرست دستی شما</string>
+    <string name="blocklist_dialog_title">افزودن دامنه به فهرست هشدار</string>
+    <string name="block_categories">دسته‌بندی خودکار سایت‌های نامناسب (برای هشدار)</string>
+    <string name="block_categories_desc">تشخیص خودکار دامنه‌های نامناسب + فهرست دستی شما (فقط ثبت هشدار، بدون مسدودسازی)</string>
     <string name="biometric">ورود با اثر انگشت / قفل صفحه</string>
     <string name="guide_link">راهنمای حریم خصوصی و راهکارهای قانونی</string>
     <string name="storage_title">گزارش‌های ذخیره‌شده</string>
@@ -212,6 +214,9 @@
     <string name="hidden_app_hint">با روشن بودن این گزینه هیچ آیکونی از برنامه در صفحه اصلی و فهرست برنامه‌ها دیده نمی‌شود. برای باز کردن دوباره: لمس اعلان دائمی برنامه، کد شماره‌گیر %1$s، یا کاشی «%2$s» در پنل تنظیمات سریع.</string>
     <string name="quick_tile_label">باز کردن برنامه</string>
     <string name="btn_add_quick_tile">افزودن کاشی «باز کردن برنامه» به پنل تنظیمات سریع</string>
+    <string name="btn_hidden_guide">راهنمای پیدا کردن برنامه در حالت مخفی</string>
+    <string name="hidden_guide_title">راهنمای پیدا کردن برنامه در حالت مخفی</string>
+    <string name="hidden_guide_message">وقتی «اجرای مخفی برنامه» روشن است، آیکونی در صفحه اصلی و فهرست برنامه‌ها دیده نمی‌شود. برای باز کردن دوباره:\n\n۱) اعلان دائمی برنامه را در نوار اعلان‌ها پایین بکشید و روی «باز کردن برنامه» بزنید.\n۲) در پنل تنظیمات سریع، کاشی «%2$s» را لمس کنید (اگر اضافه نیست، دکمه «افزودن کاشی» را در همین بخش بزنید).\n۳) در شماره‌گیر گوشی کد %1$s را بگیرید.\n۴) تنظیمات اندروید ← برنامه‌ها ← %2$s را باز کنید.\n\nهمه این راه‌ها فقط صفحه قفل والدین را نشان می‌دهند و بدون رمز عبور یا بیومتریک، دسترسی به گزارش‌ها و تنظیمات ممکن نیست.</string>
     <string name="btn_close">بستن</string>
     <string name="quick_tile_added">کاشی «باز کردن برنامه» به پنل تنظیمات سریع اضافه شد.</string>
     <string name="quick_tile_not_added">کاشی اضافه نشد؛ می‌توانید آن را از ویرایش پنل تنظیمات سریع به‌صورت دستی اضافه کنید.</string>
@@ -272,7 +277,7 @@
     <string name="guide_h2">۲. گروه‌ها و کانال‌ها</string>
     <string name="guide_p2">این برنامه گروه‌ها و کانال‌ها را از دو راه ثبت می‌کند: یادداشت‌هایی که صاحب حساب آگاهانه و با رضایت در اختیار خانواده می‌گذارد، و متن پیام‌های چت و جست‌وجوهایی که با فعال بودن سرویس دسترسی‌پذیری روی صفحه پیام‌رسان‌ها نمایش داده می‌شوند و فقط به‌صورت محلی و رمزگذاری‌شده ذخیره می‌گردند. رمزهای عبور، تصاویر و فایل‌ها ذخیره نمی‌شوند و همه موارد در بخش «گزارش‌ها» قابل مشاهده و حذف هستند.</string>
     <string name="guide_h3">۳. حقوق کاربر</string>
-    <string name="guide_p3">همه گزارش‌ها فقط روی همین دستگاه و به‌صورت رمزگذاری‌شده نگهداری می‌شوند؛ در هر لحظه قابل مشاهده، جست‌وجو و حذف کامل هستند. هیچ داده‌ای به سرور ارسال نمی‌شود؛ تنها استثنا «نمایش زنده صفحه» است که فقط با تأیید صریح کاربر، با حساب والدین و روی شبکه محلی (Wi-Fi مشترک) فعال می‌شود و تصویر آن ذخیره نمی‌شود.</string>
+    <string name="guide_p3">همه گزارش‌ها فقط روی همین دستگاه و به‌صورت رمزگذاری‌شده نگهداری می‌شوند؛ در هر لحظه قابل مشاهده، جست‌وجو و حذف کامل هستند. این برنامه فقط نظارتی است و در استفاده از گوشی دخالت نمی‌کند: هیچ برنامه‌ای را نمی‌بندد، هیچ سایتی را مسدود یا فیلتر نمی‌کند و هیچ داده‌ای به سرور ارسال نمی‌شود؛ تنها استثنا «نمایش زنده صفحه» است که فقط با تأیید صریح کاربر، با حساب والدین و روی شبکه محلی (Wi-Fi مشترک) فعال می‌شود و تصویر آن ذخیره نمی‌شود.</string>
     <string name="guide_h4">۴. محدودیت قانونی</string>
     <string name="guide_p4">نظارت بر استفاده فرزندانِ کمتر از ۱۸ سال در چارچوب حقوق خانواده و با رعایت اصل تناسب و اطلاع‌رسانی شفاف مجاز است. برای افراد بالغ، رضایت صریح الزامی است.</string>
 

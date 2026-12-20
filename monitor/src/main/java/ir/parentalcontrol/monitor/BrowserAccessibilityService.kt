@@ -370,7 +370,7 @@ class BrowserAccessibilityService : AccessibilityService() {
                 this,
                 AlertType.BLOCKED_SITE,
                 "BLOCKED_SITE@$dateKey@$host",
-                "تلاش برای ورود به سایت مسدود: $host"
+                "بازدید از سایت نامناسب (فهرست هشدار): $host"
             )
         }
     }

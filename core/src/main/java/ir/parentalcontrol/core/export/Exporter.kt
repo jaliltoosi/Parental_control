@@ -52,7 +52,7 @@ object Exporter {
                     csvRow(
                         dateFa,
                         TimeUtil.formatTime(s.lastAt),
-                        if (s.blocked) "سایت مسدود (تلاش)" else "سایت بازدیدشده",
+                        if (s.blocked) "سایت نامناسب (هشدار)" else "سایت بازدیدشده",
                         detail,
                         "",
                         s.visits.toString()
@@ -123,7 +123,7 @@ object Exporter {
         append("📊 ${PersianDigits.of(TimeUtil.formatDateFullFa(report.date))}\n")
         append("⏱ مصرف صفحه: ${TimeUtil.formatDuration(report.screenTimeMs)}\n")
         append("🌐 بازدیدها: ${PersianDigits.of(report.sites.sumOf { it.visits })} بار")
-        if (report.blockedAttempts > 0) append(" (${PersianDigits.of(report.blockedAttempts)} مورد مسدود)")
+        if (report.blockedAttempts > 0) append(" (${PersianDigits.of(report.blockedAttempts)} هشدار سایت نامناسب)")
         append('\n')
         append("🔔 هشدارها: ${PersianDigits.of(report.alerts.size)}")
         if (report.messages.isNotEmpty()) {

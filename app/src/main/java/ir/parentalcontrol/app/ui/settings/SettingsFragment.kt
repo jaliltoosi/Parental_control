@@ -122,6 +122,7 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
         v.findViewById<Button>(R.id.btnLauncherName).setOnClickListener { pickLauncherName() }
         bindHiddenAppSwitch(v)
         v.findViewById<Button>(R.id.btnAddQuickTile).setOnClickListener { requestQuickTile() }
+        v.findViewById<Button>(R.id.btnHiddenGuide).setOnClickListener { showHiddenGuideDialog() }
 
         // محدودیت‌ها
         v.findViewById<EditText>(R.id.inputScreenLimit)
@@ -339,6 +340,21 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
                 else -> showQuickTileGuide()
             }
         }
+    }
+
+    private fun showHiddenGuideDialog() {
+        if (!isAdded) return
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.hidden_guide_title)
+            .setMessage(
+                getString(
+                    R.string.hidden_guide_message,
+                    SecretEntry.DIAL_CODE,
+                    requireContext().displayAppName()
+                )
+            )
+            .setPositiveButton(android.R.string.ok, null)
+            .show()
     }
 
     private fun showQuickTileGuide() {

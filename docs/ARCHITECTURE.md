@@ -34,7 +34,7 @@
    │     └─ JSON فشرده → AES-256-GCM → filesDir/reports/r_yyyyMMdd.enc
    │
    ├─ AlertManager.compute(settings, report, accessibilityOn)
-   │     ├─ SCREEN_LIMIT / APP_LIMIT / BLOCKED_SITE / ANON_MODE / SERVICE_OFF
+   │     ├─ SCREEN_LIMIT / APP_LIMIT / BLOCKED_SITE / ANON_MODE / SERVICE_OFF (فقط هشدار؛ بدون مسدودسازی یا بستن برنامه)
    │     └─ هر کلید فقط یک بار در روز → اعلان سیستمی (کانال alerts)
    │
    └─ به‌روزرسانی اعلان پایدار (کانال monitor)

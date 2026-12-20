@@ -139,7 +139,7 @@
 
         <!--
             کد مخفی شماره‌گیر برای باز کردن برنامه وقتی آیکون آن مخفی است:
-            *#*#727368#*#*
+            *#*#1363#*#*
         -->
         <receiver
             android:name=".SecretCodeReceiver"
@@ -147,7 +147,7 @@
             <intent-filter>
                 <action android:name="android.provider.Telephony.SECRET_CODE" />
                 <data
-                    android:host="727368"
+                    android:host="1363"
                     android:scheme="android_secret_code" />
             </intent-filter>
         </receiver>

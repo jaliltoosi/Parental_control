@@ -36,6 +36,17 @@
             android:text="@string/onboard_intro"
             android:textSize="14sp" />
 
+        <TextView
+            android:id="@+id/txtMonitoringOnly"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:lineSpacingExtra="3dp"
+            android:text="@string/onboard_monitor_only"
+            android:textColor="@color/primary"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

@@ -6,7 +6,7 @@ import android.content.Intent
 import ir.parentalcontrol.app.util.SecretEntry
 
 /**
- * گیرندهٔ کد مخفی شماره‌گیر (`*#*#727368#*#*`)؛ فقط برنامه را باز می‌کند.
+ * گیرندهٔ کد مخفی شماره‌گیر (`*#*#1363#*#*`)؛ فقط برنامه را باز می‌کند.
  * برنامه همچنان پشت قفل رمز/بیومتریک والدین است.
  */
 class SecretCodeReceiver : BroadcastReceiver() {

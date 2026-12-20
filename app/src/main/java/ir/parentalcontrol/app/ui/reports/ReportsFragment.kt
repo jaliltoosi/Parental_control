@@ -322,9 +322,9 @@ class ReportsFragment : Fragment(R.layout.fragment_reports) {
     private fun DailyReport.dateKey() = date
 
     private fun alertTypeLabelFor(type: String): String = when (type) {
-        AlertType.SCREEN_LIMIT -> "محدودیت زمان صفحه"
-        AlertType.APP_LIMIT -> "محدودیت برنامه"
-        AlertType.BLOCKED_SITE -> "سایت مسدود"
+        AlertType.SCREEN_LIMIT -> "سقف هشدار زمان صفحه"
+        AlertType.APP_LIMIT -> "سقف هشدار برنامه"
+        AlertType.BLOCKED_SITE -> "سایت نامناسب (هشدار)"
         AlertType.ANON_MODE -> "حالت ناشناس"
         AlertType.SERVICE_OFF -> "سرویس غیرفعال"
         AlertType.SUSPICIOUS -> "فعالیت مشکوک"
