@@ -8,6 +8,7 @@ import android.widget.TextView
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import ir.parentalcontrol.app.R
+import ir.parentalcontrol.app.ui.SectionHelp
 import ir.parentalcontrol.app.ui.widgets.BarChartView
 import ir.parentalcontrol.core.export.Exporter
 import ir.parentalcontrol.core.model.DailyReport
@@ -30,6 +31,12 @@ class DashboardFragment : Fragment(R.layout.fragment_dashboard) {
     )
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        SectionHelp.bind(
+            view,
+            "dashboard",
+            R.string.help_dashboard_title,
+            R.string.help_dashboard_body
+        )
         load()
     }
 

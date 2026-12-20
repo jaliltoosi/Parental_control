@@ -73,6 +73,13 @@
                 android:textColor="@color/primary"
                 android:textSize="12sp" />
 
+            <include
+                android:id="@+id/helpSettings"
+                layout="@layout/view_section_help"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp" />
+
             <!-- نام برنامه (پنهان‌سازی نام اصلی) -->
             <View
                 android:layout_width="match_parent"

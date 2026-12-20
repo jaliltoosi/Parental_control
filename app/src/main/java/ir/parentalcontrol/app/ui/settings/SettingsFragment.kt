@@ -20,6 +20,7 @@ import com.google.android.material.textfield.TextInputLayout
 import ir.parentalcontrol.app.R
 import ir.parentalcontrol.app.ui.ParentalAuth
 import ir.parentalcontrol.app.ui.ParentalGate
+import ir.parentalcontrol.app.ui.SectionHelp
 import ir.parentalcontrol.app.ui.Ui
 import ir.parentalcontrol.app.ui.guide.GuideActivity
 import ir.parentalcontrol.app.screen.ParentViewerActivity
@@ -105,6 +106,13 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
 
     private fun bind() {
         val v = view ?: return
+
+        SectionHelp.bind(
+            v,
+            "settings",
+            R.string.help_settings_title,
+            R.string.help_settings_body
+        )
 
         // سرویس پایش
         v.findViewById<SwitchMaterial>(R.id.switchMonitoring).apply {

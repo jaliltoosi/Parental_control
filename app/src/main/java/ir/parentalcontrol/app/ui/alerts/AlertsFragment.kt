@@ -8,6 +8,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import ir.parentalcontrol.app.R
+import ir.parentalcontrol.app.ui.SectionHelp
 import ir.parentalcontrol.core.model.AlertEntry
 import ir.parentalcontrol.core.model.AlertType
 import ir.parentalcontrol.core.store.ReportRepository
@@ -20,6 +21,12 @@ import kotlinx.coroutines.withContext
 class AlertsFragment : Fragment(R.layout.fragment_alerts) {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        SectionHelp.bind(
+            view,
+            "alerts",
+            R.string.help_alerts_title,
+            R.string.help_alerts_body
+        )
         val list = view.findViewById<RecyclerView>(R.id.alertsList)
         list.layoutManager = LinearLayoutManager(context)
         val adapter = AlertAdapter()

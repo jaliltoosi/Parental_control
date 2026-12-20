@@ -21,6 +21,7 @@ import com.google.android.material.textfield.TextInputLayout
 import ir.parentalcontrol.app.R
 import ir.parentalcontrol.app.ui.ParentalAuth
 import ir.parentalcontrol.app.ui.ParentalGate
+import ir.parentalcontrol.app.ui.SectionHelp
 import ir.parentalcontrol.app.ui.Ui
 import ir.parentalcontrol.core.export.Exporter
 import ir.parentalcontrol.core.model.AlertType
@@ -64,6 +65,12 @@ class ReportsFragment : Fragment(R.layout.fragment_reports) {
     private var kindFilter: ReportKind? = null
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        SectionHelp.bind(
+            view,
+            "reports",
+            R.string.help_reports_title,
+            R.string.help_reports_body
+        )
         adapter = ReportAdapter(
             onClick = { row -> openDetail(row) },
             onSelectionChanged = { updateSelectionLabel() }
