@@ -146,16 +146,22 @@ class MonitorService : Service() {
         nm.notify(NOTIF_ID, buildNotification(text))
     }
 
-    private fun buildNotification(text: String) =
-        NotificationCompat.Builder(this, AlertManager.CHANNEL_MONITOR)
+    private fun buildNotification(text: String): android.app.Notification {
+        val openIntent = AlertManager.openAppIntent(this)
+        val builder = NotificationCompat.Builder(this, AlertManager.CHANNEL_MONITOR)
             .setSmallIcon(ir.parentalcontrol.core.R.drawable.ic_stat_alert)
             // نام نمایشی دلخواه والد به‌جای نام اصلی (هماهنگ با عنوان برنامه)
             .setContentTitle(AlertManager.displayName(this))
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
-            .setContentIntent(AlertManager.openAppIntent(this))
+            .setContentIntent(openIntent)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setPriority(NotificationCompat.PRIORITY_LOW)
-            .build()
+        if (openIntent != null) {
+            // دکمه صریح «باز کردن برنامه» تا وقتی آیکون مخفی است پیدا کردن برنامه آسان باشد
+            builder.addAction(0, getString(R.string.notif_open_app), openIntent)
+        }
+        return builder.build()
+    }
 }

@@ -50,7 +50,7 @@ BrowserAccessibilityService (همیشه؛ فیلتر بسته در کد: مرو�
    ├─ پیام‌رسان‌ها (ایرانی/جهانی + دسته APP_MESSAGING و پیامک پیش‌فرض): پیمایش صفحه (حداکثر ۳۵۰ گره)
    │     ├─ شناسایی کادر ورود پیام (EditText غیرجست‌وجو) → صفحه گفت‌وگو
    │     │     └─ متن‌های ناحیه میانی صفحه → فیلتر نویز UI → ChatMessageEntry (با حذف تکراری)
-   │     └─ کادر جست‌وجو (شناسه/توضیح/راهنما) → SearchEntry پس از تأخیر ۱٫۲ ثانیه
+   │     └─ کادر جست‌وجو (شناسه/توضیح/راهنما) → SearchEntry پس از ۰٫۶ ثانیه توقف تایپ و ذخیره فوری هنگام پاک‌شدن کادر/خروج از صفحه
    │
    └─ رشته پس‌زمینه:
          ├─ ثبت SiteVisit (بدون رد debounce ۴۵ ثانیه)
@@ -81,6 +81,7 @@ BrowserAccessibilityService (همیشه؛ فیلتر بسته در کد: مرو�
 | راه‌اندازی مجدد | `RECEIVE_BOOT_COMPLETED` | پایش پس از ریبوت دستگاه |
 | `ScreenShareService` | `FOREGROUND_SERVICE_MEDIA_PROJECTION` + `MediaProjection` | اشتراک زنده صفحه فقط با تأیید صریح کاربر در پنجره سیستمی |
 | `ScreenShareService` / `ParentViewerActivity` | `INTERNET` | فقط سرور/مشتری HTTP روی شبکه محلی (Wi-Fi مشترک) با Basic Auth حساب والدین (PBKDF2)؛ بدون سرور خارجی |
+| `OpenAppTileService` | `BIND_QUICK_SETTINGS_TILE` | کاشی تنظیمات سریع برای باز کردن برنامه در حالت مخفی؛ فقط صفحه قفل والدین را باز می‌کند؛ افزودن آن با `requestAddTileService` (اندروید ۱۳+) یا راهنمای دستی |
 | ضبط صدا | `RECORD_AUDIO` | فقط ضبط دستی و آشکار در `RecorderActivity` |
 
 **طراحی کم‌مصرف باتری:** بدون WakeLock، همگام‌سازی هر ۱۵ دقیقه روی Executor جدا، کوئری‌های تجمیعی (نه رهگیری لحظه‌ای)، پیمایش محدود گره‌های UI.

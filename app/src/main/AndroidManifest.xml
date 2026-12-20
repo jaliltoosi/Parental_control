@@ -123,6 +123,21 @@
         </activity-alias>
 
         <!--
+            کاشی پنل تنظیمات سریع برای باز کردن سریع برنامه وقتی آیکون آن مخفی شده؛
+            فقط صفحه قفل والدین را باز می‌کند.
+        -->
+        <service
+            android:name=".OpenAppTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_tile_open"
+            android:label="@string/quick_tile_label"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
+        <!--
             کد مخفی شماره‌گیر برای باز کردن برنامه وقتی آیکون آن مخفی است:
             *#*#727368#*#*
         -->

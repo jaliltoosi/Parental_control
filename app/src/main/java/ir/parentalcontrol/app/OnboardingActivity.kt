@@ -124,7 +124,11 @@ class OnboardingActivity : AppCompatActivity() {
             MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.launcher_hidden_title)
                 .setMessage(
-                    getString(R.string.launcher_hidden_message, SecretEntry.DIAL_CODE)
+                    getString(
+                        R.string.launcher_hidden_message,
+                        SecretEntry.DIAL_CODE,
+                        displayAppName()
+                    )
                 )
                 .setPositiveButton(android.R.string.ok) { _, _ -> openMain() }
                 .setCancelable(false)

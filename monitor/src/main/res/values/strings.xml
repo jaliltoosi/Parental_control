@@ -2,6 +2,7 @@
 <resources>
     <!-- نام پیش‌فرض نمایشی برنامه (هماهنگ با app_display_name در ماژول app) -->
     <string name="default_app_display_name">برنامه کنترل والدین</string>
+    <string name="notif_open_app">باز کردن برنامه</string>
     <string name="accessibility_service_label">پایش مرورگر و پیام‌رسان‌ها</string>
     <string name="accessibility_service_desc">برای گزارش شفاف والدین، دامنه و مسیر صفحه‌های بازدیدشده در مرورگرها، متن پیام‌های چت نمایش‌داده‌شده در صفحه پیام‌رسان‌ها و متن واردشده در کادر جست‌وجوی آن‌ها را می‌خواند و فقط به‌صورت محلی و رمزگذاری‌شده ذخیره می‌کند. داده‌ای به سرور ارسال نمی‌شود و رمزهای عبور، تصاویر و فایل‌ها ذخیره نمی‌شوند.</string>
 </resources>

@@ -121,6 +121,7 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
         v.findViewById<Button>(R.id.btnChangeAppName).setOnClickListener { editAppName() }
         v.findViewById<Button>(R.id.btnLauncherName).setOnClickListener { pickLauncherName() }
         bindHiddenAppSwitch(v)
+        v.findViewById<Button>(R.id.btnAddQuickTile).setOnClickListener { requestQuickTile() }
 
         // محدودیت‌ها
         v.findViewById<EditText>(R.id.inputScreenLimit)
@@ -266,7 +267,7 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
         }
         MaterialAlertDialogBuilder(requireContext())
             .setTitle(R.string.launcher_name_title)
-            .setMessage(getString(R.string.launcher_name_hint, SecretEntry.DIAL_CODE))
+            .setMessage(getString(R.string.launcher_name_hint, SecretEntry.DIAL_CODE, requireContext().displayAppName()))
             .setSingleChoiceItems(labels, checked) { _, i -> checked = i }
             .setPositiveButton(R.string.btn_save) { _, _ ->
                 settings.launcherVisibleIndex = checked
@@ -286,7 +287,7 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
     private fun bindHiddenAppSwitch(v: View) {
         val switch = v.findViewById<SwitchMaterial>(R.id.switchHiddenApp)
         val hint = v.findViewById<TextView>(R.id.txtHiddenAppHint)
-        hint.text = getString(R.string.hidden_app_hint, SecretEntry.DIAL_CODE)
+        hint.text = getString(R.string.hidden_app_hint, SecretEntry.DIAL_CODE, requireContext().displayAppName())
         switch.setOnCheckedChangeListener(null)
         switch.isChecked = settings.launcherNameIndex == LauncherName.HIDDEN_INDEX
         switch.setOnCheckedChangeListener { _, checked ->
@@ -309,7 +310,42 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
     private fun showHiddenAppDialog() {
         MaterialAlertDialogBuilder(requireContext())
             .setTitle(R.string.launcher_hidden_title)
-            .setMessage(getString(R.string.launcher_hidden_message, SecretEntry.DIAL_CODE))
+            .setMessage(
+                getString(
+                    R.string.launcher_hidden_message,
+                    SecretEntry.DIAL_CODE,
+                    requireContext().displayAppName()
+                )
+            )
+            .setPositiveButton(R.string.btn_add_quick_tile) { _, _ -> requestQuickTile() }
+            .setNegativeButton(R.string.btn_close, null)
+            .show()
+    }
+
+    // ---------- کاشی تنظیمات سریع (دسترسی سریع والدین وقتی آیکون مخفی است) ----------
+
+    private fun requestQuickTile() {
+        val activity = requireActivity()
+        ir.parentalcontrol.app.QuickAccess.requestTile(activity) { result ->
+            if (!isAdded || view == null) return@requestTile
+            when (result) {
+                android.app.StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ADDED,
+                android.app.StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED -> {
+                    Ui.message(view, R.string.quick_tile_added)
+                }
+                android.app.StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_NOT_ADDED -> {
+                    Ui.message(view, R.string.quick_tile_not_added)
+                }
+                else -> showQuickTileGuide()
+            }
+        }
+    }
+
+    private fun showQuickTileGuide() {
+        if (!isAdded) return
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.quick_tile_guide_title)
+            .setMessage(getString(R.string.quick_tile_guide_message, requireContext().displayAppName()))
             .setPositiveButton(android.R.string.ok, null)
             .show()
     }
