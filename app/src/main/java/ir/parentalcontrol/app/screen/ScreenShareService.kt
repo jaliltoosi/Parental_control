@@ -169,6 +169,8 @@ class ScreenShareService : Service() {
     private var imageReader: ImageReader? = null
     private var captureThread: HandlerThread? = null
     private var serverSocket: ServerSocket? = null
+    @Volatile
+    private var boundIp: String = ""
     private var networkCallback: ConnectivityManager.NetworkCallback? = null
     private var discoverySocket: DatagramSocket? = null
     private var discoveryThread: Thread? = null
@@ -439,6 +441,7 @@ class ScreenShareService : Service() {
             return
         }
         serverSocket = server
+        boundIp = ip
         activeAddress = "$ip:${server.localPort}"
         running = true
         // ۰ یعنی اولین اسکرین‌شات خودکار در اولین تیک (حدود ۱۰ ثانیه پس از شروع اشتراک) گرفته شود
@@ -521,8 +524,13 @@ class ScreenShareService : Service() {
                         val packet = DatagramPacket(buf, buf.size)
                         sock.receive(packet)
                         val sender = packet.address ?: continue
-                        // فقط از دستگاه‌های شبکهٔ محلی پاسخ می‌دهیم
+                        // فقط از دستگاه‌های شبکهٔ محلی و هم‌شبکه (والدین/فرزند) پاسخ می‌دهیم
                         if (sender.isLoopbackAddress || !sender.isSiteLocalAddress) continue
+                        val senderHost = sender.hostAddress ?: continue
+                        val local = boundIp.ifEmpty { localIpv4() ?: "" }
+                        if (local.isNotEmpty() &&
+                            senderHost.substringBeforeLast('.', "") != local.substringBeforeLast('.', "")
+                        ) continue
                         val text = String(packet.data, packet.offset, packet.length, Charsets.US_ASCII)
                         val queried = ShareDiscovery.parseDiscover(text) ?: continue
                         if (queried != uid) continue
@@ -571,10 +579,32 @@ class ScreenShareService : Service() {
         }
     }
 
+    /** فقط کلاینت‌های همان شبکهٔ محلی/خصوصی (یا loopback برای تست ADB) پذیرفته می‌شوند */
+    private fun isAllowedLocalPeer(client: Socket): Boolean {
+        val remote = try {
+            client.inetAddress
+        } catch (e: Exception) {
+            null
+        } ?: return false
+        if (remote.isLoopbackAddress) return true
+        if (!remote.isSiteLocalAddress) return false
+        val remoteHost = remote.hostAddress ?: return false
+        val local = boundIp.ifEmpty { localIpv4() ?: return false }
+        return remoteHost.substringBeforeLast('.', "") == local.substringBeforeLast('.', "")
+    }
+
     private fun acceptLoop(server: ServerSocket) {
         while (!server.isClosed) {
             try {
                 val client = server.accept()
+                if (!isAllowedLocalPeer(client)) {
+                    try {
+                        Log.w(TAG, "rejected non-local client")
+                        client.close()
+                    } catch (ignored: Exception) {
+                    }
+                    continue
+                }
                 try {
                     clientExecutor.execute { handleClient(client) }
                 } catch (e: Exception) {
@@ -621,13 +651,6 @@ class ScreenShareService : Service() {
                 }
             }
 
-            if (path == "/ping") {
-                respond(
-                    socket, 200, "OK", "text/plain; charset=utf-8",
-                    "parental-control".toByteArray(Charsets.UTF_8)
-                )
-                return
-            }
             val isConfigApplyPost = method == "POST" && path == "/config/apply"
             if (method != "GET" && !isConfigApplyPost) {
                 respond(socket, 405, "Method Not Allowed", null, null)
@@ -700,7 +723,20 @@ class ScreenShareService : Service() {
                 )
                 return
             }
-            respond(socket, 200, "OK", "image/jpeg", frame)
+            // تصویر زندهٔ صفحه هم با کلید حساب والدین + UID (AES-256-GCM) رمزگذاری می‌شود
+            // تا روی شبکهٔ محلی هم فقط گوشی والدینِ دارای حساب بتواند آن را ببیند.
+            val creds = parseBasicAuth(headers["authorization"])
+            if (creds == null) {
+                respond(socket, 401, "Unauthorized", null, null)
+                return
+            }
+            val frameUid = SettingsStore(this).shareUid
+            val encryptedFrame = PhotoCrypto.encrypt(frame, creds.first, creds.second, frameUid)
+            if (encryptedFrame == null) {
+                respond(socket, 500, "Internal Server Error", null, null)
+                return
+            }
+            respond(socket, 200, "OK", "application/octet-stream", encryptedFrame)
         } catch (e: Exception) {
             // اتصال توسط والدین قطع شد یا درخواست نامعتبر بود
         } finally {
@@ -1180,6 +1216,7 @@ class ScreenShareService : Service() {
         audioStreaming = false
         running = false
         activeAddress = ""
+        boundIp = ""
         frameRef.set(null)
         lastGoodAuth = null
 

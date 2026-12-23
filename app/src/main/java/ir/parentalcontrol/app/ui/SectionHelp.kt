@@ -14,7 +14,13 @@ object SectionHelp {
 
     private const val PREFS = "ui_help_prefs"
 
-    fun bind(root: View, key: String, titleRes: Int, bodyRes: Int) {
+    fun bind(
+        root: View,
+        key: String,
+        titleRes: Int,
+        bodyRes: Int,
+        defaultExpanded: Boolean = true
+    ) {
         val context = root.context
         val title = root.findViewById<TextView>(R.id.txtHelpTitle) ?: return
         val body = root.findViewById<TextView>(R.id.txtHelpBody) ?: return
@@ -24,7 +30,7 @@ object SectionHelp {
         title.text = context.getString(titleRes)
         body.text = context.getString(bodyRes)
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        var expanded = prefs.getBoolean(key, true)
+        var expanded = prefs.getBoolean(key, defaultExpanded)
 
         fun apply() {
             body.visibility = if (expanded) View.VISIBLE else View.GONE

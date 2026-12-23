@@ -1,12 +1,18 @@
 package ir.parentalcontrol.app.ui
 
+import android.view.View
+import android.view.WindowManager
+import android.view.inputmethod.EditorInfo
+import android.widget.TextView
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.lifecycleScope
+import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.textfield.TextInputEditText
+import com.google.android.material.textfield.TextInputLayout
 import ir.parentalcontrol.app.R
 import ir.parentalcontrol.app.util.displayAppName
 import ir.parentalcontrol.core.store.SettingsStore
@@ -187,7 +193,7 @@ object ParentalAuth {
         messageRes: Int = R.string.auth_subtitle
     ) {
         var settled = false
-        var verifying = false
+        var deliveringReset = false
         fun deliver(ok: Boolean) {
             if (settled) return
             settled = true
@@ -196,79 +202,124 @@ object ParentalAuth {
         // پس از چند ورود ناموفق، ورود موقتاً قفل می‌شود (محافظت در برابر حدس رمز)
         val lockRemaining = settings.pinLockRemainingMs()
         if (lockRemaining > 0) {
-            MaterialAlertDialogBuilder(activity)
-                .setTitle(activity.displayAppName())
-                .setMessage(
-                    activity.getString(R.string.auth_locked, formatDuration(lockRemaining))
-                )
-                .setPositiveButton(android.R.string.ok) { _, _ -> deliver(false) }
-                .setOnCancelListener { deliver(false) }
-                .show()
+            val view = activity.layoutInflater.inflate(R.layout.dialog_pin_verify, null)
+            view.findViewById<TextView>(R.id.txtPinTitle).text = activity.displayAppName()
+            view.findViewById<TextView>(R.id.txtPinMessage).text =
+                activity.getString(R.string.auth_locked, formatDuration(lockRemaining))
+            view.findViewById<View>(R.id.pinInputLayout).visibility = View.GONE
+            view.findViewById<View>(R.id.btnPinCancel).visibility = View.GONE
+            val okBtn = view.findViewById<MaterialButton>(R.id.btnPinConfirm)
+            okBtn.text = activity.getString(R.string.auth_locked_ok)
+            val dialog = MaterialAlertDialogBuilder(activity)
+                .setView(view)
+                .setCancelable(true)
+                .create()
+            okBtn.setOnClickListener { dialog.dismiss() }
+            dialog.setOnDismissListener { deliver(false) }
+            dialog.show()
             return
         }
 
         val dialogView = activity.layoutInflater.inflate(R.layout.dialog_pin_verify, null)
+        val title = dialogView.findViewById<TextView>(R.id.txtPinTitle)
+        val message = dialogView.findViewById<TextView>(R.id.txtPinMessage)
+        val inputLayout = dialogView.findViewById<TextInputLayout>(R.id.pinInputLayout)
         val input = dialogView.findViewById<TextInputEditText>(R.id.pinInput)
-        MaterialAlertDialogBuilder(activity)
-            .setTitle(activity.displayAppName())
-            .setMessage(activity.getString(messageRes))
+        val btnOk = dialogView.findViewById<MaterialButton>(R.id.btnPinConfirm)
+        val btnCancel = dialogView.findViewById<MaterialButton>(R.id.btnPinCancel)
+        title.text = activity.displayAppName()
+        message.text = activity.getString(messageRes)
+
+        val dialog = MaterialAlertDialogBuilder(activity)
             .setView(dialogView)
             .setCancelable(true)
-            .setPositiveButton(android.R.string.ok) { _, _ ->
-                verifying = true
-                val pin = input.text?.toString().orEmpty()
-                activity.lifecycleScope.launch {
-                    val ok = try {
-                        withContext(Dispatchers.IO) { settings.verifyPin(pin) }
-                    } catch (e: Exception) {
-                        false
-                    }
-                    if (ok) {
-                        settings.clearPinFailures()
-                        if (settings.pinResetRequired) {
-                            // اولین ورود با رمز پیش‌فرض: کاربر باید رمز جدید تعیین کند
-                            showSetPin(
-                                activity,
-                                settings,
-                                R.string.pin_reset_required_message
-                            ) { resetOk ->
-                                if (resetOk) {
-                                    ParentalGate.unlock()
-                                    deliver(true)
-                                } else {
-                                    deliver(false)
-                                }
+            .create()
+        var busy = false
+        btnCancel.setOnClickListener { dialog.dismiss() }
+        btnOk.setOnClickListener {
+            if (busy) return@setOnClickListener
+            val pin = input.text?.toString().orEmpty()
+            if (pin.length < 4) {
+                inputLayout.error = activity.getString(R.string.pin_too_short)
+                return@setOnClickListener
+            }
+            inputLayout.error = null
+            busy = true
+            btnOk.isEnabled = false
+            activity.lifecycleScope.launch {
+                val ok = try {
+                    withContext(Dispatchers.IO) { settings.verifyPin(pin) }
+                } catch (e: Exception) {
+                    false
+                }
+                if (activity.isFinishing || activity.isDestroyed || settled) {
+                    if (!settled) deliver(false)
+                    return@launch
+                }
+                if (ok) {
+                    settings.clearPinFailures()
+                    if (settings.pinResetRequired) {
+                        // اولین ورود با رمز پیش‌فرض: کاربر باید رمز جدید تعیین کند
+                        deliveringReset = true
+                        dialog.dismiss()
+                        showSetPin(
+                            activity,
+                            settings,
+                            R.string.pin_reset_required_message
+                        ) { resetOk ->
+                            if (resetOk) {
+                                ParentalGate.unlock()
+                                deliver(true)
+                            } else {
+                                deliver(false)
                             }
-                        } else {
-                            ParentalGate.unlock()
-                            deliver(true)
                         }
                     } else {
-                        val lockMs = try {
-                            settings.registerPinFailure()
-                        } catch (e: Exception) {
-                            0L
-                        }
-                        if (lockMs > 0) {
-                            Ui.message(
-                                activity,
-                                activity.getString(
-                                    R.string.auth_too_many_attempts,
-                                    formatDuration(lockMs)
-                                )
+                        ParentalGate.unlock()
+                        deliver(true)
+                        dialog.dismiss()
+                    }
+                } else {
+                    busy = false
+                    btnOk.isEnabled = true
+                    val lockMs = try {
+                        settings.registerPinFailure()
+                    } catch (e: Exception) {
+                        0L
+                    }
+                    if (lockMs > 0) {
+                        Ui.message(
+                            activity,
+                            activity.getString(
+                                R.string.auth_too_many_attempts,
+                                formatDuration(lockMs)
                             )
-                        } else {
-                            Ui.message(activity, R.string.auth_wrong)
-                        }
+                        )
+                        dialog.dismiss()
                         deliver(false)
+                    } else {
+                        inputLayout.error = activity.getString(R.string.auth_wrong)
+                        input.setText("")
+                        input.requestFocus()
                     }
                 }
             }
-            .setNegativeButton(android.R.string.cancel) { _, _ -> deliver(false) }
-            // بسته شدن دیالوگ بدون فشردن دکمه (کلید بازگشت / لمس بیرون) نیز باید
-            // نتیجه «انصراف» را بدهد؛ در غیر این صورت احراز هویت هرگز تمام نمی‌شود.
-            .setOnDismissListener { if (!verifying) deliver(false) }
-            .show()
+        }
+        input.setOnEditorActionListener { _, actionId, _ ->
+            if (actionId == EditorInfo.IME_ACTION_DONE) {
+                btnOk.performClick()
+                true
+            } else false
+        }
+        // بسته شدن دیالوگ بدون دکمه (انصراف/کلید بازگشت/لمس بیرون) نیز باید نتیجه «انصراف» را بدهد
+        dialog.setOnDismissListener {
+            if (!deliveringReset && !settled) deliver(false)
+        }
+        dialog.setOnShowListener {
+            input.requestFocus()
+            dialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE)
+        }
+        dialog.show()
     }
 
     /** نمایش خوانا برای مدت قفل (ثانیه/دقیقه با ارقام فارسی) */
@@ -304,56 +355,84 @@ object ParentalAuth {
         onResult: (Boolean) -> Unit
     ) {
         var settled = false
-        var saving = false
         fun deliver(ok: Boolean) {
             if (settled) return
             settled = true
             onResult(ok)
         }
         val dialogView = activity.layoutInflater.inflate(R.layout.dialog_pin_set, null)
+        val title = dialogView.findViewById<TextView>(R.id.txtSetPinTitle)
+        val message = dialogView.findViewById<TextView>(R.id.txtSetPinMessage)
+        val firstLayout = dialogView.findViewById<TextInputLayout>(R.id.pinNewLayout)
+        val secondLayout = dialogView.findViewById<TextInputLayout>(R.id.pinConfirmLayout)
         val first = dialogView.findViewById<TextInputEditText>(R.id.pinNewInput)
         val second = dialogView.findViewById<TextInputEditText>(R.id.pinConfirmInput)
+        val btnOk = dialogView.findViewById<MaterialButton>(R.id.btnPinSetConfirm)
+        val btnCancel = dialogView.findViewById<MaterialButton>(R.id.btnPinSetCancel)
+        title.text = activity.displayAppName()
+        message.text = activity.getString(messageRes)
 
-        MaterialAlertDialogBuilder(activity)
-            .setTitle(activity.displayAppName())
-            .setMessage(messageRes)
+        val dialog = MaterialAlertDialogBuilder(activity)
             .setView(dialogView)
             .setCancelable(true)
-            .setPositiveButton(android.R.string.ok) { _, _ ->
-                val a = first.text?.toString().orEmpty()
-                val b = second.text?.toString().orEmpty()
-                when {
-                    a.length < 4 -> {
-                        Ui.message(activity, R.string.pin_too_short)
-                        deliver(false)
-                    }
-                    a != b -> {
-                        Ui.message(activity, R.string.pin_mismatch)
-                        deliver(false)
-                    }
-                    else -> {
-                        saving = true
-                        activity.lifecycleScope.launch {
-                            val ok = try {
-                                withContext(Dispatchers.IO) { settings.setPin(a) }
-                                true
-                            } catch (e: Exception) {
-                                false
-                            }
-                            if (ok) {
-                                ParentalGate.unlock()
-                                Ui.message(activity, R.string.pin_set)
-                                deliver(true)
-                            } else {
-                                deliver(false)
-                            }
+            .create()
+        var busy = false
+        btnCancel.setOnClickListener { dialog.dismiss() }
+        btnOk.setOnClickListener {
+            if (busy) return@setOnClickListener
+            val a = first.text?.toString().orEmpty()
+            val b = second.text?.toString().orEmpty()
+            firstLayout.error = null
+            secondLayout.error = null
+            when {
+                a.length < 4 -> {
+                    firstLayout.error = activity.getString(R.string.pin_too_short)
+                    first.requestFocus()
+                }
+                a != b -> {
+                    secondLayout.error = activity.getString(R.string.pin_mismatch)
+                    second.requestFocus()
+                }
+                else -> {
+                    busy = true
+                    btnOk.isEnabled = false
+                    activity.lifecycleScope.launch {
+                        val ok = try {
+                            withContext(Dispatchers.IO) { settings.setPin(a) }
+                            true
+                        } catch (e: Exception) {
+                            false
+                        }
+                        if (activity.isFinishing || activity.isDestroyed || settled) {
+                            if (!settled) deliver(false)
+                            return@launch
+                        }
+                        if (ok) {
+                            ParentalGate.unlock()
+                            Ui.message(activity, R.string.pin_set)
+                            deliver(true)
+                            dialog.dismiss()
+                        } else {
+                            busy = false
+                            btnOk.isEnabled = true
+                            Ui.message(activity, R.string.pin_save_failed)
                         }
                     }
                 }
             }
-            .setNegativeButton(android.R.string.cancel) { _, _ -> deliver(false) }
-            // همانند دیالوگ رمز: بسته شدن بدون دکمه نباید نتیجه را معلق بگذارد
-            .setOnDismissListener { if (!saving) deliver(false) }
-            .show()
+        }
+        second.setOnEditorActionListener { _, actionId, _ ->
+            if (actionId == EditorInfo.IME_ACTION_DONE) {
+                btnOk.performClick()
+                true
+            } else false
+        }
+        // همانند دیالوگ رمز: بسته شدن بدون دکمه نباید نتیجه را معلق بگذارد
+        dialog.setOnDismissListener { if (!settled) deliver(false) }
+        dialog.setOnShowListener {
+            first.requestFocus()
+            dialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE)
+        }
+        dialog.show()
     }
 }

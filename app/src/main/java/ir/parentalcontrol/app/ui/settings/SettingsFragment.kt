@@ -3,11 +3,14 @@ package ir.parentalcontrol.app.ui.settings
 import android.Manifest
 import android.content.ClipData
 import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
+import android.content.SharedPreferences
 import android.graphics.Typeface
 import android.os.Build
 import android.os.Bundle
 import android.view.View
+import android.view.ViewGroup
 import android.widget.Button
 import android.widget.CheckBox
 import android.widget.EditText
@@ -56,6 +59,16 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
     private val pendingAccess = java.util.ArrayDeque<SettingsAccess>()
     private var awaitingSettingsReturn = false
 
+    /** وضعیت باز/بسته بودن دسته‌های تنظیمات (نمای جمع‌وجور برای گوشی فرزند) */
+    private lateinit var categoryPrefs: SharedPreferences
+    private val categoryContent = HashMap<Int, List<View>>()
+    private val categoryHeaders = HashMap<Int, TextView>()
+    private val categoryTitleRes = HashMap<Int, Int>()
+    private val categoryExpanded = HashMap<Int, Boolean>()
+    private val controlByViewId: Map<Int, SettingsControl> by lazy {
+        SettingsControl.values().associateBy { controlViewId(it) }
+    }
+
     /** درخواست مجوز اعلان‌ها (Android 13+) — باید قبل از ساخت فرگمنت ثبت شود */
     private val notifPermission =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) {
@@ -76,6 +89,7 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         settings = SettingsStore(requireContext())
+        setupCollapsibleCategories(view)
 
         view.findViewById<Button>(R.id.btnSettingsBack).setOnClickListener {
             requireActivity().finish()
@@ -132,9 +146,10 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
 
         SectionHelp.bind(
             v,
-            "settings",
+            "settings_v2",
             R.string.help_settings_title,
-            R.string.help_settings_body
+            R.string.help_settings_body,
+            defaultExpanded = false
         )
 
         // دسته‌بندی و مدیریت کنترل‌های تنظیمات
@@ -224,6 +239,11 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
             setOnClickListener { requestRoleChange() }
         }
 
+        v.findViewById<Button>(R.id.btnChildReportView).setOnClickListener {
+            startActivity(
+                Intent(requireContext(), ir.parentalcontrol.app.screen.ParentReportsActivity::class.java)
+            )
+        }
         v.findViewById<Button>(R.id.btnGuide).setOnClickListener {
             startActivity(Intent(requireContext(), GuideActivity::class.java))
         }
@@ -266,9 +286,18 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
 
     // ---------- دسته‌بندی و مدیریت کنترل‌های تنظیمات ----------
 
-    private fun enabledControlIds(): Set<String> =
-        if (settings.hasSavedControls) settings.enabledControls
-        else SettingsControl.defaultEnabled()
+    private fun enabledControlIds(): Set<String> {
+        if (!settings.hasSavedControls) return SettingsControl.defaultEnabled()
+        val saved = settings.enabledControls
+        if (!settings.controlsMigratedV2) {
+            // کنترل‌های جدید در نسخه‌های بعدی به‌طور پیش‌فرض به فهرست ذخیره‌شده اضافه می‌شوند
+            val migrated = saved + SettingsControl.CHILD_REPORT.id
+            settings.enabledControls = migrated
+            settings.controlsMigratedV2 = true
+            return migrated
+        }
+        return saved
+    }
 
     private fun controlViewId(control: SettingsControl): Int = when (control) {
         SettingsControl.MONITORING -> R.id.ctrlMonitoring
@@ -292,6 +321,7 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
         SettingsControl.CHILDREN -> R.id.ctrlChildren
         SettingsControl.PHOTO_GALLERY -> R.id.ctrlPhotoGallery
         SettingsControl.AUTO_SCREENSHOT -> R.id.ctrlAutoScreenshot
+        SettingsControl.CHILD_REPORT -> R.id.ctrlChildReport
         SettingsControl.RECORDER -> R.id.ctrlRecorder
         SettingsControl.GUIDE -> R.id.ctrlGuide
         SettingsControl.STORAGE -> R.id.ctrlStorage
@@ -307,20 +337,87 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
         SettingsCategory.TOOLS_DATA -> R.id.catTools
     }
 
-    /** نمایش/پنهان‌کردن کنترل‌ها و دسته‌ها بر اساس انتخاب والدین */
+    /** آماده‌سازی دسته‌های تاشو (Accordion) برای نمای خلوت‌تر تنظیمات */
+    private fun setupCollapsibleCategories(v: View) {
+        if (categoryContent.isNotEmpty()) return
+        categoryPrefs = requireContext()
+            .getSharedPreferences("ui_settings_categories", Context.MODE_PRIVATE)
+        val cats = listOf(
+            R.id.catMonitoring to R.string.settings_cat_monitoring,
+            R.id.catAppearance to R.string.settings_cat_appearance,
+            R.id.catSecurity to R.string.settings_cat_security,
+            R.id.catPermissions to R.string.settings_cat_permissions,
+            R.id.catLive to R.string.settings_cat_live,
+            R.id.catTools to R.string.settings_cat_tools
+        )
+        val dp = resources.displayMetrics.density
+        cats.forEach { (catId, titleRes) ->
+            val container = v.findViewById<ViewGroup>(catId) ?: return@forEach
+            if (container.childCount < 2) return@forEach
+            val header = container.getChildAt(0) as? TextView ?: return@forEach
+            val content = (1 until container.childCount).map { container.getChildAt(it) }
+            categoryContent[catId] = content
+            categoryHeaders[catId] = header
+            categoryTitleRes[catId] = titleRes
+            categoryExpanded[catId] = categoryPrefs.getBoolean("cat_$catId", false)
+            header.layoutParams = header.layoutParams.apply {
+                width = ViewGroup.LayoutParams.MATCH_PARENT
+            }
+            header.setPadding(0, (10 * dp).toInt(), 0, (10 * dp).toInt())
+            header.isClickable = true
+            header.setOnClickListener {
+                val next = !(categoryExpanded[catId] ?: false)
+                categoryExpanded[catId] = next
+                categoryPrefs.edit().putBoolean("cat_$catId", next).apply()
+                applyControlsVisibility()
+            }
+            updateCategoryHeader(catId)
+        }
+    }
+
+    private fun updateCategoryHeader(catId: Int) {
+        val header = categoryHeaders[catId] ?: return
+        val titleRes = categoryTitleRes[catId] ?: return
+        val expanded = categoryExpanded[catId] ?: false
+        val title = getString(titleRes)
+        header.text = title + "  " + if (expanded) "▲" else "▼"
+        header.contentDescription = getString(
+            if (expanded) R.string.category_collapse else R.string.category_expand,
+            title
+        )
+    }
+
+    /** نمایش/پنهان‌کردن کنترل‌ها و دسته‌ها بر اساس انتخاب والدین و وضعیت باز بودن دسته */
     private fun applyControlsVisibility() {
         val v = view ?: return
         val enabled = enabledControlIds()
-        SettingsControl.values().forEach { control ->
-            v.findViewById<View>(controlViewId(control))?.visibility =
-                if (control.id in enabled) View.VISIBLE else View.GONE
-        }
         SettingsCategory.values().forEach { category ->
-            val anyVisible = SettingsControl.values().any {
+            val catId = categoryViewId(category)
+            val anyEnabled = SettingsControl.values().any {
                 it.category == category && it.id in enabled
             }
-            v.findViewById<View>(categoryViewId(category))?.visibility =
-                if (anyVisible) View.VISIBLE else View.GONE
+            val container = v.findViewById<View>(catId) ?: return@forEach
+            container.visibility = if (anyEnabled) View.VISIBLE else View.GONE
+            updateCategoryHeader(catId)
+            val expanded = categoryExpanded[catId] ?: true
+            val content = categoryContent[catId]
+            if (content != null) {
+                content.forEach { child ->
+                    val control = controlByViewId[child.id]
+                    child.visibility = when {
+                        !expanded -> View.GONE
+                        control != null -> if (control.id in enabled) View.VISIBLE else View.GONE
+                        else -> View.VISIBLE
+                    }
+                }
+            } else {
+                SettingsControl.values()
+                    .filter { it.category == category }
+                    .forEach { control ->
+                        v.findViewById<View>(controlViewId(control))?.visibility =
+                            if (control.id in enabled) View.VISIBLE else View.GONE
+                    }
+            }
         }
     }
 
@@ -388,6 +485,7 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
         dialog.getButton(android.content.DialogInterface.BUTTON_POSITIVE)?.setOnClickListener {
             val newlyAdded = selected - current
             settings.enabledControls = selected
+            settings.controlsMigratedV2 = true
             applyControlsVisibility()
             updateControlsSummary()
             refreshPermissionStatuses()

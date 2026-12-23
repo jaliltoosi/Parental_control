@@ -77,6 +77,7 @@ enum class SettingsControl(
     PHOTO_GALLERY("photos", SettingsCategory.LIVE_SCREEN, R.string.ctrl_photo_gallery),
     AUTO_SCREENSHOT("auto_screenshot", SettingsCategory.LIVE_SCREEN, R.string.ctrl_auto_screenshot),
 
+    CHILD_REPORT("child_report", SettingsCategory.TOOLS_DATA, R.string.ctrl_child_report),
     RECORDER(
         "recorder", SettingsCategory.TOOLS_DATA, R.string.ctrl_recorder,
         listOf(SettingsAccess.MIC)

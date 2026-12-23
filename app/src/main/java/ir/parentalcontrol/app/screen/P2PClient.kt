@@ -157,8 +157,18 @@ object P2PClient {
         }
     }
 
-    /** آی‌پی IPv4 شبکهٔ Wi-Fi/محلی (نه داده همراه یا VPN) */
-    private fun localWifiIpv4(): String? {
+    /** فقط آی‌پی‌های خصوصی/محلی (یا loopback) برای اتصال مستقیم مجاز هستند؛ نه اینترنت */
+    fun isLocalHost(host: String): Boolean {
+        return try {
+            val addr = InetAddress.getByName(host)
+            addr.isSiteLocalAddress || addr.isLoopbackAddress
+        } catch (e: Exception) {
+            false
+        }
+    }
+
+    /** آی‌پی IPv4 شبکهٔ Wi-Fi/محلی/هات‌اسپات (نه داده همراه یا VPN)؛ در اینترنت همراه null است */
+    fun localWifiIpv4(): String? {
         try {
             for (nif in Collections.list(NetworkInterface.getNetworkInterfaces())) {
                 if (!nif.isUp || nif.isLoopback) continue

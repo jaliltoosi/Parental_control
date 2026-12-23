@@ -139,6 +139,11 @@ class SettingsStore(context: Context) {
     val hasSavedControls: Boolean
         get() = prefs.getBoolean(K_CONTROLS_SAVED, false)
 
+    /** یک‌بار مهاجرت افزودن کنترل‌های جدید (مثل گزارش عملکرد فرزند) به فهرست ذخیره‌شده */
+    var controlsMigratedV2: Boolean
+        get() = prefs.getBoolean(K_CONTROLS_MIGRATED_V2, false)
+        set(v) = prefs.putBoolean(K_CONTROLS_MIGRATED_V2, v)
+
     /** شناسهٔ کنترل‌هایی که باید در صفحهٔ تنظیمات نمایش داده شوند */
     var enabledControls: Set<String>
         get() = prefs.getStringSet(K_CONTROLS)
@@ -491,6 +496,7 @@ class SettingsStore(context: Context) {
         private const val K_CHILD_CONFIGS = "child_configs"
         private const val K_CONTROLS = "settings_controls"
         private const val K_CONTROLS_SAVED = "settings_controls_saved"
+        private const val K_CONTROLS_MIGRATED_V2 = "settings_controls_migrated_v2"
 
         /** اندیس حالت مخفی کامل: بدون آیکون، اعلان دائمی، کارت برنامه‌های اخیر و کاشی تنظیمات سریع */
         const val LAUNCHER_HIDDEN_INDEX = 5

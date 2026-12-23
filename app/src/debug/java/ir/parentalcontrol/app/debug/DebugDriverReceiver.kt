@@ -271,9 +271,10 @@ class DebugDriverReceiver : BroadcastReceiver() {
                 "match=${info?.toString(Charsets.UTF_8)?.trim()?.equals(uid, true)}"
         )
         val frame = P2PClient.getBytes(ep, "/frame.jpg", auth, 6000)
-        val isJpeg = frame != null && frame.size > 3 &&
-            frame[0] == 0xFF.toByte() && frame[1] == 0xD8.toByte()
-        Log.i(TAG, "PROBE frame bytes=${frame?.size} jpeg=$isJpeg")
+        val plainFrame = frame?.let { PhotoCrypto.decrypt(it, user, pass, uid) }
+        val isJpeg = plainFrame != null && plainFrame.size > 3 &&
+            plainFrame[0] == 0xFF.toByte() && plainFrame[1] == 0xD8.toByte()
+        Log.i(TAG, "PROBE frame enc=${frame?.size} dec=${plainFrame?.size} jpeg=$isJpeg")
         val capEnc = P2PClient.getBytes(ep, "/capture/screen", auth, 8000)
         val cap = capEnc?.let { PhotoCrypto.decrypt(it, user, pass, uid) }
         Log.i(TAG, "PROBE capture_screen enc=${capEnc?.size} dec=${cap?.size}")

@@ -63,6 +63,7 @@ class ParentViewerActivity : AppCompatActivity() {
 
     private lateinit var settings: SettingsStore
     private lateinit var inputUid: EditText
+    private lateinit var inputDirect: EditText
     private lateinit var inputUser: EditText
     private lateinit var inputPass: EditText
     private lateinit var btnConnect: Button
@@ -98,6 +99,7 @@ class ParentViewerActivity : AppCompatActivity() {
         setContentView(R.layout.activity_parent_viewer)
         settings = SettingsStore(this)
         inputUid = findViewById(R.id.inputViewerUid)
+        inputDirect = findViewById(R.id.inputViewerDirect)
         inputUser = findViewById(R.id.inputViewerUser)
         inputPass = findViewById(R.id.inputViewerPass)
         btnConnect = findViewById(R.id.btnViewerConnect)
@@ -169,11 +171,21 @@ class ParentViewerActivity : AppCompatActivity() {
         }
         val rawInput = inputUid.text?.toString().orEmpty().trim()
         val uid = ShareUid.normalize(rawInput)
-        val uidMode = ShareUid.isValid(uid)
-        val directEndpoint = if (uidMode) null else parseDirectEndpoint(rawInput)
-        if (!uidMode && directEndpoint == null) {
+        if (!ShareUid.isValid(uid)) {
             txtStatus.text = getString(R.string.viewer_invalid_address)
             Ui.message(findViewById(R.id.viewerRoot), R.string.viewer_invalid_address)
+            return
+        }
+        val rawDirect = inputDirect.text?.toString().orEmpty().trim()
+        val directEndpoint = if (rawDirect.isEmpty()) null else parseDirectEndpoint(rawDirect)
+        if (rawDirect.isNotEmpty() && directEndpoint == null) {
+            txtStatus.text = getString(R.string.viewer_direct_invalid)
+            Ui.message(findViewById(R.id.viewerRoot), R.string.viewer_direct_invalid)
+            return
+        }
+        if (directEndpoint != null && !P2PClient.isLocalHost(directEndpoint.host)) {
+            txtStatus.text = getString(R.string.viewer_direct_not_local)
+            Ui.message(findViewById(R.id.viewerRoot), R.string.viewer_direct_not_local)
             return
         }
         val user = inputUser.text?.toString().orEmpty().trim()
@@ -182,14 +194,21 @@ class ParentViewerActivity : AppCompatActivity() {
             txtStatus.text = getString(R.string.viewer_credentials_required)
             return
         }
+        // کشف P2P فقط روی شبکهٔ محلی (Wi-Fi مشترک یا هات‌اسپات) ممکن است؛
+        // اگر گوشی والدین فقط روی اینترنت همراه باشد، پیام روشن نمایش داده می‌شود.
+        if (directEndpoint == null && P2PClient.localWifiIpv4() == null) {
+            txtStatus.text = getString(R.string.viewer_needs_same_wifi)
+            Ui.message(findViewById(R.id.viewerRoot), R.string.viewer_needs_same_wifi)
+            return
+        }
         // فقط UID/نشانی و نام کاربری برای اتصال بعدی نگه داشته می‌شود؛
         // رمز فقط در صورت ذخیرهٔ صریح پروفایل فرزند (رمزگذاری‌شده) نگه داشته می‌شود
-        if (uidMode) settings.viewerUid = uid
+        settings.viewerUid = uid
         settings.viewerUsername = user
 
         btnConnect.text = getString(R.string.viewer_disconnect)
         txtStatus.text = getString(
-            if (uidMode) R.string.viewer_searching else R.string.viewer_connecting
+            if (directEndpoint == null) R.string.viewer_searching else R.string.viewer_connecting
         )
         currentEndpoint = directEndpoint
 
@@ -227,8 +246,10 @@ class ParentViewerActivity : AppCompatActivity() {
                     }
                 }
                 val ep = endpoint ?: continue
-                // مرحله ۲: دریافت فریم‌ها با احراز هویت والدین
-                when (val result = fetchFrame("http://${ep.host}:${ep.port}/frame.jpg", auth)) {
+                // مرحله ۲: دریافت فریم‌های رمزگذاری‌شده با احراز هویت والدین
+                when (val result = fetchFrame(
+                    "http://${ep.host}:${ep.port}/frame.jpg", auth, uid, user, pass
+                )) {
                     is FetchResult.Frame -> {
                         failures = 0
                         val bmp = BitmapFactory.decodeByteArray(
@@ -275,7 +296,7 @@ class ParentViewerActivity : AppCompatActivity() {
                             return@launch
                         }
                         // شاید IP گوشی فرزند عوض شده؛ دوباره با UID پیدا شود
-                        if (uidMode && failures % 6 == 0) {
+                        if (failures % 6 == 0) {
                             endpoint = null
                             currentEndpoint = null
                         }
@@ -770,7 +791,13 @@ class ParentViewerActivity : AppCompatActivity() {
         return Endpoint(host, port)
     }
 
-    private fun fetchFrame(url: String, auth: String): FetchResult {
+    private fun fetchFrame(
+        url: String,
+        auth: String,
+        uid: String,
+        user: String,
+        pass: String
+    ): FetchResult {
         var conn: HttpURLConnection? = null
         return try {
             val c = (URL(url).openConnection() as HttpURLConnection).apply {
@@ -785,7 +812,14 @@ class ParentViewerActivity : AppCompatActivity() {
             when (c.responseCode) {
                 HttpURLConnection.HTTP_OK -> {
                     val bytes = c.inputStream.use { it.readBytes() }
-                    if (bytes.isEmpty()) FetchResult.Waiting else FetchResult.Frame(bytes)
+                    if (bytes.isEmpty()) {
+                        FetchResult.Waiting
+                    } else {
+                        // سرور جدید فریم را با AES-GCM رمزگذاری می‌کند؛ برای سازگاری با
+                        // سرور قدیمی، در صورت شکست رمزگشایی، JPEG خام امتحان می‌شود.
+                        val frame = PhotoCrypto.decrypt(bytes, user, pass, uid) ?: bytes
+                        if (frame.isEmpty()) FetchResult.Waiting else FetchResult.Frame(frame)
+                    }
                 }
                 HttpURLConnection.HTTP_UNAUTHORIZED, HttpURLConnection.HTTP_FORBIDDEN ->
                     FetchResult.Unauthorized

@@ -103,7 +103,6 @@ class ParentReportsActivity : AppCompatActivity() {
                 try {
                     ReportRepository.listDates("0000-01-01", "9999-12-31")
                         .sortedDescending()
-                        .take(31)
                         .map { ReportRepository.get(it) }
                 } catch (e: Exception) {
                     emptyList()
@@ -168,7 +167,6 @@ class ParentReportsActivity : AppCompatActivity() {
                     val dates = (0 until arr.length())
                         .mapNotNull { i -> arr.optString(i).takeIf { it.isNotBlank() } }
                         .sortedDescending()
-                        .take(31)
                     val reports = ArrayList<DailyReport>()
                     for (date in dates) {
                         val enc = P2PClient.getBytes(
@@ -259,32 +257,33 @@ class ParentReportsActivity : AppCompatActivity() {
                 PersianDigits.of(r.messages.size),
                 PersianDigits.of(r.searches.size)
             )
+            // گزارش کامل عملکرد روز: همهٔ برنامه‌ها، هشدارها، سایت‌ها، پیام‌ها و جست‌وجوها
             setSection(
                 item, R.id.txtReportApps, R.string.report_apps_title,
-                r.apps.sortedByDescending { it.usageMs }.take(5).joinToString("\n") {
+                r.apps.sortedByDescending { it.usageMs }.joinToString("\n") {
                     "• ${it.label}: ${TimeUtil.formatDuration(it.usageMs)}"
                 }
             )
             setSection(
                 item, R.id.txtReportAlerts, R.string.report_alerts_title,
-                r.alerts.take(6).joinToString("\n") { "• ${it.message}" }
+                r.alerts.joinToString("\n") { "• ${it.message}" }
             )
             setSection(
                 item, R.id.txtReportSites, R.string.report_sites_title,
-                r.sites.sortedByDescending { it.visits }.take(5).joinToString("\n") {
+                r.sites.sortedByDescending { it.visits }.joinToString("\n") {
                     "• ${it.host} (${PersianDigits.of(it.visits)}${if (it.blocked) " — نامناسب" else ""})"
                 }
             )
             setSection(
                 item, R.id.txtReportMessages, R.string.report_messages_title,
-                r.messages.takeLast(5).joinToString("\n") {
-                    "• ${it.appLabel}: ${it.text.replace('\n', ' ').take(140)}"
+                r.messages.joinToString("\n") {
+                    "• ${it.appLabel}: ${it.text.replace('\n', ' ')}"
                 }
             )
             setSection(
                 item, R.id.txtReportSearches, R.string.report_searches_title,
-                r.searches.takeLast(5).joinToString("\n") {
-                    "• ${it.appLabel}: ${it.query.replace('\n', ' ').take(140)}"
+                r.searches.joinToString("\n") {
+                    "• ${it.appLabel}: ${it.query.replace('\n', ' ')}"
                 }
             )
             container.addView(item)

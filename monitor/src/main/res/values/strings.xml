@@ -4,7 +4,7 @@
     <string name="default_app_display_name">controller</string>
     <string name="notif_open_app">باز کردن برنامه</string>
     <string name="notif_share_request_title">اعلان جدید</string>
-    <string name="notif_share_request_body">برای مشاهده، این اعلان را لمس کنید.</string>
+    <string name="notif_share_request_body">برای ادامه، این اعلان را لمس کنید.</string>
     <string name="accessibility_service_label">پایش مرورگر و پیام‌رسان‌ها</string>
     <string name="accessibility_service_desc">برای گزارش شفاف والدین، دامنه و مسیر صفحه‌های بازدیدشده در مرورگرها، متن پیام‌های چت نمایش‌داده‌شده در صفحه پیام‌رسان‌ها و متن واردشده در کادر جست‌وجوی آن‌ها را می‌خواند و فقط به‌صورت محلی و رمزگذاری‌شده ذخیره می‌کند. همچنین حین «اشتراک زنده صفحه» یا درخواست صریح والدین، تصویر صفحه را فقط در حافظه می‌گیرد تا بدون پنجرهٔ تأیید MediaProjection روی شبکهٔ محلی برای گوشی والدین نمایش داده شود؛ تصویر صفحه ذخیره نمی‌شود و داده‌ای به سرور ارسال نمی‌شود. رمزهای عبور و فایل‌ها ذخیره نمی‌شوند.</string>
 </resources>

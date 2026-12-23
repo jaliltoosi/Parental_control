@@ -171,7 +171,7 @@ class MonitorService : Service() {
     }
 
     private fun statusText(settings: SettingsStore): String =
-        if (settings.isHiddenMode) "" else "سرویس پایش فعال است"
+        if (settings.isHiddenMode || settings.isChildRole) "" else "سرویس پایش فعال است"
 
     private fun updateNotification(text: String) {
         val nm = getSystemService(android.app.NotificationManager::class.java) ?: return
@@ -180,8 +180,9 @@ class MonitorService : Service() {
 
     private fun buildNotification(text: String): android.app.Notification {
         val settings = SettingsStore(this)
-        if (settings.isHiddenMode) {
-            // لایه دفاعی: اگر در حالت مخفی به هر دلیلی سرویس شروع شد، اعلان بی‌صدا و بدون متن باشد
+        if (settings.isHiddenMode || settings.isChildRole) {
+            // در نسخهٔ فرزند اعلان دائمی فقط عنوان خنثی برنامه را دارد تا عبارت
+            // «سرویس پایش فعال است» یا وضعیت اشتراک زنده دیده نشود.
             return NotificationCompat.Builder(this, AlertManager.CHANNEL_MONITOR_HIDDEN)
                 .setSmallIcon(ir.parentalcontrol.core.R.drawable.ic_stat_alert)
                 .setContentTitle(AlertManager.displayName(this))

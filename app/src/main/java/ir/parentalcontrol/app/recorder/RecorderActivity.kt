@@ -21,6 +21,7 @@ import ir.parentalcontrol.app.R
 import ir.parentalcontrol.app.ui.Ui
 import ir.parentalcontrol.app.util.applyDisplayNameToRecents
 import ir.parentalcontrol.app.util.displayAppName
+import ir.parentalcontrol.core.store.AesCipher
 import ir.parentalcontrol.core.time.PersianDigits
 import ir.parentalcontrol.core.time.TimeUtil
 import kotlinx.coroutines.Dispatchers
@@ -36,9 +37,11 @@ import java.util.Locale
  *
  * حریم خصوصی:
  *  - فقط با لمس دکمه «شروع ضبط» فعال می‌شود؛ هیچ ضبط خودکار/پنهانی وجود ندارد.
- *  - فایل‌ها در filesDir/recordings ذخیره می‌شوند: فضای خصوصی برنامه که
- *    هیچ برنامه دیگری بدون دسترسی روت به آن دسترسی ندارد (بدون MediaStore/حافظه عمومی).
- *  - نام فایل شامل تاریخ و ساعت: rec_20261205_203015.m4a
+ *  - فایل‌ها در filesDir/recordings با ارائهٔ AES-256-GCM و کلید AndroidKeyStore
+ *    به‌صورت رمزگذاری‌شده (پسوند .enc) ذخیره می‌شوند و برای پخش، موقتاً در حافظهٔ
+ *    خصوصی cache رمزگشایی می‌شوند؛ فضای خصوصی برنامه است و در حافظهٔ عمومی/گالری
+ *    نوشته نمی‌شود (بدون MediaStore).
+ *  - نام فایل شامل تاریخ و ساعت: rec_20261205_203015.enc
  */
 class RecorderActivity : AppCompatActivity() {
 
@@ -48,6 +51,9 @@ class RecorderActivity : AppCompatActivity() {
 
     private var player: MediaPlayer? = null
     private var playingPath: String? = null
+    private var recordingTemp: File? = null
+    private var recordingStamp: String? = null
+    private var playingTemp: File? = null
 
     private val timerHandler = Handler(Looper.getMainLooper())
     private val timerTick = object : Runnable {
@@ -120,7 +126,10 @@ class RecorderActivity : AppCompatActivity() {
     private fun startRecording() {
         if (isRecording) return
         val stamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
-        val file = File(recordingsDir(), "rec_$stamp.m4a")
+        // ضبط ابتدا در فایل موقت خصوصی انجام و بلافاصله پس از توقف با AES-256-GCM رمزگذاری می‌شود
+        cacheDir.listFiles { f -> f.isFile && (f.name.startsWith("rec_") || f.name.startsWith("play_")) }
+            ?.forEach { it.delete() }
+        val file = File(cacheDir, "rec_$stamp.m4a")
         try {
             val rec = if (Build.VERSION.SDK_INT >= 31) MediaRecorder(this) else MediaRecorder()
             rec.setAudioSource(MediaRecorder.AudioSource.MIC)
@@ -132,6 +141,8 @@ class RecorderActivity : AppCompatActivity() {
             rec.prepare()
             rec.start()
 
+            recordingTemp = file
+            recordingStamp = stamp
             recorder = rec
             isRecording = true
             startedAt = System.currentTimeMillis()
@@ -144,6 +155,8 @@ class RecorderActivity : AppCompatActivity() {
             timerHandler.postDelayed(timerTick, 1000)
         } catch (e: Exception) {
             file.delete()
+            recordingTemp = null
+            recordingStamp = null
             Ui.message(this, R.string.record_failed)
         }
     }
@@ -164,9 +177,39 @@ class RecorderActivity : AppCompatActivity() {
         timerHandler.removeCallbacks(timerTick)
         window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 
+        // رمزگذاری فایل موقت و ذخیره در فضای خصوصی با پسوند .enc (بدون نسخهٔ خام)
+        val temp = recordingTemp
+        val stamp = recordingStamp
+        recordingTemp = null
+        recordingStamp = null
+        var saved = true
+        if (temp != null) {
+            try {
+                if (temp.exists() && temp.length() > 0 && stamp != null) {
+                    val encrypted = AesCipher.encrypt(temp.readBytes())
+                    val out = File(recordingsDir(), "rec_$stamp.enc")
+                    val tmpOut = File(recordingsDir(), "rec_$stamp.enc.tmp")
+                    tmpOut.writeBytes(encrypted)
+                    if (!tmpOut.renameTo(out)) {
+                        out.writeBytes(encrypted)
+                        tmpOut.delete()
+                    }
+                }
+            } catch (e: Exception) {
+                saved = false
+            } finally {
+                try {
+                    temp.delete()
+                } catch (e: Exception) {
+                    // نادیده
+                }
+            }
+        }
         findViewById<Button>(R.id.btnToggleRecord).text = getString(R.string.record_start)
         findViewById<TextView>(R.id.txtRecordStatus).text = getString(R.string.recorder_idle)
-        if (!silent) Ui.message(this, R.string.record_saved)
+        if (!silent) {
+            Ui.message(this, if (saved) R.string.record_saved else R.string.record_failed)
+        }
         refreshList()
     }
 
@@ -179,9 +222,13 @@ class RecorderActivity : AppCompatActivity() {
             return
         }
         stopPlayback()
+        var temp: File? = null
         try {
+            val plain = AesCipher.decrypt(file.readBytes())
+            temp = File(cacheDir, "play_${System.nanoTime()}.m4a")
+            temp.writeBytes(plain)
             val mp = MediaPlayer()
-            mp.setDataSource(file.absolutePath)
+            mp.setDataSource(temp.absolutePath)
             mp.setOnCompletionListener {
                 stopPlayback()
                 adapter.notifyPlayingChanged(null)
@@ -194,9 +241,15 @@ class RecorderActivity : AppCompatActivity() {
             mp.prepareAsync()
             mp.setOnPreparedListener { it.start() }
             player = mp
+            playingTemp = temp
             playingPath = file.absolutePath
             adapter.notifyPlayingChanged(file.absolutePath)
         } catch (e: Exception) {
+            try {
+                temp?.delete()
+            } catch (ignored: Exception) {
+                // نادیده
+            }
             Ui.message(this, R.string.play_failed)
         }
     }
@@ -209,6 +262,12 @@ class RecorderActivity : AppCompatActivity() {
         }
         player = null
         playingPath = null
+        try {
+            playingTemp?.delete()
+        } catch (e: Exception) {
+            // نادیده
+        }
+        playingTemp = null
     }
 
     // ---------- حذف ----------
@@ -234,7 +293,8 @@ class RecorderActivity : AppCompatActivity() {
     private fun refreshList() {
         lifecycleScope.launch {
             val files = withContext(Dispatchers.IO) {
-                recordingsDir().listFiles { f -> f.isFile && f.name.endsWith(".m4a") }
+                migrateLegacyRecordings()
+                recordingsDir().listFiles { f -> f.isFile && f.name.endsWith(".enc") }
                     ?.sortedByDescending { it.lastModified() }
                     ?: emptyList()
             }
@@ -242,6 +302,26 @@ class RecorderActivity : AppCompatActivity() {
             findViewById<TextView>(R.id.txtEmptyRecordings).visibility =
                 if (files.isEmpty()) android.view.View.VISIBLE else android.view.View.GONE
         }
+    }
+
+    /** رمزگذاری یک‌بارهٔ ضبط‌های قدیمی (m4a خام) به فرمت رمزگذاری‌شدهٔ .enc */
+    private fun migrateLegacyRecordings() {
+        val dir = recordingsDir()
+        dir.listFiles { f -> f.isFile && f.name.endsWith(".m4a") }?.forEach { legacy ->
+            try {
+                val out = File(dir, legacy.name.removeSuffix(".m4a") + ".enc")
+                val tmp = File(dir, out.name + ".tmp")
+                tmp.writeBytes(AesCipher.encrypt(legacy.readBytes()))
+                if (tmp.renameTo(out)) legacy.delete() else tmp.delete()
+            } catch (e: Exception) {
+                // فایل خام/خراب دست‌نخورده می‌ماند تا در تلاش بعدی مهاجرت کند
+            }
+        }
+        // پاک‌سازی فایل‌های موقت رمزگشایی/ضبط جامانده از اجرای قبلی
+        cacheDir.listFiles { f ->
+            f.isFile && (f.name.startsWith("play_") ||
+                (f.name.startsWith("rec_") && f != recordingTemp))
+        }?.forEach { it.delete() }
     }
 }
 
@@ -288,7 +368,7 @@ private class RecordingAdapter(
             "${TimeUtil.formatDateFa(TimeUtil.dayKey(file.lastModified()))} — " +
                 TimeUtil.formatTime(file.lastModified())
         holder.sub.text = buildString {
-            append(file.name)
+            append(file.name.removeSuffix(".enc"))
             append(" • ")
             append(PersianDigits.of(file.length() / 1024))
             append(" KB")

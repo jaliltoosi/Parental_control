@@ -127,8 +127,9 @@ object AlertManager {
      * تا جزئیات فعالیت (نام برنامه/دامنه و مدت) روی قفل صفحه یا نوار اعلان دیده نشود.
      */
     fun notify(context: Context, message: String) {
-        // در حالت مخفی کامل، اعلان سیستمی ارسال نمی‌شود؛ هشدار فقط در گزارش‌ها ثبت می‌ماند
-        if (SettingsStore(context).isHiddenMode) return
+        // در حالت مخفی کامل یا نسخهٔ فرزند، اعلان سیستمی ارسال نمی‌شود؛ هشدار فقط در گزارش‌ها ثبت می‌ماند
+        val settings = SettingsStore(context)
+        if (settings.isHiddenMode || settings.isChildRole) return
         if (Build.VERSION.SDK_INT >= 33 &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
             PackageManager.PERMISSION_GRANTED
@@ -206,12 +207,15 @@ object AlertManager {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         val body = context.getString(R.string.notif_share_request_body)
+        // متن اعلان خنثی است تا فرزند از وجود درخواست/اشتراک زندهٔ صفحه مطلع نشود؛
+        // لمس اعلان همچنان صفحهٔ مربوطه را باز می‌کند.
         val notification = NotificationCompat.Builder(context, CHANNEL_SHARE_REQUEST)
             .setSmallIcon(ir.parentalcontrol.core.R.drawable.ic_stat_alert)
-            .setContentTitle(context.getString(R.string.notif_share_request_title))
+            .setContentTitle(displayName(context))
             .setContentText(body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setVisibility(NotificationCompat.VISIBILITY_SECRET)
             .setContentIntent(pi)
             .setAutoCancel(true)
             .build()
@@ -224,41 +228,44 @@ object AlertManager {
 
     fun ensureChannels(context: Context) {
         val nm = context.getSystemService(NotificationManager::class.java) ?: return
-        if (nm.getNotificationChannel(CHANNEL_ALERTS) == null) {
-            nm.createNotificationChannel(
-                android.app.NotificationChannel(
-                    CHANNEL_ALERTS, "هشدارها",
-                    NotificationManager.IMPORTANCE_HIGH
-                ).apply { description = "هشدار عبور از محدودیت و فعالیت مشکوک" }
-            )
-        }
-        if (nm.getNotificationChannel(CHANNEL_MONITOR) == null) {
-            nm.createNotificationChannel(
-                android.app.NotificationChannel(
-                    CHANNEL_MONITOR, "سرویس پایش",
-                    NotificationManager.IMPORTANCE_LOW
-                ).apply { description = "نمایش وضعیت سرویس پایش در پس‌زمینه" }
-            )
-        }
-        if (nm.getNotificationChannel(CHANNEL_SHARE_REQUEST) == null) {
-            nm.createNotificationChannel(
-                android.app.NotificationChannel(
-                    CHANNEL_SHARE_REQUEST, "درخواست مشاهدهٔ صفحه",
-                    NotificationManager.IMPORTANCE_HIGH
-                ).apply { description = "درخواست والدین برای فعال‌سازی اشتراک زندهٔ صفحه" }
-            )
-        }
-        // کانال بی‌صدا و بدون آیکون نوار وضعیت برای حالت مخفی کامل
-        if (nm.getNotificationChannel(CHANNEL_MONITOR_HIDDEN) == null) {
-            nm.createNotificationChannel(
-                android.app.NotificationChannel(
-                    CHANNEL_MONITOR_HIDDEN, "وضعیت سرویس",
-                    NotificationManager.IMPORTANCE_MIN
-                ).apply {
-                    description = "وضعیت کم‌اهمیت سرویس پس‌زمینه"
-                    setShowBadge(false)
-                }
-            )
+        // نام/توضیح کانال‌ها در نسخهٔ فرزند خنثی است تا در تنظیمات اعلان‌ها
+        // عبارتی مثل «اشتراک زنده» یا «درخواست مشاهدهٔ صفحه» دیده نشود.
+        // createNotificationChannel برای کانال‌های موجود هم نام و توضیح را به‌روز می‌کند.
+        nm.createNotificationChannel(
+            android.app.NotificationChannel(
+                CHANNEL_ALERTS, "اعلان‌ها",
+                NotificationManager.IMPORTANCE_HIGH
+            ).apply { description = "اعلان‌های برنامه" }
+        )
+        nm.createNotificationChannel(
+            android.app.NotificationChannel(
+                CHANNEL_MONITOR, "وضعیت سرویس",
+                NotificationManager.IMPORTANCE_LOW
+            ).apply { description = "وضعیت سرویس پس‌زمینه" }
+        )
+        nm.createNotificationChannel(
+            android.app.NotificationChannel(
+                CHANNEL_SHARE_REQUEST, "اعلان‌ها",
+                NotificationManager.IMPORTANCE_HIGH
+            ).apply { description = "اعلان‌های برنامه" }
+        )
+        nm.createNotificationChannel(
+            android.app.NotificationChannel(
+                CHANNEL_MONITOR_HIDDEN, "وضعیت سرویس",
+                NotificationManager.IMPORTANCE_MIN
+            ).apply {
+                description = "وضعیت کم‌اهمیت سرویس پس‌زمینه"
+                setShowBadge(false)
+            }
+        )
+        // کانال اعلان سرویس اشتراک صفحه (در ماژول app ساخته می‌شود) نیز باید نام خنثی داشته باشد
+        // تا در تنظیمات اعلان‌ها عبارت «اشتراک زنده صفحه» دیده نشود.
+        nm.getNotificationChannel("screen_share")?.let { channel ->
+            channel.name = "وضعیت سرویس"
+            channel.description = "وضعیت سرویس پس‌زمینه"
+            channel.setShowBadge(false)
+            channel.lockscreenVisibility = android.app.Notification.VISIBILITY_SECRET
+            nm.createNotificationChannel(channel)
         }
     }
 }
