@@ -28,6 +28,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
     <!-- سرویس پیش‌زمینه دوربین برای عکس از راه دور در حین اشتراک زنده صفحه -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CAMERA" />
+    <!-- سرویس پیش‌زمینه میکروفون برای شنیدن زندهٔ صدای محیط (بدون ضبط) در حین اشتراک زنده -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
 
     <!-- نمایش فهرست برنامه‌های نصب‌شده بدون QUERY_ALL_PACKAGES -->
     <queries>
@@ -221,7 +223,7 @@
         <service
             android:name=".screen.ScreenShareService"
             android:exported="false"
-            android:foregroundServiceType="mediaProjection|camera"
+            android:foregroundServiceType="mediaProjection|camera|microphone"
             android:stopWithTask="true" />
 
         <provider

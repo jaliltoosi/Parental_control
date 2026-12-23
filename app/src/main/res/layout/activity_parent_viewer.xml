@@ -198,6 +198,16 @@
             android:textSize="11sp" />
     </LinearLayout>
 
+    <Button
+        android:id="@+id/btnLiveAudio"
+        style="?attr/materialButtonOutlinedStyle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:padding="6dp"
+        android:text="@string/viewer_listen_audio"
+        android:textSize="12sp" />
+
     <ImageView
         android:id="@+id/imgViewerFrame"
         android:layout_width="match_parent"

@@ -1,6 +1,9 @@
 package ir.parentalcontrol.app.screen
 
 import android.graphics.BitmapFactory
+import android.media.AudioAttributes
+import android.media.AudioFormat
+import android.media.AudioTrack
 import android.os.Bundle
 import android.util.Base64
 import android.widget.Button
@@ -18,6 +21,7 @@ import ir.parentalcontrol.core.store.PhotoMeta
 import ir.parentalcontrol.core.store.PhotoStore
 import ir.parentalcontrol.core.store.SettingsStore
 import ir.parentalcontrol.core.time.PersianDigits
+import ir.parentalcontrol.core.util.AudioCrypto
 import ir.parentalcontrol.core.util.PhotoCrypto
 import ir.parentalcontrol.core.util.ShareUid
 import kotlinx.coroutines.Dispatchers
@@ -30,6 +34,7 @@ import java.net.DatagramPacket
 import java.net.DatagramSocket
 import java.net.HttpURLConnection
 import java.net.Inet4Address
+import java.io.InputStream
 import java.net.InetAddress
 import java.net.NetworkInterface
 import java.net.SocketTimeoutException
@@ -74,6 +79,12 @@ class ParentViewerActivity : AppCompatActivity() {
     private var childName: String = ""
     private var childProfileId: String? = null
     private var configPushed = false
+    private lateinit var btnLiveAudio: Button
+    private var audioJob: Job? = null
+    @Volatile
+    private var audioPlaying = false
+    @Volatile
+    private var audioConn: HttpURLConnection? = null
 
     private sealed class FetchResult {
         class Frame(val bytes: ByteArray) : FetchResult()
@@ -107,6 +118,8 @@ class ParentViewerActivity : AppCompatActivity() {
         findViewById<Button>(R.id.btnPhotoGallery).setOnClickListener {
             startActivity(android.content.Intent(this, PhotoGalleryActivity::class.java))
         }
+        btnLiveAudio = findViewById(R.id.btnLiveAudio)
+        btnLiveAudio.setOnClickListener { toggleLiveAudio() }
 
         if (savedInstanceState == null) {
             val childId = intent.getStringExtra(EXTRA_CHILD_ID)
@@ -135,6 +148,7 @@ class ParentViewerActivity : AppCompatActivity() {
 
     override fun onStop() {
         super.onStop()
+        stopLiveAudio()
         stopViewing(clearStatus = false)
     }
 
@@ -187,7 +201,8 @@ class ParentViewerActivity : AppCompatActivity() {
             while (isActive) {
                 // مرحله ۱: پیدا کردن گوشی فرزند با UID در شبکه محلی
                 if (endpoint == null) {
-                    val found = discoverEndpoint(uid)
+                    val found = P2PClient.discover(uid, user, pass, attempts = 1)
+                        ?.let { Endpoint(it.host, it.port) }
                     if (found != null) {
                         endpoint = found
                         currentEndpoint = found
@@ -201,11 +216,11 @@ class ParentViewerActivity : AppCompatActivity() {
                         withContext(Dispatchers.Main) {
                             if (isActive) txtStatus.text = getString(R.string.viewer_not_found)
                         }
-                        if (failures >= 12) {
+                        if (failures >= 6) {
                             withContext(Dispatchers.Main) { resetConnectButton() }
                             return@launch
                         }
-                        delay(1200)
+                        delay(900)
                         continue
                     }
                 }
@@ -420,6 +435,152 @@ class ParentViewerActivity : AppCompatActivity() {
                 captureBusy = false
             }
         }
+    }
+
+    // ---------- شنیدن زندهٔ صدای محیط گوشی فرزند (فقط در حین اشتراک زنده، بدون ذخیره) ----------
+
+    private fun toggleLiveAudio() {
+        if (audioJob?.isActive == true) {
+            stopLiveAudio()
+            Ui.message(findViewById(R.id.viewerRoot), R.string.audio_stopped)
+            return
+        }
+        val ep = currentEndpoint
+        if (ep == null) {
+            Ui.message(findViewById(R.id.viewerRoot), R.string.viewer_connect_first)
+            return
+        }
+        val uid = ShareUid.normalize(inputUid.text?.toString().orEmpty())
+        if (!ShareUid.isValid(uid)) {
+            Ui.message(findViewById(R.id.viewerRoot), R.string.viewer_invalid_address)
+            return
+        }
+        val user = inputUser.text?.toString().orEmpty().trim()
+        val pass = inputPass.text?.toString().orEmpty()
+        if (user.isEmpty() || pass.isEmpty()) {
+            Ui.message(findViewById(R.id.viewerRoot), R.string.viewer_credentials_required)
+            return
+        }
+        audioPlaying = true
+        btnLiveAudio.text = getString(R.string.viewer_stop_audio)
+        Ui.message(findViewById(R.id.viewerRoot), R.string.audio_listening)
+        audioJob = lifecycleScope.launch(Dispatchers.IO) {
+            streamAudio(ep, uid, user, pass)
+        }
+    }
+
+    private fun stopLiveAudio() {
+        audioPlaying = false
+        try {
+            audioConn?.disconnect()
+        } catch (e: Exception) {
+            // نادیده
+        }
+        audioConn = null
+        audioJob?.cancel()
+        audioJob = null
+        if (::btnLiveAudio.isInitialized) {
+            btnLiveAudio.text = getString(R.string.viewer_listen_audio)
+        }
+    }
+
+    private suspend fun streamAudio(ep: Endpoint, uid: String, user: String, pass: String) {
+        val key = AudioCrypto.deriveKey(user, pass, uid)
+        var conn: HttpURLConnection? = null
+        var track: AudioTrack? = null
+        var failed = false
+        try {
+            val auth = "Basic " + Base64.encodeToString(
+                "$user:$pass".toByteArray(Charsets.UTF_8), Base64.NO_WRAP
+            )
+            val c = (URL("http://${ep.host}:${ep.port}/audio/stream").openConnection() as HttpURLConnection).apply {
+                connectTimeout = 3000
+                readTimeout = 8000
+                requestMethod = "GET"
+                useCaches = false
+                setRequestProperty("Authorization", auth)
+                setRequestProperty("Cache-Control", "no-store")
+            }
+            conn = c
+            audioConn = c
+            if (c.responseCode != HttpURLConnection.HTTP_OK) {
+                failed = true
+                return
+            }
+            val input = c.inputStream
+            val minBuf = AudioTrack.getMinBufferSize(
+                AudioCrypto.SAMPLE_RATE,
+                AudioFormat.CHANNEL_OUT_MONO,
+                AudioFormat.ENCODING_PCM_16BIT
+            )
+            val t = AudioTrack.Builder()
+                .setAudioAttributes(
+                    AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_MEDIA)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                        .build()
+                )
+                .setAudioFormat(
+                    AudioFormat.Builder()
+                        .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                        .setSampleRate(AudioCrypto.SAMPLE_RATE)
+                        .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
+                        .build()
+                )
+                .setBufferSizeInBytes(maxOf(minBuf, AudioCrypto.CHUNK_SIZE * 4))
+                .setTransferMode(AudioTrack.MODE_STREAM)
+                .build()
+            track = t
+            t.play()
+            val encBuf = ByteArray(AudioCrypto.ENCRYPTED_CHUNK_SIZE)
+            while (audioPlaying && !Thread.currentThread().isInterrupted) {
+                if (!readFully(input, encBuf)) break
+                val pcm = AudioCrypto.decryptChunk(key, encBuf) ?: break
+                t.write(pcm, 0, pcm.size)
+            }
+        } catch (e: Exception) {
+            if (audioPlaying) failed = true
+        } finally {
+            audioConn = null
+            try {
+                conn?.disconnect()
+            } catch (e: Exception) {
+                // نادیده
+            }
+            try {
+                track?.pause()
+                track?.flush()
+                track?.stop()
+            } catch (e: Exception) {
+                // نادیده
+            }
+            try {
+                track?.release()
+            } catch (e: Exception) {
+                // نادیده
+            }
+            val wasPlaying = audioPlaying
+            audioPlaying = false
+            audioJob = null
+            withContext(Dispatchers.Main) {
+                if (!isFinishing && !isDestroyed) {
+                    btnLiveAudio.text = getString(R.string.viewer_listen_audio)
+                    if (wasPlaying && failed) {
+                        Ui.message(findViewById(R.id.viewerRoot), R.string.audio_failed)
+                    }
+                }
+            }
+        }
+    }
+
+    private fun readFully(input: InputStream, buf: ByteArray): Boolean {
+        var off = 0
+        while (off < buf.size) {
+            val n = input.read(buf, off, buf.size - off)
+            if (n < 0) return false
+            off += n
+        }
+        return true
     }
 
     /** اعمال تنظیمات ذخیره‌شدهٔ والدین برای این فرزند در اولین اتصال P2P */

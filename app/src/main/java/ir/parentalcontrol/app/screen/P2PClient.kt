@@ -11,6 +11,8 @@ import java.net.NetworkInterface
 import java.net.SocketTimeoutException
 import java.net.URL
 import java.util.Collections
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicReference
 
 /**
  * کلاینت مستقیم نقطه‌به‌نقطه (P2P) روی شبکهٔ محلی Wi-Fi.
@@ -24,10 +26,28 @@ object P2PClient {
     fun authHeader(user: String, pass: String): String =
         "Basic " + Base64.encodeToString("$user:$pass".toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
 
-    /** پیدا کردن گوشی فرزند با UID در شبکهٔ محلی (چند تلاش کوتاه UDP Broadcast) */
-    fun discover(uid: String, attempts: Int = 4): Endpoint? {
+    /**
+     * پیدا کردن گوشی فرزند با UID در شبکهٔ محلی:
+     *  ۱) UDP Broadcast (سریع)
+     *  ۲) اگر Broadcast مسدود بود و نام کاربری/رمز داده شده باشد: اسکن مستقیم زیرشبکهٔ Wi-Fi
+     *     روی پورت سرویس و تأیید هویت با endpoint محافظت‌شدهٔ `/info`.
+     */
+    fun discover(
+        uid: String,
+        user: String? = null,
+        pass: String? = null,
+        attempts: Int = 4
+    ): Endpoint? {
         val normalized = ShareUid.normalize(uid)
         if (!ShareUid.isValid(normalized)) return null
+        discoverUdp(normalized, attempts)?.let { return it }
+        if (!user.isNullOrEmpty() && pass != null) {
+            return scanSubnet(normalized, user, pass)
+        }
+        return null
+    }
+
+    private fun discoverUdp(normalized: String, attempts: Int): Endpoint? {
         val targets = localBroadcastAddresses()
         if (targets.isEmpty()) return null
         val payload = ShareDiscovery.discoverPacket(normalized)
@@ -70,6 +90,92 @@ object P2PClient {
         } catch (e: Exception) {
             null
         }
+    }
+
+    /** اسکن /24 محلی روی پورت پیش‌فرض سرویس (8089) با تأیید UID از `/info` */
+    private fun scanSubnet(normalizedUid: String, user: String, pass: String): Endpoint? {
+        val localIp = localWifiIpv4() ?: return null
+        val prefix = localIp.substringBeforeLast('.', "")
+        if (prefix.isEmpty()) return null
+        val auth = authHeader(user, pass)
+        val found = AtomicReference<Endpoint?>(null)
+        val pool = Executors.newFixedThreadPool(48)
+        try {
+            for (i in 1..254) {
+                pool.execute {
+                    if (found.get() != null) return@execute
+                    val ep = Endpoint("$prefix.$i", ScreenShareService.DEFAULT_PORT)
+                    if (probeInfo(ep, auth, normalizedUid)) {
+                        found.compareAndSet(null, ep)
+                    }
+                }
+            }
+            val deadline = System.currentTimeMillis() + 3500
+            while (found.get() == null && System.currentTimeMillis() < deadline) {
+                try {
+                    Thread.sleep(40)
+                } catch (e: InterruptedException) {
+                    break
+                }
+            }
+        } catch (e: Exception) {
+            // نادیده
+        } finally {
+            pool.shutdownNow()
+        }
+        return found.get()
+    }
+
+    private fun probeInfo(endpoint: Endpoint, auth: String, normalizedUid: String): Boolean {
+        var conn: HttpURLConnection? = null
+        return try {
+            val c = (URL("http://${endpoint.host}:${endpoint.port}/info").openConnection() as HttpURLConnection).apply {
+                connectTimeout = 250
+                readTimeout = 400
+                requestMethod = "GET"
+                useCaches = false
+                setRequestProperty("Authorization", auth)
+                setRequestProperty("Cache-Control", "no-store")
+            }
+            conn = c
+            if (c.responseCode != HttpURLConnection.HTTP_OK) return false
+            val text = c.inputStream.use { input ->
+                val buf = ByteArray(64)
+                val n = input.read(buf)
+                if (n <= 0) "" else String(buf, 0, n, Charsets.US_ASCII).trim()
+            }
+            text.equals(normalizedUid, ignoreCase = true)
+        } catch (e: Exception) {
+            false
+        } finally {
+            try {
+                conn?.disconnect()
+            } catch (e: Exception) {
+                // نادیده
+            }
+        }
+    }
+
+    /** آی‌پی IPv4 شبکهٔ Wi-Fi/محلی (نه داده همراه یا VPN) */
+    private fun localWifiIpv4(): String? {
+        try {
+            for (nif in Collections.list(NetworkInterface.getNetworkInterfaces())) {
+                if (!nif.isUp || nif.isLoopback) continue
+                val name = nif.name.lowercase()
+                if (name.startsWith("rmnet") || name.startsWith("ccmni") ||
+                    name.startsWith("tun") || name.startsWith("dummy") ||
+                    name.startsWith("p2p")
+                ) continue
+                for (addr in Collections.list(nif.inetAddresses)) {
+                    if (addr is Inet4Address && !addr.isLoopbackAddress && addr.isSiteLocalAddress) {
+                        return addr.hostAddress
+                    }
+                }
+            }
+        } catch (e: Exception) {
+            // نادیده
+        }
+        return null
     }
 
     fun getBytes(endpoint: Endpoint, path: String, auth: String, readTimeoutMs: Int = 8000): ByteArray? {

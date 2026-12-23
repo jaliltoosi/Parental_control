@@ -14,8 +14,11 @@ import android.graphics.Bitmap
 import android.graphics.PixelFormat
 import android.hardware.display.DisplayManager
 import android.hardware.display.VirtualDisplay
+import android.media.AudioFormat
+import android.media.AudioRecord
 import android.media.Image
 import android.media.ImageReader
+import android.media.MediaRecorder
 import android.media.projection.MediaProjection
 import android.media.projection.MediaProjectionManager
 import android.net.ConnectivityManager
@@ -38,6 +41,7 @@ import ir.parentalcontrol.core.store.PhotoStore
 import ir.parentalcontrol.core.store.ReportCodec
 import ir.parentalcontrol.core.store.ReportRepository
 import ir.parentalcontrol.core.store.SettingsStore
+import ir.parentalcontrol.core.util.AudioCrypto
 import ir.parentalcontrol.core.util.PhotoCrypto
 import ir.parentalcontrol.core.util.ShareUid
 import ir.parentalcontrol.monitor.AlertManager
@@ -164,6 +168,9 @@ class ScreenShareService : Service() {
     private var lastAutoShotAt = 0L
     @Volatile
     private var autoShotBusy = false
+    private val audioLock = Any()
+    @Volatile
+    private var audioStreaming = false
 
     /** هر ۱۰ ثانیه بررسی می‌کند آیا زمان اسکرین‌شات خودکار (فقط در حین اشتراک زنده) رسیده است */
     private val autoShotTicker = object : Runnable {
@@ -545,8 +552,10 @@ class ScreenShareService : Service() {
             val isAutoShots = path == "/auto-shots/list" ||
                 path == "/auto-shots/get" || path == "/auto-shots/ack"
             val isConfigGet = method == "GET" && path == "/config/get"
-            if (!isConfigApplyPost && !isConfigGet &&
+            val isAudioStream = method == "GET" && path == "/audio/stream"
+            if (!isConfigApplyPost && !isConfigGet && !isAudioStream &&
                 !isCapture && !isReport && !isAutoShots &&
+                path != "/info" &&
                 path != "/frame.jpg" && path != "/frame" && path != "/"
             ) {
                 respond(socket, 404, "Not Found", null, null)
@@ -558,6 +567,18 @@ class ScreenShareService : Service() {
                     "unauthorized".toByteArray(Charsets.UTF_8),
                     "WWW-Authenticate: Basic realm=\"ParentalControl\"\r\n"
                 )
+                return
+            }
+            if (path == "/info") {
+                // تأیید هویت‌شدهٔ UID برای پیدا کردن گوشی در شبکه (حتی وقتی UDP Broadcast مسدود است)
+                respond(
+                    socket, 200, "OK", "text/plain; charset=utf-8",
+                    SettingsStore(this).shareUid.toByteArray(Charsets.UTF_8)
+                )
+                return
+            }
+            if (isAudioStream) {
+                handleAudioStream(socket, headers["authorization"])
                 return
             }
             if (isConfigApplyPost) {
@@ -810,6 +831,99 @@ class ScreenShareService : Service() {
         respond(socket, 200, "OK", "text/plain; charset=utf-8", "ok".toByteArray(Charsets.UTF_8))
     }
 
+    /**
+     * پخش زندهٔ صدای محیط گوشی فرزند برای گوشی والدین (فقط در حین اشتراک زنده).
+     * صدا فقط به‌صورت لحظه‌ای و رمزگذاری‌شده (AES-GCM) ارسال می‌شود، هیچ‌جا ذخیره
+     * نمی‌شود و در نوار اعلان گوشی فرزند وضعیت «پخش زندهٔ صدا» نمایش داده می‌شود.
+     */
+    private fun handleAudioStream(socket: Socket, authHeader: String?) {
+        val creds = parseBasicAuth(authHeader)
+        if (creds == null) {
+            respond(socket, 401, "Unauthorized", null, null)
+            return
+        }
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            respond(
+                socket, 503, "Service Unavailable", "text/plain; charset=utf-8",
+                "mic_permission_required".toByteArray(Charsets.UTF_8)
+            )
+            return
+        }
+        synchronized(audioLock) {
+            if (audioStreaming) {
+                respond(socket, 409, "Conflict", "text/plain; charset=utf-8",
+                    "audio_busy".toByteArray(Charsets.UTF_8))
+                return
+            }
+            audioStreaming = true
+        }
+        val uid = SettingsStore(this).shareUid
+        updateNotification(getString(R.string.screen_share_notif_active_audio, ShareUid.format(uid)))
+        var record: AudioRecord? = null
+        try {
+            val key = AudioCrypto.deriveKey(creds.first, creds.second, uid)
+            val minBuf = AudioRecord.getMinBufferSize(
+                AudioCrypto.SAMPLE_RATE,
+                AudioFormat.CHANNEL_IN_MONO,
+                AudioFormat.ENCODING_PCM_16BIT
+            )
+            val rec = AudioRecord(
+                MediaRecorder.AudioSource.MIC,
+                AudioCrypto.SAMPLE_RATE,
+                AudioFormat.CHANNEL_IN_MONO,
+                AudioFormat.ENCODING_PCM_16BIT,
+                maxOf(minBuf * 2, AudioCrypto.CHUNK_SIZE * 4)
+            )
+            record = rec
+            if (rec.state != AudioRecord.STATE_INITIALIZED) {
+                respond(socket, 503, "Service Unavailable", "text/plain; charset=utf-8",
+                    "audio_unavailable".toByteArray(Charsets.UTF_8))
+                return
+            }
+            val out = BufferedOutputStream(socket.getOutputStream())
+            val header = "HTTP/1.1 200 OK\r\n" +
+                "Content-Type: application/octet-stream\r\n" +
+                "Cache-Control: no-store\r\n" +
+                "Connection: close\r\n\r\n"
+            out.write(header.toByteArray(Charsets.US_ASCII))
+            out.flush()
+            rec.startRecording()
+            val pcm = ByteArray(AudioCrypto.CHUNK_SIZE)
+            var filled = 0
+            while (running && audioStreaming) {
+                val n = rec.read(pcm, filled, AudioCrypto.CHUNK_SIZE - filled)
+                if (n < 0) break
+                if (n == 0) continue
+                filled += n
+                if (filled == AudioCrypto.CHUNK_SIZE) {
+                    val encrypted = AudioCrypto.encryptChunk(key, pcm) ?: break
+                    out.write(encrypted)
+                    out.flush()
+                    filled = 0
+                }
+            }
+        } catch (e: Exception) {
+            // اتصال والدین قطع شد یا میکروفون در دسترس نبود
+        } finally {
+            try {
+                record?.stop()
+            } catch (e: Exception) {
+                // نادیده
+            }
+            try {
+                record?.release()
+            } catch (e: Exception) {
+                // نادیده
+            }
+            audioStreaming = false
+            if (running) {
+                updateNotification(getString(R.string.screen_share_notif_active, ShareUid.format(uid)))
+            }
+        }
+    }
+
     private fun parseBasicAuth(header: String?): Pair<String, String>? {
         if (header.isNullOrBlank() || !header.startsWith("Basic ", ignoreCase = true)) return null
         val token = header.substring(6).trim()
@@ -942,6 +1056,12 @@ class ScreenShareService : Service() {
             ) {
                 types = types or ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA
             }
+            if (Build.VERSION.SDK_INT >= 30 &&
+                ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) ==
+                PackageManager.PERMISSION_GRANTED
+            ) {
+                types = types or ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
+            }
             startForeground(NOTIF_ID, n, types)
         } else {
             startForeground(NOTIF_ID, n)
@@ -958,6 +1078,7 @@ class ScreenShareService : Service() {
     override fun onDestroy() {
         if (instance === this) instance = null
         mainHandler.removeCallbacks(autoShotTicker)
+        audioStreaming = false
         running = false
         activeAddress = ""
         frameRef.set(null)

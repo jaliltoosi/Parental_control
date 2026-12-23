@@ -124,8 +124,9 @@ class ParentReportsActivity : AppCompatActivity() {
         lifecycleScope.launch {
             val outcome = withContext(Dispatchers.IO) {
                 try {
-                    val endpoint = P2PClient.discover(child.uid)
-                        ?: return@withContext FetchOutcome.Error(R.string.reports_child_not_found)
+                    val endpoint = P2PClient.discover(
+                        child.uid, child.username, child.password, attempts = 2
+                    ) ?: return@withContext FetchOutcome.Error(R.string.reports_child_not_found)
                     val auth = P2PClient.authHeader(child.username, child.password)
                     val encDates = P2PClient.getBytes(endpoint, "/reports/dates", auth, 6000)
                         ?: return@withContext FetchOutcome.Error(R.string.reports_fetch_failed)

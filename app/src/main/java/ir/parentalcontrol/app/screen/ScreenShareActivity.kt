@@ -39,6 +39,7 @@ class ScreenShareActivity : AppCompatActivity() {
     private lateinit var txtAddress: TextView
     private lateinit var btnToggle: Button
     private var awaitingCameraForShare = false
+    private var awaitingMicForShare = false
     private var pendingLocalCapture: String? = null
 
     private val cameraPermission =
@@ -54,9 +55,29 @@ class ScreenShareActivity : AppCompatActivity() {
             }
             if (awaitingCameraForShare) {
                 awaitingCameraForShare = false
-                requestScreenCaptureConsent()
+                if (!Permissions.hasMicPermission(this)) {
+                    awaitingMicForShare = true
+                    micPermission.launch(Manifest.permission.RECORD_AUDIO)
+                } else {
+                    requestScreenCaptureConsent()
+                }
             } else if (pending != null) {
                 performLocalCapture(pending)
+            }
+        }
+
+    private val micPermission =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            if (isFinishing || isDestroyed) return@registerForActivityResult
+            if (!granted) {
+                awaitingMicForShare = false
+                Ui.message(findViewById(R.id.shareRoot), R.string.perm_mic_denied)
+                refreshUi()
+                return@registerForActivityResult
+            }
+            if (awaitingMicForShare) {
+                awaitingMicForShare = false
+                requestScreenCaptureConsent()
             }
         }
 
@@ -134,10 +155,15 @@ class ScreenShareActivity : AppCompatActivity() {
             refreshUi()
             return
         }
-        // برای عکس از راه دور با دوربین گوشی فرزند، مجوز دوربین پیش از شروع سرویس گرفته می‌شود
+        // برای عکس از راه دور و شنیدن زندهٔ صدا، مجوزهای دوربین و میکروفون پیش از شروع سرویس گرفته می‌شوند
         if (!Permissions.hasCameraPermission(this)) {
             awaitingCameraForShare = true
             cameraPermission.launch(Manifest.permission.CAMERA)
+            return
+        }
+        if (!Permissions.hasMicPermission(this)) {
+            awaitingMicForShare = true
+            micPermission.launch(Manifest.permission.RECORD_AUDIO)
             return
         }
         requestScreenCaptureConsent()

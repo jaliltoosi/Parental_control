@@ -16,7 +16,9 @@ object ChildConfigSync {
         config: ChildConfig,
         attempts: Int = 2
     ): Boolean {
-        val endpoint = P2PClient.discover(child.uid, attempts) ?: return false
+        val endpoint = P2PClient.discover(
+            child.uid, child.username, child.password, attempts
+        ) ?: return false
         val auth = P2PClient.authHeader(child.username, child.password)
         val encrypted = PhotoCrypto.encrypt(
             ChildConfigCodec.toJson(config).toByteArray(Charsets.UTF_8),
