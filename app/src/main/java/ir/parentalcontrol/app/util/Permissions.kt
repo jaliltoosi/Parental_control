@@ -44,6 +44,11 @@ object Permissions {
         context.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) ==
             android.content.pm.PackageManager.PERMISSION_GRANTED
 
+    /** مجوز دوربین (فقط برای عکس/اسکرین‌شات صریح والدین) */
+    fun hasCameraPermission(context: Context): Boolean =
+        context.checkSelfPermission(android.Manifest.permission.CAMERA) ==
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+
     /** آیا برنامه از بهینه‌سازی باتری (Doze) مستثنا شده است؟ */
     fun isIgnoringBatteryOptimizations(context: Context): Boolean {
         return try {

@@ -20,9 +20,9 @@
     <string name="onboard_item_do_4">• ثبت بازدید از سایت‌های فهرست نامناسب (فقط هشدار، بدون مسدودسازی)</string>
     <string name="onboard_item_do_5">• هشدار عبور از سقف‌های مصرف و شناسایی حالت ناشناس (بدون قطع یا بستن برنامه)</string>
     <string name="onboard_monitor_only">فقط نظارتی: این برنامه هیچ برنامه یا سایتی را نمی‌بندد، مسدود یا فیلتر نمی‌کند و در استفاده از گوشی دخالت نمی‌کند؛ فقط ثبت و هشدار می‌دهد.</string>
-    <string name="onboard_item_do_6">• نمایش زنده صفحه فقط با تأیید صریح شما، با حساب والدین و روی شبکه محلی (بدون ذخیره تصویر)</string>
+    <string name="onboard_item_do_6">• نمایش زنده صفحه و گرفتن عکس/اسکرین‌شات فقط با اقدام صریح والدین، با حساب والدین و روی شبکه محلی؛ تصویر صفحه در حین نمایش ذخیره نمی‌شود، اما عکس/اسکرین‌شات‌های گرفته‌شده فقط به‌صورت رمزگذاری‌شده روی گوشی والد نگهداری می‌شوند</string>
     <string name="onboard_item_dont_1">• رمزهای عبور، اطلاعات بانکی و داده‌های ورود</string>
-    <string name="onboard_item_dont_2">• تصاویر، فایل‌های کاربران و محتوای صفحات وب</string>
+    <string name="onboard_item_dont_2">• تصاویر و فایل‌های کاربران به‌صورت خودکار یا مخفیانه، یا محتوای صفحات وب (فقط عکس/اسکرین‌شات صریح والدین به‌صورت رمزگذاری‌شده)</string>
     <string name="onboard_item_dont_3">• ارسال گزارش‌ها به سرور یا اینترنت — گزارش‌ها محلی و رمزگذاری‌شده‌اند</string>
     <string name="onboard_item_dont_4">• گزارش گروه‌ها و کانال‌ها بدون رضایت صاحب حساب</string>
     <string name="perm_usage_title">دسترسی آمار استفاده</string>
@@ -71,7 +71,7 @@
     <string name="help_alerts_title">راهنمای هشدارها</string>
     <string name="help_alerts_body">این بخش هشدارهای ۳۰ روز گذشته را نشان می‌دهد: عبور از سقف هشدار مصرف صفحه یا برنامه، بازدید از سایت‌های فهرست نامناسب، شناسایی حالت ناشناس مرورگر و غیرفعال‌شدن سرویس پایش.\n\nاین هشدارها فقط اطلاع‌رسانی هستند؛ برنامه هیچ برنامه یا سایتی را نمی‌بندد و مسدود نمی‌کند. برای دیدن متن کامل هر هشدار، روی آن بزنید.</string>
     <string name="help_settings_title">راهنمای تنظیمات</string>
-    <string name="help_settings_body">در این بخش می‌توانید سرویس پایش را روشن/خاموش کنید، نام نمایشی و آیکون برنامه و «اجرای مخفی» را تنظیم کنید، سقف‌های هشدار مصرف و برنامه‌های تحت پایش را تغییر دهید، فهرست سایت‌های نامناسب (فقط برای هشدار)، ورود بیومتریک، مجوزها، رمز والدین، حساب نمایش زندهٔ صفحه، شناسه اتصال (UID) این گوشی و فهرست فرزندان ذخیره‌شده را مدیریت کنید.\n\nتنظیمات در دسته‌های جداگانه مرتب شده‌اند. با دکمهٔ «مدیریت کنترل‌ها» می‌توانید هر کنترل را به تنظیمات اضافه یا از آن حذف کنید؛ هنگام افزودن کنترل‌هایی که به مجوز نیاز دارند، دسترسی لازم از شما گرفته می‌شود.\n\nتغییرات و حذف گزارش‌ها پشت رمز والدین محافظت می‌شوند. همهٔ امکانات فقط نظارتی است و در کار گوشی دخالت نمی‌کند.</string>
+    <string name="help_settings_body">در این بخش می‌توانید سرویس پایش را روشن/خاموش کنید، نام نمایشی و آیکون برنامه و «اجرای مخفی» را تنظیم کنید، سقف‌های هشدار مصرف و برنامه‌های تحت پایش را تغییر دهید، فهرست سایت‌های نامناسب (فقط برای هشدار)، ورود بیومتریک، مجوزها، رمز والدین، حساب نمایش زندهٔ صفحه، شناسه اتصال (UID) این گوشی، فهرست فرزندان ذخیره‌شده و گالری عکس‌های والدین را مدیریت کنید.\n\nتنظیمات در دسته‌های جداگانه مرتب شده‌اند. با دکمهٔ «مدیریت کنترل‌ها» می‌توانید هر کنترل را به تنظیمات اضافه یا از آن حذف کنید؛ هنگام افزودن کنترل‌هایی که به مجوز نیاز دارند، دسترسی لازم از شما گرفته می‌شود.\n\nتغییرات و حذف گزارش‌ها پشت رمز والدین محافظت می‌شوند. همهٔ امکانات فقط نظارتی است و در کار گوشی دخالت نمی‌کند.</string>
 
     <!-- دسته‌بندی و مدیریت کنترل‌های تنظیمات -->
     <string name="btn_manage_settings_controls">مدیریت کنترل‌ها (افزودن / حذف)</string>
@@ -105,6 +105,7 @@
     <string name="ctrl_screen_share">اشتراک زنده صفحهٔ این گوشی</string>
     <string name="ctrl_parent_viewer">مشاهده صفحه گوشی فرزند</string>
     <string name="ctrl_children">فرزندان ذخیره‌شده</string>
+    <string name="ctrl_photo_gallery">گالری عکس‌ها و اسکرین‌شات‌های والدین</string>
     <string name="ctrl_recorder">ضبط صدا</string>
     <string name="ctrl_guide">راهنمای حریم خصوصی و قانونی</string>
     <string name="ctrl_storage">حجم گزارش‌ها و حذف همه</string>
@@ -411,6 +412,42 @@
     <string name="viewer_error">ارتباط با گوشی فرزند برقرار نشد. Wi-Fi مشترک، شناسه اتصال و فعال بودن اشتراک زنده را بررسی کنید.</string>
     <string name="viewer_invalid_address">شناسه اتصال نامعتبر است؛ باید ۸ نویسه باشد (مثلاً ABCD-2345).</string>
     <string name="viewer_credentials_required">نام کاربری و رمز عبور والدین را وارد کنید.</string>
+
+    <!-- عکس و اسکرین‌شات از گوشی فرزند (فقط والدین) -->
+    <string name="photo_gallery_title">گالری عکس‌های والدین</string>
+    <string name="btn_photo_gallery">گالری عکس‌ها (فقط والدین)</string>
+    <string name="photo_gallery_privacy">همهٔ عکس‌ها و اسکرین‌شات‌ها با AES-256-GCM در فضای خصوصی برنامه ذخیره شده‌اند؛ هیچ نسخه‌ای در گالری سیستم یا حافظهٔ مشترک نیست و مشاهدهٔ آن‌ها فقط پس از احراز هویت والدین ممکن است.</string>
+    <string name="photo_gallery_empty">هنوز عکسی ذخیره نشده است. از صفحهٔ مشاهده زندهٔ صفحه یا صفحهٔ اشتراک زندهٔ صفحه عکس بگیرید.</string>
+    <string name="photo_gallery_delete_all">حذف همه عکس‌ها</string>
+    <string name="photo_delete_confirm">این عکس برای همیشه حذف شود؟</string>
+    <string name="photo_delete_all_confirm">همه عکس‌ها برای همیشه حذف شوند؟ این عمل برگشت‌پذیر نیست.</string>
+    <string name="photo_deleted">عکس حذف شد.</string>
+    <string name="photos_deleted">همه عکس‌ها حذف شدند.</string>
+    <string name="photo_kind_screen">اسکرین‌شات صفحه</string>
+    <string name="photo_kind_camera_front">عکس دوربین جلو</string>
+    <string name="photo_kind_camera_back">عکس دوربین عقب</string>
+    <string name="photo_tap_hint">برای مشاهدهٔ کامل لمس کنید</string>
+    <string name="photo_view_title">مشاهده عکس</string>
+    <string name="btn_delete_photo">حذف عکس</string>
+    <string name="viewer_capture_section">گرفتن عکس از گوشی فرزند (فقط والدین)</string>
+    <string name="viewer_capture_screen">اسکرین‌شات صفحه</string>
+    <string name="viewer_capture_front">عکس دوربین جلو</string>
+    <string name="viewer_capture_back">عکس دوربین عقب</string>
+    <string name="viewer_connect_first">ابتدا اتصال به گوشی فرزند را برقرار کنید.</string>
+    <string name="photo_capturing">در حال گرفتن عکس از گوشی فرزند…</string>
+    <string name="photo_saved_to_gallery">عکس گرفته و به‌صورت رمزگذاری‌شده در گالری والدین ذخیره شد.</string>
+    <string name="photo_capture_failed">گرفتن عکس ناموفق بود؛ اتصال، مجوز دوربین روی گوشی فرزند و فعال بودن اشتراک زنده را بررسی کنید.</string>
+    <string name="photo_save_failed">ذخیرهٔ عکس در گالری ناموفق بود.</string>
+    <string name="photo_default_child_name">فرزند</string>
+    <string name="local_photo_section">عکس گرفتن از این گوشی (فقط والدین)</string>
+    <string name="local_photo_desc">اسکرین‌شات از صفحهٔ در حال اشتراک یا عکس با دوربین جلو/عقب؛ عکس‌ها به‌صورت رمزگذاری‌شده در گالری والدین روی همین گوشی ذخیره می‌شوند و فقط پشت قفل والدین قابل مشاهده‌اند.</string>
+    <string name="btn_local_screenshot">اسکرین‌شات از صفحه</string>
+    <string name="btn_local_camera_front">عکس با دوربین جلو</string>
+    <string name="btn_local_camera_back">عکس با دوربین عقب</string>
+    <string name="local_screenshot_needs_share">برای اسکرین‌شات، ابتدا اشتراک زندهٔ صفحه را شروع کنید.</string>
+    <string name="photo_capturing_local">در حال گرفتن عکس…</string>
+    <string name="perm_camera_denied">مجوز دوربین داده نشد؛ برای عکس گرفتن، اجازهٔ دوربین لازم است.</string>
+    <string name="local_photo_child_name">این گوشی</string>
 
     <!-- مجوزهای تکمیلی در تنظیمات -->
     <string name="perm_mic_title">مجوز میکروفون (ضبط صدا)</string>

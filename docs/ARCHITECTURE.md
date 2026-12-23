@@ -80,7 +80,8 @@ BrowserAccessibilityService (همیشه؛ فیلتر بسته در کد: مرو�
 | اعلان | `POST_NOTIFICATIONS` (۳۳+) | هشدارهای عبور از محدودیت |
 | راه‌اندازی مجدد | `RECEIVE_BOOT_COMPLETED` | پایش پس از ریبوت دستگاه |
 | `ScreenShareService` | `FOREGROUND_SERVICE_MEDIA_PROJECTION` + `MediaProjection` | اشتراک زنده صفحه فقط با تأیید صریح کاربر در پنجره سیستمی |
-| `ScreenShareService` / `ParentViewerActivity` | `INTERNET` | فقط سرور/مشتری HTTP روی شبکه محلی (Wi-Fi مشترک) با Basic Auth حساب والدین (PBKDF2)؛ بدون سرور خارجی. `ParentViewerActivity` با `EXTRA_CHILD_ID` پروفایل ذخیره‌شده در `SettingsStore.childProfiles()` را می‌خواند و اتصال را خودکار آغاز می‌کند؛ پروفایل‌ها (نام، UID، نام کاربری، رمز) با AES-256-GCM در SecurePrefs ذخیره می‌شوند |
+| `ScreenShareService` / `ParentViewerActivity` | `INTERNET` | فقط سرور/مشتری HTTP روی شبکه محلی (Wi-Fi مشترک) با Basic Auth حساب والدین (PBKDF2)؛ بدون سرور خارجی. `ParentViewerActivity` با `EXTRA_CHILD_ID` پروفایل ذخیره‌شده در `SettingsStore.childProfiles()` را می‌خواند و اتصال را خودکار آغاز می‌کند؛ پروفایل‌ها (نام، UID، نام کاربری، رمز) با AES-256-GCM در SecurePrefs ذخیره می‌شوند. مسیرهای `/capture/screen` و `/capture/camera?lens=front|back` خروجی JPEG را با `PhotoCrypto` (AES-256-GCM، کلید PBKDF2 از حساب والدین + UID) رمزگذاری و ارسال می‌کنند |
+| دوربین / گالری خصوصی | `CAMERA` + `FOREGROUND_SERVICE_CAMERA` | `CameraCapture` (Camera2 بدون پیش‌نمایش) فقط با درخواست صریح والدین عکس می‌گیرد؛ `PhotoStore` عکس‌ها را با AES-256-GCM در `filesDir/photos/` ذخیره می‌کند؛ `PhotoGalleryActivity` فقط پشت `ParentalAuth.GateGuard` نمایش می‌دهد |
 | `OpenAppTileService` | `BIND_QUICK_SETTINGS_TILE` | کاشی تنظیمات سریع برای باز کردن سریع برنامه در حالت عادی؛ فقط صفحه قفل والدین را باز می‌کند؛ افزودن آن با `requestAddTileService` (اندروید ۱۳+) یا راهنمای دستی. در «اجرای مخفی کامل» (`launcher_name_index=5`) کامپوننت کاشی غیرفعال می‌شود |
 | ضبط صدا | `RECORD_AUDIO` | فقط ضبط دستی و آشکار در `RecorderActivity` |
 

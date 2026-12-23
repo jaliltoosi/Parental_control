@@ -231,6 +231,9 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
         }
         v.findViewById<Button>(R.id.btnAddChild).setOnClickListener { editChildProfile(null) }
         renderChildren()
+        v.findViewById<Button>(R.id.btnPhotoGallery).setOnClickListener {
+            startActivity(Intent(requireContext(), ir.parentalcontrol.app.screen.PhotoGalleryActivity::class.java))
+        }
 
         updateStorageLabel()
         v.findViewById<Button>(R.id.btnDeleteAll).setOnClickListener { confirmDeleteAll() }
@@ -268,6 +271,7 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
         SettingsControl.SCREEN_SHARE -> R.id.ctrlScreenShare
         SettingsControl.PARENT_VIEWER -> R.id.ctrlParentViewer
         SettingsControl.CHILDREN -> R.id.ctrlChildren
+        SettingsControl.PHOTO_GALLERY -> R.id.ctrlPhotoGallery
         SettingsControl.RECORDER -> R.id.ctrlRecorder
         SettingsControl.GUIDE -> R.id.ctrlGuide
         SettingsControl.STORAGE -> R.id.ctrlStorage

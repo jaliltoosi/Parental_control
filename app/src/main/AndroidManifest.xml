@@ -13,6 +13,10 @@
     <uses-permission android:name="android.permission.VIBRATE" />
     <!-- ضبط صدا: فقط برای قابلیت دستی و آشکار «ضبط صدا» داخل برنامه -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- دوربین: فقط برای عکس صریح والدین از گوشی فرزند (محلی یا از راه دور روی Wi-Fi مشترک) -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-feature android:name="android.hardware.camera.front" android:required="false" />
     <!--
         اینترنت: فقط برای «نمایش زنده صفحه» روی شبکه محلی (Wi-Fi مشترک) با احراز هویت والدین.
         هیچ داده‌ای به سرور خارجی ارسال نمی‌شود.
@@ -22,6 +26,8 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- سرویس پیش‌زمینه اشتراک صفحه (اندروید ۱۴+، نوع mediaProjection) -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
+    <!-- سرویس پیش‌زمینه دوربین برای عکس از راه دور در حین اشتراک زنده صفحه -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CAMERA" />
 
     <!-- نمایش فهرست برنامه‌های نصب‌شده بدون QUERY_ALL_PACKAGES -->
     <queries>
@@ -184,10 +190,16 @@
             android:exported="false"
             android:label="@string/parent_viewer_title" />
 
+        <!-- گالری خصوصی عکس‌ها و اسکرین‌شات‌های گرفته‌شده؛ فقط پشت قفل والدین -->
+        <activity
+            android:name=".screen.PhotoGalleryActivity"
+            android:exported="false"
+            android:label="@string/photo_gallery_title" />
+
         <service
             android:name=".screen.ScreenShareService"
             android:exported="false"
-            android:foregroundServiceType="mediaProjection"
+            android:foregroundServiceType="mediaProjection|camera"
             android:stopWithTask="true" />
 
         <provider

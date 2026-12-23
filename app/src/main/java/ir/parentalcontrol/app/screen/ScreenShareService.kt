@@ -1,5 +1,6 @@
 package ir.parentalcontrol.app.screen
 
+import android.Manifest
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -7,6 +8,7 @@ import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.graphics.Bitmap
 import android.graphics.PixelFormat
@@ -28,9 +30,11 @@ import android.os.Looper
 import android.util.Base64
 import android.util.Log
 import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
 import ir.parentalcontrol.app.R
 import ir.parentalcontrol.app.util.displayAppName
 import ir.parentalcontrol.core.store.SettingsStore
+import ir.parentalcontrol.core.util.PhotoCrypto
 import ir.parentalcontrol.core.util.ShareUid
 import ir.parentalcontrol.monitor.AlertManager
 import java.io.BufferedOutputStream
@@ -89,6 +93,12 @@ class ScreenShareService : Service() {
         var lastErrorRes: Int = 0
             private set
 
+        @Volatile
+        private var instance: ScreenShareService? = null
+
+        /** آخرین فریم صفحه برای اسکرین‌شات محلی (فقط در حافظه) */
+        fun latestFrame(): ByteArray? = instance?.frameRef?.get()
+
         fun start(context: Context, resultCode: Int, data: Intent) {
             lastErrorRes = 0
             val i = Intent(context, ScreenShareService::class.java).apply {
@@ -144,11 +154,13 @@ class ScreenShareService : Service() {
     private var lastGoodAuthAt: Long = 0L
 
     private var lastFrameAt: Long = 0L
+    private val cameraLock = Any()
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onCreate() {
         super.onCreate()
+        instance = this
         ensureChannel()
     }
 
@@ -447,7 +459,9 @@ class ScreenShareService : Service() {
                 return
             }
             val method = parts[0].uppercase()
-            val path = parts[1].substringBefore('?')
+            val target = parts[1]
+            val path = target.substringBefore('?')
+            val query = target.substringAfter('?', "")
 
             val headers = HashMap<String, String>()
             while (true) {
@@ -471,7 +485,8 @@ class ScreenShareService : Service() {
                 respond(socket, 405, "Method Not Allowed", null, null)
                 return
             }
-            if (path != "/frame.jpg" && path != "/frame" && path != "/") {
+            val isCapture = path == "/capture/screen" || path == "/capture/camera"
+            if (!isCapture && path != "/frame.jpg" && path != "/frame" && path != "/") {
                 respond(socket, 404, "Not Found", null, null)
                 return
             }
@@ -481,6 +496,10 @@ class ScreenShareService : Service() {
                     "unauthorized".toByteArray(Charsets.UTF_8),
                     "WWW-Authenticate: Basic realm=\"ParentalControl\"\r\n"
                 )
+                return
+            }
+            if (isCapture) {
+                handleCapture(socket, path, query, headers["authorization"])
                 return
             }
             val frame = frameRef.get()
@@ -504,28 +523,79 @@ class ScreenShareService : Service() {
     }
 
     /**
+     * گرفتن اسکرین‌شات (آخرین فریم صفحه) یا عکس با دوربین گوشی فرزند و ارسال
+     * رمزگذاری‌شده با کلید مشتق‌شده از حساب والدین + UID همین گوشی.
+     * عکس خام روی حافظهٔ گوشی فرزند ذخیره نمی‌شود.
+     */
+    private fun handleCapture(socket: Socket, path: String, query: String, authHeader: String?) {
+        val creds = parseBasicAuth(authHeader)
+        if (creds == null) {
+            respond(
+                socket, 401, "Unauthorized", "text/plain; charset=utf-8",
+                "unauthorized".toByteArray(Charsets.UTF_8),
+                "WWW-Authenticate: Basic realm=\"ParentalControl\"\r\n"
+            )
+            return
+        }
+        val jpeg: ByteArray? = if (path == "/capture/screen") {
+            frameRef.get()
+        } else {
+            val lens = queryParam(query, "lens")?.lowercase()
+            val front = lens == "front"
+            synchronized(cameraLock) {
+                CameraCapture.capture(applicationContext, front)
+            }
+        }
+        if (jpeg == null || jpeg.isEmpty()) {
+            respond(
+                socket, 503, "Service Unavailable", "text/plain; charset=utf-8",
+                "capture_unavailable".toByteArray(Charsets.UTF_8)
+            )
+            return
+        }
+        val uid = SettingsStore(this).shareUid
+        val encrypted = PhotoCrypto.encrypt(jpeg, creds.first, creds.second, uid)
+        if (encrypted == null) {
+            respond(socket, 500, "Internal Server Error", null, null)
+            return
+        }
+        respond(socket, 200, "OK", "application/octet-stream", encrypted)
+    }
+
+    private fun parseBasicAuth(header: String?): Pair<String, String>? {
+        if (header.isNullOrBlank() || !header.startsWith("Basic ", ignoreCase = true)) return null
+        val token = header.substring(6).trim()
+        val decoded = try {
+            String(Base64.decode(token, Base64.DEFAULT), Charsets.UTF_8)
+        } catch (e: Exception) {
+            return null
+        }
+        val idx = decoded.indexOf(':')
+        if (idx <= 0) return null
+        return decoded.substring(0, idx) to decoded.substring(idx + 1)
+    }
+
+    private fun queryParam(query: String, key: String): String? {
+        if (query.isEmpty()) return null
+        return query.split('&').firstOrNull { part ->
+            part.substringBefore('=') == key
+        }?.substringAfter('=', "")
+    }
+
+    /**
      * بررسی هدر Basic Auth در برابر حساب والدین تعریف‌شده در تنظیمات.
      * نتیجه موفق برای مدت کوتاه کش می‌شود تا PBKDF2 در هر فریم تکرار نشود.
      */
     private fun isAuthorized(header: String?): Boolean {
-        if (header.isNullOrBlank() || !header.startsWith("Basic ", ignoreCase = true)) return false
-        val token = header.substring(6).trim()
+        val creds = parseBasicAuth(header) ?: return false
+        val token = header!!.substring(6).trim()
         val now = System.currentTimeMillis()
         if (token == lastGoodAuth && now - lastGoodAuthAt < AUTH_CACHE_MS) {
             lastGoodAuthAt = now
             return true
         }
-        val decoded = try {
-            String(Base64.decode(token, Base64.DEFAULT), Charsets.UTF_8)
-        } catch (e: Exception) {
-            return false
-        }
-        val idx = decoded.indexOf(':')
-        if (idx <= 0) return false
-        val user = decoded.substring(0, idx)
-        val pass = decoded.substring(idx + 1)
         val ok = try {
-            SettingsStore(this).verifyParentAccount(user, pass)
+            SettingsStore(this).verifyParentAccount(creds.first, creds.second)
         } catch (e: Exception) {
             false
         }
@@ -616,7 +686,15 @@ class ScreenShareService : Service() {
     private fun startForegroundCompat() {
         val n = buildNotification(getString(R.string.screen_share_notif_preparing))
         if (Build.VERSION.SDK_INT >= 29) {
-            startForeground(NOTIF_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION)
+            var types = ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION
+            // نوع camera فقط وقتی مجوز دوربین داده شده باشد (برای عکس از راه دور والدین)
+            if (Build.VERSION.SDK_INT >= 30 &&
+                ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) ==
+                PackageManager.PERMISSION_GRANTED
+            ) {
+                types = types or ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA
+            }
+            startForeground(NOTIF_ID, n, types)
         } else {
             startForeground(NOTIF_ID, n)
         }
@@ -630,6 +708,7 @@ class ScreenShareService : Service() {
     // ---------- آزادسازی منابع ----------
 
     override fun onDestroy() {
+        if (instance === this) instance = null
         running = false
         activeAddress = ""
         frameRef.set(null)

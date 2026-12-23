@@ -6,6 +6,7 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
 import ir.parentalcontrol.app.ui.ParentalGate
 import ir.parentalcontrol.app.util.LauncherName
+import ir.parentalcontrol.core.store.PhotoStore
 import ir.parentalcontrol.core.store.ReportRepository
 import ir.parentalcontrol.core.store.SettingsStore
 import ir.parentalcontrol.monitor.AlertManager
@@ -22,6 +23,7 @@ class App : Application() {
     override fun onCreate() {
         super.onCreate()
         ReportRepository.attach(this)
+        PhotoStore.attach(this)
         AlertManager.ensureChannels(this)
         // همگام‌سازی وضعیت آیکون لانچر با تنظیم ذخیره‌شده (از جمله مهاجرت از نسخه قدیمی و حالت مخفی)
         LauncherName.apply(this, SettingsStore(this).launcherNameIndex)

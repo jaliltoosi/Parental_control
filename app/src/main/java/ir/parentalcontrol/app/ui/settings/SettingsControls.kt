@@ -73,6 +73,7 @@ enum class SettingsControl(
     SCREEN_SHARE("screen_share", SettingsCategory.LIVE_SCREEN, R.string.ctrl_screen_share),
     PARENT_VIEWER("parent_viewer", SettingsCategory.LIVE_SCREEN, R.string.ctrl_parent_viewer),
     CHILDREN("children", SettingsCategory.LIVE_SCREEN, R.string.ctrl_children),
+    PHOTO_GALLERY("photos", SettingsCategory.LIVE_SCREEN, R.string.ctrl_photo_gallery),
 
     RECORDER(
         "recorder", SettingsCategory.TOOLS_DATA, R.string.ctrl_recorder,

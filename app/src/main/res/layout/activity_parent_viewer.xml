@@ -128,6 +128,76 @@
         android:textColor="@color/primary"
         android:textSize="12sp" />
 
+    <!-- گرفتن عکس/اسکرین‌شات از راه دور؛ انتقال و ذخیره فقط به‌صورت رمزگذاری‌شده روی گوشی والد -->
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text="@string/viewer_capture_section"
+        android:textColor="@color/primary"
+        android:textSize="12sp"
+        android:textStyle="bold" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:orientation="horizontal">
+
+        <Button
+            android:id="@+id/btnCaptureScreen"
+            style="?attr/materialButtonOutlinedStyle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:minWidth="0dp"
+            android:padding="6dp"
+            android:text="@string/viewer_capture_screen"
+            android:textSize="11sp" />
+
+        <Button
+            android:id="@+id/btnCaptureFront"
+            style="?attr/materialButtonOutlinedStyle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="4dp"
+            android:layout_weight="1"
+            android:minWidth="0dp"
+            android:padding="6dp"
+            android:text="@string/viewer_capture_front"
+            android:textSize="11sp" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:orientation="horizontal">
+
+        <Button
+            android:id="@+id/btnCaptureBack"
+            style="?attr/materialButtonOutlinedStyle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:minWidth="0dp"
+            android:padding="6dp"
+            android:text="@string/viewer_capture_back"
+            android:textSize="11sp" />
+
+        <Button
+            android:id="@+id/btnPhotoGallery"
+            style="?attr/materialButtonOutlinedStyle"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="4dp"
+            android:layout_weight="1"
+            android:minWidth="0dp"
+            android:padding="6dp"
+            android:text="@string/btn_photo_gallery"
+            android:textSize="11sp" />
+    </LinearLayout>
+
     <ImageView
         android:id="@+id/imgViewerFrame"
         android:layout_width="match_parent"

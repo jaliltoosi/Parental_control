@@ -14,7 +14,10 @@ import ir.parentalcontrol.app.ui.ParentalAuth
 import ir.parentalcontrol.app.ui.Ui
 import ir.parentalcontrol.app.util.applyDisplayNameToRecents
 import ir.parentalcontrol.app.util.displayAppName
+import ir.parentalcontrol.core.store.PhotoMeta
+import ir.parentalcontrol.core.store.PhotoStore
 import ir.parentalcontrol.core.store.SettingsStore
+import ir.parentalcontrol.core.util.PhotoCrypto
 import ir.parentalcontrol.core.util.ShareUid
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -60,6 +63,11 @@ class ParentViewerActivity : AppCompatActivity() {
     private lateinit var txtStatus: TextView
     private lateinit var image: ImageView
     private var viewJob: Job? = null
+    @Volatile
+    private var currentEndpoint: Endpoint? = null
+    @Volatile
+    private var captureBusy = false
+    private var childName: String = ""
 
     private sealed class FetchResult {
         class Frame(val bytes: ByteArray) : FetchResult()
@@ -81,11 +89,24 @@ class ParentViewerActivity : AppCompatActivity() {
 
         findViewById<Button>(R.id.btnViewerBack).setOnClickListener { finish() }
         btnConnect.setOnClickListener { toggleConnect() }
+        findViewById<Button>(R.id.btnCaptureScreen).setOnClickListener {
+            captureRemote("screen")
+        }
+        findViewById<Button>(R.id.btnCaptureFront).setOnClickListener {
+            captureRemote("front")
+        }
+        findViewById<Button>(R.id.btnCaptureBack).setOnClickListener {
+            captureRemote("back")
+        }
+        findViewById<Button>(R.id.btnPhotoGallery).setOnClickListener {
+            startActivity(android.content.Intent(this, PhotoGalleryActivity::class.java))
+        }
 
         if (savedInstanceState == null) {
             val childId = intent.getStringExtra(EXTRA_CHILD_ID)
             val child = childId?.let { id -> settings.childProfiles().firstOrNull { it.id == id } }
             if (child != null) {
+                childName = child.name
                 inputUid.setText(ShareUid.format(child.uid))
                 inputUser.setText(child.username)
                 inputPass.setText(child.password)
@@ -147,6 +168,7 @@ class ParentViewerActivity : AppCompatActivity() {
         txtStatus.text = getString(
             if (uidMode) R.string.viewer_searching else R.string.viewer_connecting
         )
+        currentEndpoint = directEndpoint
 
         viewJob = lifecycleScope.launch(Dispatchers.IO) {
             val auth = "Basic " + Base64.encodeToString(
@@ -161,6 +183,7 @@ class ParentViewerActivity : AppCompatActivity() {
                     val found = discoverEndpoint(uid)
                     if (found != null) {
                         endpoint = found
+                        currentEndpoint = found
                         failures = 0
                         withContext(Dispatchers.Main) {
                             if (isActive) txtStatus.text = getString(R.string.viewer_connecting)
@@ -225,7 +248,10 @@ class ParentViewerActivity : AppCompatActivity() {
                             return@launch
                         }
                         // شاید IP گوشی فرزند عوض شده؛ دوباره با UID پیدا شود
-                        if (uidMode && failures % 6 == 0) endpoint = null
+                        if (uidMode && failures % 6 == 0) {
+                            endpoint = null
+                            currentEndpoint = null
+                        }
                     }
                 }
                 delay(600)
@@ -306,14 +332,116 @@ class ParentViewerActivity : AppCompatActivity() {
     private fun stopViewing(clearStatus: Boolean) {
         viewJob?.cancel()
         viewJob = null
+        currentEndpoint = null
         btnConnect.text = getString(R.string.viewer_connect)
         image.setImageDrawable(null)
         if (clearStatus) txtStatus.text = getString(R.string.viewer_idle)
     }
 
     private fun resetConnectButton() {
+        currentEndpoint = null
         btnConnect.text = getString(R.string.viewer_connect)
         image.setImageDrawable(null)
+    }
+
+    // ---------- گرفتن عکس/اسکرین‌شات از راه دور (انتقال و ذخیرهٔ رمزگذاری‌شده) ----------
+
+    private fun captureRemote(kind: String) {
+        if (captureBusy) return
+        val ep = currentEndpoint
+        if (ep == null) {
+            Ui.message(findViewById(R.id.viewerRoot), R.string.viewer_connect_first)
+            return
+        }
+        val uid = ShareUid.normalize(inputUid.text?.toString().orEmpty())
+        if (!ShareUid.isValid(uid)) {
+            Ui.message(findViewById(R.id.viewerRoot), R.string.viewer_invalid_address)
+            return
+        }
+        val user = inputUser.text?.toString().orEmpty().trim()
+        val pass = inputPass.text?.toString().orEmpty()
+        if (user.isEmpty() || pass.isEmpty()) {
+            Ui.message(findViewById(R.id.viewerRoot), R.string.viewer_credentials_required)
+            return
+        }
+        captureBusy = true
+        Ui.message(findViewById(R.id.viewerRoot), R.string.photo_capturing)
+        lifecycleScope.launch(Dispatchers.IO) {
+            try {
+                val path = when (kind) {
+                    "screen" -> "/capture/screen"
+                    "front" -> "/capture/camera?lens=front"
+                    else -> "/capture/camera?lens=back"
+                }
+                val auth = "Basic " + Base64.encodeToString(
+                    "$user:$pass".toByteArray(Charsets.UTF_8), Base64.NO_WRAP
+                )
+                val encrypted = fetchBytes(
+                    "http://${ep.host}:${ep.port}$path", auth, 20_000
+                )
+                val jpeg = if (encrypted != null) {
+                    PhotoCrypto.decrypt(encrypted, user, pass, uid)
+                } else null
+                val messageRes = if (jpeg != null && jpeg.isNotEmpty()) {
+                    val kindKey = when (kind) {
+                        "screen" -> PhotoMeta.KIND_SCREENSHOT
+                        "front" -> PhotoMeta.KIND_CAMERA_FRONT
+                        else -> PhotoMeta.KIND_CAMERA_BACK
+                    }
+                    val name = resolveChildName(uid)
+                    val saved = PhotoStore.save(kindKey, System.currentTimeMillis(), name, jpeg)
+                    if (saved != null) R.string.photo_saved_to_gallery
+                    else R.string.photo_save_failed
+                } else {
+                    R.string.photo_capture_failed
+                }
+                withContext(Dispatchers.Main) {
+                    if (!isFinishing && !isDestroyed) {
+                        Ui.message(findViewById(R.id.viewerRoot), messageRes)
+                    }
+                }
+            } catch (e: Exception) {
+                withContext(Dispatchers.Main) {
+                    if (!isFinishing && !isDestroyed) {
+                        Ui.message(findViewById(R.id.viewerRoot), R.string.photo_capture_failed)
+                    }
+                }
+            } finally {
+                captureBusy = false
+            }
+        }
+    }
+
+    private fun resolveChildName(uid: String): String {
+        if (childName.isNotEmpty()) return childName
+        return settings.childProfiles().firstOrNull { it.uid == uid }?.name
+            ?: getString(R.string.photo_default_child_name)
+    }
+
+    private fun fetchBytes(url: String, auth: String, readTimeoutMs: Int): ByteArray? {
+        var conn: HttpURLConnection? = null
+        return try {
+            val c = (URL(url).openConnection() as HttpURLConnection).apply {
+                connectTimeout = 3000
+                readTimeout = readTimeoutMs
+                requestMethod = "GET"
+                useCaches = false
+                setRequestProperty("Authorization", auth)
+                setRequestProperty("Cache-Control", "no-store")
+            }
+            conn = c
+            if (c.responseCode == HttpURLConnection.HTTP_OK) {
+                c.inputStream.use { it.readBytes() }
+            } else null
+        } catch (e: Exception) {
+            null
+        } finally {
+            try {
+                conn?.disconnect()
+            } catch (e: Exception) {
+                // نادیده
+            }
+        }
     }
 
     /**

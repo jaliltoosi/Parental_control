@@ -733,6 +733,21 @@
                         android:layout_marginTop="8dp"
                         android:orientation="vertical" />
                 </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/ctrlPhotoGallery"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:orientation="vertical">
+
+                    <Button
+                        android:id="@+id/btnPhotoGallery"
+                        style="?attr/materialButtonOutlinedStyle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/btn_photo_gallery" />
+                </LinearLayout>
             </LinearLayout>
 
             <!-- ================= دسته: ابزارها، داده‌ها و راهنما ================= -->

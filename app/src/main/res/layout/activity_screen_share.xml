@@ -85,6 +85,57 @@
             android:text="@string/screen_share_start"
             android:textSize="15sp" />
 
+        <!-- عکس گرفتن محلی از این گوشی (فقط والدین؛ ذخیرهٔ رمزگذاری‌شده در گالری والدین) -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:text="@string/local_photo_section"
+            android:textColor="@color/primary"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:lineSpacingExtra="3dp"
+            android:text="@string/local_photo_desc"
+            android:textColor="@color/muted"
+            android:textSize="12sp" />
+
+        <Button
+            android:id="@+id/btnLocalScreenshot"
+            style="?attr/materialButtonOutlinedStyle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/btn_local_screenshot" />
+
+        <Button
+            android:id="@+id/btnLocalCameraFront"
+            style="?attr/materialButtonOutlinedStyle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="@string/btn_local_camera_front" />
+
+        <Button
+            android:id="@+id/btnLocalCameraBack"
+            style="?attr/materialButtonOutlinedStyle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="@string/btn_local_camera_back" />
+
+        <Button
+            android:id="@+id/btnOpenPhotoGallery"
+            style="?attr/materialButtonOutlinedStyle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="@string/btn_photo_gallery" />
+
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

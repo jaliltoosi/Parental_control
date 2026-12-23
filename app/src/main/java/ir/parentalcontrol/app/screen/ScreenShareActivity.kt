@@ -1,7 +1,9 @@
 package ir.parentalcontrol.app.screen
 
+import android.Manifest
 import android.app.Activity
 import android.content.Context
+import android.content.Intent
 import android.media.projection.MediaProjectionManager
 import android.os.Bundle
 import android.widget.Button
@@ -12,12 +14,17 @@ import androidx.lifecycle.lifecycleScope
 import ir.parentalcontrol.app.R
 import ir.parentalcontrol.app.ui.ParentalAuth
 import ir.parentalcontrol.app.ui.Ui
+import ir.parentalcontrol.app.util.Permissions
 import ir.parentalcontrol.app.util.applyDisplayNameToRecents
 import ir.parentalcontrol.app.util.displayAppName
+import ir.parentalcontrol.core.store.PhotoMeta
+import ir.parentalcontrol.core.store.PhotoStore
 import ir.parentalcontrol.core.store.SettingsStore
 import ir.parentalcontrol.core.util.ShareUid
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * صفحه «اشتراک زنده صفحه» روی گوشی تحت پایش.
@@ -31,6 +38,27 @@ class ScreenShareActivity : AppCompatActivity() {
     private lateinit var txtStatus: TextView
     private lateinit var txtAddress: TextView
     private lateinit var btnToggle: Button
+    private var awaitingCameraForShare = false
+    private var pendingLocalCapture: String? = null
+
+    private val cameraPermission =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            if (isFinishing || isDestroyed) return@registerForActivityResult
+            val pending = pendingLocalCapture
+            pendingLocalCapture = null
+            if (!granted) {
+                awaitingCameraForShare = false
+                Ui.message(findViewById(R.id.shareRoot), R.string.perm_camera_denied)
+                refreshUi()
+                return@registerForActivityResult
+            }
+            if (awaitingCameraForShare) {
+                awaitingCameraForShare = false
+                requestScreenCaptureConsent()
+            } else if (pending != null) {
+                performLocalCapture(pending)
+            }
+        }
 
     private val captureConsent =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -65,6 +93,18 @@ class ScreenShareActivity : AppCompatActivity() {
         btnToggle = findViewById(R.id.btnToggleShare)
         findViewById<Button>(R.id.btnShareBack).setOnClickListener { finish() }
         btnToggle.setOnClickListener { toggle() }
+        findViewById<Button>(R.id.btnLocalScreenshot).setOnClickListener {
+            onLocalCaptureClicked("screen")
+        }
+        findViewById<Button>(R.id.btnLocalCameraFront).setOnClickListener {
+            onLocalCaptureClicked("front")
+        }
+        findViewById<Button>(R.id.btnLocalCameraBack).setOnClickListener {
+            onLocalCaptureClicked("back")
+        }
+        findViewById<Button>(R.id.btnOpenPhotoGallery).setOnClickListener {
+            startActivity(Intent(this, PhotoGalleryActivity::class.java))
+        }
     }
 
     override fun onResume() {
@@ -94,6 +134,16 @@ class ScreenShareActivity : AppCompatActivity() {
             refreshUi()
             return
         }
+        // برای عکس از راه دور با دوربین گوشی فرزند، مجوز دوربین پیش از شروع سرویس گرفته می‌شود
+        if (!Permissions.hasCameraPermission(this)) {
+            awaitingCameraForShare = true
+            cameraPermission.launch(Manifest.permission.CAMERA)
+            return
+        }
+        requestScreenCaptureConsent()
+    }
+
+    private fun requestScreenCaptureConsent() {
         val mpm = getSystemService(Context.MEDIA_PROJECTION_SERVICE) as? MediaProjectionManager
         if (mpm == null) {
             Ui.message(findViewById(R.id.shareRoot), R.string.screen_share_failed)
@@ -103,6 +153,60 @@ class ScreenShareActivity : AppCompatActivity() {
             captureConsent.launch(mpm.createScreenCaptureIntent())
         } catch (e: Exception) {
             Ui.message(findViewById(R.id.shareRoot), R.string.screen_share_failed)
+        }
+    }
+
+    // ---------- عکس/اسکرین‌شات محلی (فقط والدین) ----------
+
+    private fun onLocalCaptureClicked(kind: String) {
+        if (isFinishing || isDestroyed) return
+        if (kind == "screen") {
+            if (!ScreenShareService.running) {
+                Ui.message(findViewById(R.id.shareRoot), R.string.local_screenshot_needs_share)
+                return
+            }
+            performLocalCapture(kind)
+            return
+        }
+        if (!Permissions.hasCameraPermission(this)) {
+            pendingLocalCapture = kind
+            cameraPermission.launch(Manifest.permission.CAMERA)
+            return
+        }
+        performLocalCapture(kind)
+    }
+
+    private fun performLocalCapture(kind: String) {
+        lifecycleScope.launch {
+            Ui.message(findViewById(R.id.shareRoot), R.string.photo_capturing_local)
+            val jpeg = withContext(Dispatchers.IO) {
+                when (kind) {
+                    "screen" -> ScreenShareService.latestFrame()
+                    "front" -> CameraCapture.capture(applicationContext, true)
+                    else -> CameraCapture.capture(applicationContext, false)
+                }
+            }
+            if (jpeg == null || jpeg.isEmpty()) {
+                if (!isFinishing && !isDestroyed) {
+                    Ui.message(findViewById(R.id.shareRoot), R.string.photo_capture_failed)
+                }
+                return@launch
+            }
+            val kindKey = when (kind) {
+                "screen" -> PhotoMeta.KIND_SCREENSHOT
+                "front" -> PhotoMeta.KIND_CAMERA_FRONT
+                else -> PhotoMeta.KIND_CAMERA_BACK
+            }
+            val childName = getString(R.string.local_photo_child_name)
+            val saved = withContext(Dispatchers.IO) {
+                PhotoStore.save(kindKey, System.currentTimeMillis(), childName, jpeg)
+            }
+            if (!isFinishing && !isDestroyed) {
+                Ui.message(
+                    findViewById(R.id.shareRoot),
+                    if (saved != null) R.string.photo_saved_to_gallery else R.string.photo_save_failed
+                )
+            }
         }
     }
 
