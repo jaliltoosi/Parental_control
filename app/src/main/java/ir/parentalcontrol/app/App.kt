@@ -24,6 +24,8 @@ class App : Application() {
         super.onCreate()
         ReportRepository.attach(this)
         PhotoStore.attach(this)
+        // رمز پیش‌فرض 123 (یک‌بار) و الزام به تغییر آن در اولین ورود
+        SettingsStore(this).ensureDefaultPin()
         AlertManager.ensureChannels(this)
         // همگام‌سازی وضعیت آیکون لانچر با تنظیم ذخیره‌شده (از جمله مهاجرت از نسخه قدیمی و حالت مخفی)
         LauncherName.apply(this, SettingsStore(this).launcherNameIndex)

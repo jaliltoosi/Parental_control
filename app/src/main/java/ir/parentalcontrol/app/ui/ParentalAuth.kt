@@ -93,6 +93,11 @@ object ParentalAuth {
             showSetPin(activity, settings, onResult)
             return
         }
+        // در اولین ورود با رمز پیش‌فرض، بیومتریک غیرفعال است تا کاربر ابتدا رمز را تغییر دهد
+        if (settings.pinResetRequired) {
+            showPin(activity, settings, onResult)
+            return
+        }
 
         val canBiometric = settings.biometricEnabled &&
             BiometricManager.from(activity).canAuthenticate(
@@ -201,8 +206,24 @@ object ParentalAuth {
                     }
                     if (ok) {
                         settings.clearPinFailures()
-                        ParentalGate.unlock()
-                        deliver(true)
+                        if (settings.pinResetRequired) {
+                            // اولین ورود با رمز پیش‌فرض: کاربر باید رمز جدید تعیین کند
+                            showSetPin(
+                                activity,
+                                settings,
+                                R.string.pin_reset_required_message
+                            ) { resetOk ->
+                                if (resetOk) {
+                                    ParentalGate.unlock()
+                                    deliver(true)
+                                } else {
+                                    deliver(false)
+                                }
+                            }
+                        } else {
+                            ParentalGate.unlock()
+                            deliver(true)
+                        }
                     } else {
                         val lockMs = try {
                             settings.registerPinFailure()
@@ -243,7 +264,26 @@ object ParentalAuth {
     }
 
     /** دیالوگ تعیین/تغییر رمز */
-    fun showSetPin(activity: FragmentActivity, settings: SettingsStore, onResult: (Boolean) -> Unit) {
+    fun showSetPin(
+        activity: FragmentActivity,
+        settings: SettingsStore,
+        onResult: (Boolean) -> Unit
+    ) = showSetPinDialog(activity, settings, R.string.pin_new_title, onResult)
+
+    /** دیالوگ تعیین/تغییر رمز با پیام دلخواه (مثلاً تغییر اجباری رمز پیش‌فرض) */
+    fun showSetPin(
+        activity: FragmentActivity,
+        settings: SettingsStore,
+        messageRes: Int,
+        onResult: (Boolean) -> Unit
+    ) = showSetPinDialog(activity, settings, messageRes, onResult)
+
+    private fun showSetPinDialog(
+        activity: FragmentActivity,
+        settings: SettingsStore,
+        messageRes: Int,
+        onResult: (Boolean) -> Unit
+    ) {
         var settled = false
         var saving = false
         fun deliver(ok: Boolean) {
@@ -257,7 +297,7 @@ object ParentalAuth {
 
         MaterialAlertDialogBuilder(activity)
             .setTitle(activity.displayAppName())
-            .setMessage(R.string.pin_new_title)
+            .setMessage(messageRes)
             .setView(dialogView)
             .setCancelable(true)
             .setPositiveButton(android.R.string.ok) { _, _ ->

@@ -246,11 +246,35 @@ class SettingsStore(context: Context) {
 
     fun hasPin(): Boolean = prefs.getString(K_PIN_HASH) != null
 
+    /** آیا کاربر باید در اولین ورود، رمز پیش‌فرض را به رمز دلخواه تغییر دهد؟ */
+    var pinResetRequired: Boolean
+        get() = prefs.getBoolean(K_PIN_RESET_REQUIRED, false)
+        set(v) = prefs.putBoolean(K_PIN_RESET_REQUIRED, v)
+
+    /**
+     * رمز پیش‌فرض «123» را یک‌بار اعمال می‌کند و کاربر را ملزم می‌کند در اولین
+     * ورود رمز را عوض کند. برای نصب تازه و همچنین یک‌بار پس از به‌روزرسانی
+     * نسخه‌های قبلی (که رمز آن‌ها ممکن است فراموش شده باشد) اجرا می‌شود.
+     */
+    fun ensureDefaultPin() {
+        if (!prefs.getBoolean(K_PIN_DEFAULT_V2_DONE, false)) {
+            setPin(DEFAULT_PIN)
+            pinResetRequired = true
+            clearPinFailures()
+            prefs.putBoolean(K_PIN_DEFAULT_V2_DONE, true)
+        } else if (!hasPin()) {
+            setPin(DEFAULT_PIN)
+            pinResetRequired = true
+            clearPinFailures()
+        }
+    }
+
     fun setPin(pin: String) {
         val salt = ByteArray(16).also { SecureRandom().nextBytes(it) }
         val hash = hashSecret(pin, salt)
         prefs.putString(K_PIN_SALT, Base64.encodeToString(salt, Base64.NO_WRAP))
         prefs.putString(K_PIN_HASH, Base64.encodeToString(hash, Base64.NO_WRAP))
+        pinResetRequired = false
     }
 
     fun verifyPin(pin: String): Boolean {
@@ -326,6 +350,11 @@ class SettingsStore(context: Context) {
         private const val K_PIN_SALT = "pin_salt"
         private const val K_PIN_FAIL_COUNT = "pin_fail_count"
         private const val K_PIN_LOCK_UNTIL = "pin_lock_until"
+        private const val K_PIN_RESET_REQUIRED = "pin_reset_required"
+        private const val K_PIN_DEFAULT_V2_DONE = "pin_default_v2_done"
+
+        /** رمز پیش‌فرض والدین؛ در اولین ورود باید توسط کاربر تغییر کند */
+        const val DEFAULT_PIN = "123"
 
         /** سقف تلاش آزاد پیش از قفل موقت */
         private const val MAX_PIN_ATTEMPTS = 5

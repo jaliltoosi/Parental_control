@@ -89,6 +89,7 @@ class ParentHomeActivity : AppCompatActivity() {
         super.onResume()
         applyDisplayNameToRecents()
         findViewById<TextView>(R.id.txtParentHomeAppName).text = displayAppName()
+        ParentalAuth.GateGuard.enforce(this)
         renderChildren()
     }
 

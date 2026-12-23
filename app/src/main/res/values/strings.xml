@@ -351,6 +351,7 @@
     <string name="auth_too_many_attempts">تعداد تلاش‌های ناموفق زیاد بود؛ ورود برای %1$s قفل شد.</string>
     <string name="auth_cancelled">لغو شد.</string>
     <string name="pin_new_title">رمز عبور والدین</string>
+    <string name="pin_reset_required_message">رمز پیش‌فرض 123 است. برای امنیت بیشتر، لطفاً همین حالا رمز جدیدی تعیین کنید.</string>
     <string name="pin_new_hint">رمز جدید (۴ تا ۸ رقم)</string>
     <string name="pin_confirm_hint">تکرار رمز</string>
     <string name="pin_mismatch">رمزها یکسان نیستند.</string>
