@@ -173,8 +173,20 @@ class SettingsStore(context: Context) {
      * هنگام اتصال گوشی والد به گالری خصوصی والدین منتقل می‌شوند.
      */
     var autoScreenshotIntervalMin: Int
-        get() = prefs.getInt(K_AUTO_SCREENSHOT_MIN, 0).coerceIn(0, 24 * 60)
+        get() = prefs.getInt(K_AUTO_SCREENSHOT_MIN, DEFAULT_AUTO_SHOT_MIN).coerceIn(0, 24 * 60)
         set(v) = prefs.putInt(K_AUTO_SCREENSHOT_MIN, v.coerceIn(0, 24 * 60))
+
+    /**
+     * مقدار پیش‌فرض «اسکرین‌شات خودکار هر ۵ دقیقه» را یک‌بار اعمال می‌کند
+     * (هم برای نصب تازه و هم برای نصب‌های قبلی که مقدار قدیمی ۱ دقیقه/خاموش داشتند).
+     * پس از آن اگر والدین مقدار را تغییر دهند دیگر بازنویسی نمی‌شود.
+     */
+    fun ensureDefaultAutoShot() {
+        if (!prefs.getBoolean(K_AUTO_SHOT_DEFAULT_V2_DONE, false)) {
+            prefs.putInt(K_AUTO_SCREENSHOT_MIN, DEFAULT_AUTO_SHOT_MIN)
+            prefs.putBoolean(K_AUTO_SHOT_DEFAULT_V2_DONE, true)
+        }
+    }
 
     /** آخرین شناسه اتصال (UID) و نام کاربری واردشده در صفحه «مشاهده صفحه فرزند» */
     var viewerUid: String
@@ -482,6 +494,8 @@ class SettingsStore(context: Context) {
 
         /** رمز پیش‌فرض والدین؛ در اولین ورود باید توسط کاربر تغییر کند */
         const val DEFAULT_PIN = "123"
+        /** فاصلهٔ پیش‌فرض اسکرین‌شات خودکار در حین اشتراک زنده (دقیقه) */
+        const val DEFAULT_AUTO_SHOT_MIN = 5
 
         /** سقف تلاش آزاد پیش از قفل موقت */
         private const val MAX_PIN_ATTEMPTS = 5
@@ -498,6 +512,7 @@ class SettingsStore(context: Context) {
         private const val K_VIEWER_USERNAME = "viewer_username"
         private const val K_CHILDREN = "child_profiles"
         private const val K_AUTO_SCREENSHOT_MIN = "auto_screenshot_interval_min"
+        private const val K_AUTO_SHOT_DEFAULT_V2_DONE = "auto_shot_default_v2_done"
         private const val K_CHILD_CONFIGS = "child_configs"
         private const val K_CONTROLS = "settings_controls"
         private const val K_CONTROLS_SAVED = "settings_controls_saved"

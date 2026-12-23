@@ -2,9 +2,15 @@ package ir.parentalcontrol.app.screen
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
 import android.os.Bundle
+import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup
+import android.view.WindowManager
 import android.widget.Button
+import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -141,6 +147,7 @@ class PhotoGalleryActivity : AppCompatActivity() {
     }
 
     private fun openFullView(meta: PhotoMeta) {
+        val activity = this
         lifecycleScope.launch {
             val bmp = withContext(Dispatchers.IO) {
                 decodeFull(PhotoStore.loadJpeg(meta.id))
@@ -150,17 +157,58 @@ class PhotoGalleryActivity : AppCompatActivity() {
                 Ui.message(findViewById(R.id.galleryRoot), R.string.photo_save_failed)
                 return@launch
             }
-            val imageView = ImageView(this@PhotoGalleryActivity).apply {
+            // نمایش تمام‌صفحهٔ عکس با پس‌زمینهٔ مشکی؛ لمس تصویر یا کلید بازگشت آن را می‌بندد
+            val imageView = ImageView(activity).apply {
+                layoutParams = FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT
+                )
                 setImageBitmap(bmp)
-                adjustViewBounds = true
                 scaleType = ImageView.ScaleType.FIT_CENTER
+                setBackgroundColor(Color.BLACK)
+                adjustViewBounds = false
+                contentDescription = "${kindLabel(meta)} — ${meta.childName}"
+                isClickable = true
+                setOnClickListener { /* بستن با لمس تصویر */ }
             }
-            MaterialAlertDialogBuilder(this@PhotoGalleryActivity)
-                .setTitle(R.string.photo_view_title)
-                .setMessage("${kindLabel(meta)} — ${meta.childName} — ${formatDate(meta.takenAt)}")
-                .setView(imageView)
-                .setPositiveButton(android.R.string.ok, null)
-                .show()
+            val root = FrameLayout(activity).apply {
+                setBackgroundColor(Color.BLACK)
+                addView(imageView)
+            }
+            val dialog = android.app.Dialog(
+                activity,
+                android.R.style.Theme_Black_NoTitleBar_Fullscreen
+            )
+            dialog.setContentView(root)
+            dialog.setCanceledOnTouchOutside(true)
+            dialog.window?.let { w ->
+                w.setBackgroundDrawable(ColorDrawable(Color.BLACK))
+                w.setLayout(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT
+                )
+                w.setFlags(
+                    WindowManager.LayoutParams.FLAG_FULLSCREEN,
+                    WindowManager.LayoutParams.FLAG_FULLSCREEN
+                )
+                @Suppress("DEPRECATION")
+                w.decorView.systemUiVisibility =
+                    View.SYSTEM_UI_FLAG_FULLSCREEN or
+                        View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
+                        View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
+                        View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+            }
+            imageView.setOnClickListener { dialog.dismiss() }
+            dialog.setOnDismissListener {
+                // آزادسازی حافظهٔ تصویر تمام‌صفحه
+                try {
+                    imageView.setImageDrawable(null)
+                    bmp.recycle()
+                } catch (e: Exception) {
+                    // نادیده
+                }
+            }
+            dialog.show()
         }
     }
 

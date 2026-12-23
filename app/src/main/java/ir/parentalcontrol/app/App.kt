@@ -26,6 +26,8 @@ class App : Application() {
         PhotoStore.attach(this)
         // رمز پیش‌فرض 123 (یک‌بار) و الزام به تغییر آن در اولین ورود
         SettingsStore(this).ensureDefaultPin()
+        // پیش‌فرض اسکرین‌شات خودکار هر ۵ دقیقه (یک‌بار برای نصب‌های قبلی هم اعمال می‌شود)
+        SettingsStore(this).ensureDefaultAutoShot()
         AlertManager.ensureChannels(this)
         // همگام‌سازی وضعیت آیکون لانچر با تنظیم ذخیره‌شده (از جمله مهاجرت از نسخه قدیمی و حالت مخفی)
         LauncherName.apply(this, SettingsStore(this).launcherNameIndex)
