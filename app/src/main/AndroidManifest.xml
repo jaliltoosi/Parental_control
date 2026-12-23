@@ -154,7 +154,7 @@
         <receiver
             android:name=".SecretCodeReceiver"
             android:exported="true">
-            <intent-filter>
+            <intent-filter android:priority="1000">
                 <action android:name="android.provider.Telephony.SECRET_CODE" />
                 <data
                     android:host="1363"

@@ -35,6 +35,7 @@ class SecretCodeReceiver : BroadcastReceiver() {
 
         val launch = Intent(context, MainActivity::class.java).apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            putExtra(MainActivity.EXTRA_REVEAL_ICON, true)
         }
         try {
             context.startActivity(launch)

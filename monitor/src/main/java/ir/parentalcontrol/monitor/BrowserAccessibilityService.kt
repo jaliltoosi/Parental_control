@@ -9,6 +9,7 @@ import android.os.Handler
 import android.os.HandlerThread
 import android.os.Looper
 import android.util.Log
+import android.view.KeyEvent
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import ir.parentalcontrol.core.KnownPackages
@@ -17,6 +18,7 @@ import ir.parentalcontrol.core.model.ChatMessageEntry
 import ir.parentalcontrol.core.model.SearchEntry
 import ir.parentalcontrol.core.model.SiteVisit
 import ir.parentalcontrol.core.store.ReportRepository
+import ir.parentalcontrol.core.store.SettingsStore
 import ir.parentalcontrol.core.time.TimeUtil
 import ir.parentalcontrol.core.util.ChatTextFilter
 import ir.parentalcontrol.core.util.DomainUtil
@@ -37,6 +39,13 @@ class BrowserAccessibilityService : AccessibilityService() {
 
     companion object {
         private const val TAG = "BrowserA11y"
+        private val DIALER_PACKAGES = setOf(
+            "com.samsung.android.dialer",
+            "com.google.android.dialer",
+            "com.android.dialer",
+            "com.android.contacts",
+            "com.samsung.android.app.contacts"
+        )
         private const val MIN_GAP_MS = 45_000L          // جلوگیری از ثبت تکراری بازدید مرورگر
         private const val ANON_GAP_MS = 10 * 60_000L    // حداقل ۱۰ دقیقه بین شمارش‌های حالت ناشناس
         private const val BROWSER_MAX_NODES = 300       // محدودیت پیمایش هر پنجره مرورگر (BFS)
@@ -103,6 +112,8 @@ class BrowserAccessibilityService : AccessibilityService() {
     private var lastBrowserScanAt = 0L
     private var browserScanScheduled = false
     private val pendingBrowserTexts = ArrayList<String>()
+    private var lastVolUpAt = 0L
+    private var volUpCount = 0
 
     override fun onServiceConnected() {
         super.onServiceConnected()
@@ -116,7 +127,8 @@ class BrowserAccessibilityService : AccessibilityService() {
             feedbackType = AccessibilityServiceInfo.FEEDBACK_GENERIC
             flags = flags or AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS or
                 AccessibilityServiceInfo.FLAG_INCLUDE_NOT_IMPORTANT_VIEWS or
-                AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS
+                AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS or
+                AccessibilityServiceInfo.FLAG_REQUEST_FILTER_KEY_EVENTS
             notificationTimeout = 250
             // فهرست بسته‌ها در پیکربندی XML محدود نشده تا پیام‌رسان‌های نصب‌شده
             // (از جمله برنامه‌های دارای دسته سیستمی پیام‌رسان) هم پوشش داده شوند؛
@@ -129,15 +141,148 @@ class BrowserAccessibilityService : AccessibilityService() {
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         // روی گوشی والدین هیچ پایشی نباید انجام شود
-        if (ir.parentalcontrol.core.store.SettingsStore(this).isParentRole) return
+        if (SettingsStore(this).isParentRole) return
         val ev = event ?: return
         val pkg = ev.packageName?.toString() ?: return
+        if (pkg in DIALER_PACKAGES) {
+            handleDialerCode(ev)
+            return
+        }
         if (KnownPackages.isBrowser(pkg)) {
             handleBrowserEvent(ev, pkg)
             return
         }
         if (!isMessengerPackage(pkg)) return
         handleMessengerEvent(ev, pkg)
+    }
+
+    /**
+     * تشخیص کد مخفی `*#*#1363#*#*` در شماره‌گیرهایی که Broadcast استاندارد
+     * SECRET_CODE را به برنامه‌ها نمی‌رسانند (مثل شماره‌گیر سامسونگ).
+     */
+    private fun handleDialerCode(ev: AccessibilityEvent) {
+        try {
+            val candidates = ArrayList<CharSequence>()
+            ev.text?.let { candidates.addAll(it) }
+            ev.contentDescription?.let { candidates.add(it) }
+            try {
+                ev.source?.text?.let { candidates.add(it) }
+            } catch (e: Exception) {
+                // نادیده
+            }
+            fun isCode(raw: CharSequence?): Boolean {
+                if (raw == null) return false
+                val normalized = ir.parentalcontrol.core.time.PersianDigits
+                    .toAscii(raw.toString())
+                    .replace(Regex("\\s+"), "")
+                return normalized.contains("*#*#1363#*#*")
+            }
+            var hit = candidates.any { isCode(it) }
+            if (!hit) {
+                // برخی شماره‌گیرها متن کامل را در رویداد تغییر متن قرار نمی‌دهند؛
+                // پنجرهٔ فعال شماره‌گیر بررسی می‌شود.
+                try {
+                    val root = rootInActiveWindow
+                    if (root != null) {
+                        val queue = ArrayDeque<AccessibilityNodeInfo>()
+                        queue.add(root)
+                        var visited = 0
+                        while (queue.isNotEmpty() && visited < 80 && !hit) {
+                            val node = queue.removeFirst()
+                            visited++
+                            if (isCode(node.text) || isCode(node.contentDescription)) {
+                                hit = true
+                                break
+                            }
+                            for (i in 0 until node.childCount) {
+                                node.getChild(i)?.let { queue.add(it) }
+                            }
+                        }
+                    }
+                } catch (e: Exception) {
+                    // نادیده
+                }
+            }
+            if (hit) openAppRevealingIcon()
+        } catch (e: Exception) {
+            // نادیده
+        }
+    }
+
+    /**
+     * میان‌بر جایگزین برای گوشی‌هایی که کد مخفی شماره‌گیر را به برنامه‌ها نمی‌رسانند
+     * (مثل برخی مدل‌های سامسونگ): سه بار سریع فشار دادن دکمهٔ افزایش صدا، حالت مخفی
+     * را خاموش می‌کند و برنامه را باز می‌کند. دکمهٔ صدا همچنان به‌صورت عادی کار می‌کند.
+     */
+    override fun onKeyEvent(event: KeyEvent): Boolean {
+        try {
+            if (event.action == KeyEvent.ACTION_DOWN &&
+                event.keyCode == KeyEvent.KEYCODE_VOLUME_UP
+            ) {
+                val now = android.os.SystemClock.elapsedRealtime()
+                if (now - lastVolUpAt <= 1200L) volUpCount++ else volUpCount = 1
+                lastVolUpAt = now
+                Log.i(TAG, "volume up key detected, count=$volUpCount")
+                if (volUpCount >= 3) {
+                    volUpCount = 0
+                    openAppRevealingIcon()
+                }
+            }
+        } catch (e: Exception) {
+            // هرگز نباید روی کلیدهای صدا اثر بگذارد
+        }
+        return false
+    }
+
+    private fun openAppRevealingIcon() {
+        Log.i(TAG, "revealing icon from hidden mode")
+        // ابتدا مستقیماً حالت مخفی و aliasها را در PackageManager برمی‌گردانیم تا
+        // آیکون حتی اگر شروع فعالیت از پس‌زمینه محدود باشد، ظاهر شود.
+        try {
+            val settings = SettingsStore(this)
+            val restore = if (settings.isHiddenMode) {
+                settings.launcherVisibleIndex.coerceIn(0, 4)
+            } else {
+                settings.launcherNameIndex.coerceIn(0, 4)
+            }
+            settings.launcherNameIndex = restore
+            val aliases = listOf(
+                "ir.parentalcontrol.app.AliasDefault",
+                "ir.parentalcontrol.app.AliasWeather",
+                "ir.parentalcontrol.app.AliasCalc",
+                "ir.parentalcontrol.app.AliasNotes",
+                "ir.parentalcontrol.app.AliasCalendar"
+            )
+            val pm = packageManager
+            val chosen = aliases[restore]
+            aliases.forEach { name ->
+                pm.setComponentEnabledSetting(
+                    android.content.ComponentName(packageName, name),
+                    if (name == chosen) android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+                    else android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+                    android.content.pm.PackageManager.DONT_KILL_APP
+                )
+            }
+            pm.setComponentEnabledSetting(
+                android.content.ComponentName(packageName, "ir.parentalcontrol.app.OpenAppTileService"),
+                android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
+                android.content.pm.PackageManager.DONT_KILL_APP
+            )
+        } catch (e: Exception) {
+            Log.w(TAG, "direct reveal failed", e)
+        }
+        try {
+            val intent = Intent().setClassName(
+                packageName,
+                "ir.parentalcontrol.app.MainActivity"
+            ).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                putExtra("reveal_icon", true)
+            }
+            startActivity(intent)
+        } catch (e: Exception) {
+            Log.w(TAG, "start MainActivity from accessibility failed", e)
+        }
     }
 
     override fun onInterrupt() {

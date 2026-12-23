@@ -25,12 +25,28 @@ import ir.parentalcontrol.monitor.MonitorScheduler
 /** فعالیت اصلی: پیمایش بین چهار بخش داشبورد، گزارش‌ها، هشدارها و تنظیمات */
 class MainActivity : AppCompatActivity() {
 
+    companion object {
+        /** اگر true باشد، حالت مخفی خاموش و آیکون برنامه دوباره نمایان می‌شود */
+        const val EXTRA_REVEAL_ICON = "reveal_icon"
+    }
+
     private var unlockPromptPending = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
         val settings = SettingsStore(this)
+        // کد مخفی یا میان‌بر افزایش صدا (۳ بار): خروج از حالت مخفی و نمایش دوبارهٔ آیکون
+        if (intent?.getBooleanExtra(EXTRA_REVEAL_ICON, false) == true) {
+            val restore = if (settings.isHiddenMode) {
+                settings.launcherVisibleIndex.coerceIn(0, 4)
+            } else {
+                settings.launcherNameIndex.coerceIn(0, 4)
+            }
+            settings.launcherNameIndex = restore
+            LauncherName.apply(this, restore)
+            intent.removeExtra(EXTRA_REVEAL_ICON)
+        }
         // بار اول: انتخاب نقش گوشی (والدین / فرزند)
         if (!settings.hasRole) {
             startActivity(Intent(this, RoleSelectionActivity::class.java))
