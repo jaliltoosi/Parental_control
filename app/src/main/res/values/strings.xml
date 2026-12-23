@@ -480,7 +480,7 @@
     <string name="viewer_idle">برای مشاهده صفحه، اطلاعات بالا را وارد و «اتصال» را بزنید.</string>
     <string name="viewer_connecting">در حال اتصال به گوشی فرزند…</string>
     <string name="viewer_searching">در حال جست‌وجوی گوشی فرزند در شبکه…</string>
-    <string name="viewer_not_found">گوشی فرزندی با این شناسه در شبکه پیدا نشد. Wi-Fi مشترک و فعال بودن اشتراک زنده را بررسی کنید.</string>
+    <string name="viewer_not_found">گوشی فرزندی با این شناسه در شبکه پیدا نشد. Wi-Fi مشترک و فعال بودن «اشتراک زنده صفحه» روی گوشی فرزند را بررسی کنید (پس از هر به‌روزرسانی، اشتراک زنده را دوباره شروع کنید).</string>
     <string name="viewer_connected">در حال مشاهده زنده صفحه فرزند</string>
     <string name="viewer_waiting">متصل شد؛ در انتظار تصویر از گوشی فرزند…</string>
     <string name="viewer_unauthorized">نام کاربری یا رمز عبور والدین نادرست است.</string>
@@ -522,6 +522,7 @@
     <string name="viewer_capture_front">عکس دوربین جلو</string>
     <string name="viewer_capture_back">عکس دوربین عقب</string>
     <string name="viewer_listen_audio">شنیدن زندهٔ صدای محیط</string>
+    <string name="viewer_report">گزارش عملکرد گوشی فرزند</string>
     <string name="viewer_stop_audio">قطع شنیدن زندهٔ صدا</string>
     <string name="audio_listening">در حال شنیدن زندهٔ صدای گوشی فرزند…</string>
     <string name="audio_stopped">شنیدن زندهٔ صدا قطع شد.</string>

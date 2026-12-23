@@ -37,6 +37,12 @@ class ParentReportsActivity : AppCompatActivity() {
     companion object {
         /** اگر از دکمهٔ «گزارش عملکرد» یک فرزند باز شود، گزارش همان فرزند خودکار دریافت می‌شود */
         const val EXTRA_CHILD_ID = "child_id"
+        const val EXTRA_CHILD_NAME = "child_name"
+        const val EXTRA_UID = "uid"
+        const val EXTRA_USER = "user"
+        const val EXTRA_PASS = "pass"
+        const val EXTRA_HOST = "host"
+        const val EXTRA_PORT = "port"
     }
 
     private sealed class FetchOutcome {
@@ -55,9 +61,31 @@ class ParentReportsActivity : AppCompatActivity() {
         loadLocalReports()
         renderChildSources()
         val requestedChildId = intent.getStringExtra(EXTRA_CHILD_ID)
-        if (requestedChildId != null) {
-            settings.childProfiles().firstOrNull { it.id == requestedChildId }?.let { child ->
-                window.decorView.post { if (!isFinishing && !isDestroyed) fetchChildReports(child) }
+        val extraHost = intent.getStringExtra(EXTRA_HOST)
+        val extraPort = intent.getIntExtra(EXTRA_PORT, 0)
+        val directEndpoint = if (!extraHost.isNullOrBlank() && extraPort > 0) {
+            P2PClient.Endpoint(extraHost, extraPort)
+        } else null
+        val requestedChild: ChildProfile? =
+            requestedChildId?.let { id -> settings.childProfiles().firstOrNull { it.id == id } }
+                ?: run {
+                    val uid = intent.getStringExtra(EXTRA_UID)
+                    val user = intent.getStringExtra(EXTRA_USER)
+                    val pass = intent.getStringExtra(EXTRA_PASS)
+                    if (!uid.isNullOrBlank() && !user.isNullOrBlank() && pass != null) {
+                        ChildProfile(
+                            id = "",
+                            name = intent.getStringExtra(EXTRA_CHILD_NAME)
+                                ?: getString(R.string.photo_default_child_name),
+                            uid = uid,
+                            username = user,
+                            password = pass
+                        )
+                    } else null
+                }
+        if (requestedChild != null) {
+            window.decorView.post {
+                if (!isFinishing && !isDestroyed) fetchChildReports(requestedChild, directEndpoint)
             }
         }
     }
@@ -116,7 +144,10 @@ class ParentReportsActivity : AppCompatActivity() {
         }
     }
 
-    private fun fetchChildReports(child: ChildProfile) {
+    private fun fetchChildReports(
+        child: ChildProfile,
+        directEndpoint: P2PClient.Endpoint? = null
+    ) {
         if (fetching) return
         fetching = true
         val root = findViewById<View>(R.id.parentReportsRoot)
@@ -124,7 +155,7 @@ class ParentReportsActivity : AppCompatActivity() {
         lifecycleScope.launch {
             val outcome = withContext(Dispatchers.IO) {
                 try {
-                    val endpoint = P2PClient.discover(
+                    val endpoint = directEndpoint ?: P2PClient.discover(
                         child.uid, child.username, child.password, attempts = 2
                     ) ?: return@withContext FetchOutcome.Error(R.string.reports_child_not_found)
                     val auth = P2PClient.authHeader(child.username, child.password)

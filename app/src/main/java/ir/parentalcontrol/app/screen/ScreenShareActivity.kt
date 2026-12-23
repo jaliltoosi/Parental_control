@@ -48,12 +48,10 @@ class ScreenShareActivity : AppCompatActivity() {
             val pending = pendingLocalCapture
             pendingLocalCapture = null
             if (!granted) {
-                awaitingCameraForShare = false
                 Ui.message(findViewById(R.id.shareRoot), R.string.perm_camera_denied)
-                refreshUi()
-                return@registerForActivityResult
             }
             if (awaitingCameraForShare) {
+                // حتی اگر مجوز دوربین رد شد، اشتراک زندهٔ صفحه و دریافت گزارش‌ها باید کار کند
                 awaitingCameraForShare = false
                 if (!Permissions.hasMicPermission(this)) {
                     awaitingMicForShare = true
@@ -61,8 +59,10 @@ class ScreenShareActivity : AppCompatActivity() {
                 } else {
                     requestScreenCaptureConsent()
                 }
-            } else if (pending != null) {
+            } else if (pending != null && granted) {
                 performLocalCapture(pending)
+            } else {
+                refreshUi()
             }
         }
 
@@ -70,12 +70,10 @@ class ScreenShareActivity : AppCompatActivity() {
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
             if (isFinishing || isDestroyed) return@registerForActivityResult
             if (!granted) {
-                awaitingMicForShare = false
                 Ui.message(findViewById(R.id.shareRoot), R.string.perm_mic_denied)
-                refreshUi()
-                return@registerForActivityResult
             }
             if (awaitingMicForShare) {
+                // حتی اگر مجوز میکروفون رد شد، اشتراک زندهٔ صفحه باید شروع شود
                 awaitingMicForShare = false
                 requestScreenCaptureConsent()
             }

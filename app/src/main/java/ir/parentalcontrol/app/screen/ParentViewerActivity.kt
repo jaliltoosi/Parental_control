@@ -120,6 +120,7 @@ class ParentViewerActivity : AppCompatActivity() {
         }
         btnLiveAudio = findViewById(R.id.btnLiveAudio)
         btnLiveAudio.setOnClickListener { toggleLiveAudio() }
+        findViewById<Button>(R.id.btnViewerReport).setOnClickListener { openChildReport() }
 
         if (savedInstanceState == null) {
             val childId = intent.getStringExtra(EXTRA_CHILD_ID)
@@ -435,6 +436,37 @@ class ParentViewerActivity : AppCompatActivity() {
                 captureBusy = false
             }
         }
+    }
+
+    /** نمایش گزارش عملکرد گوشی فرزند روی گوشی والدین با استفاده از همان اتصال برقرارشده */
+    private fun openChildReport() {
+        val ep = currentEndpoint
+        if (ep == null) {
+            Ui.message(findViewById(R.id.viewerRoot), R.string.viewer_connect_first)
+            return
+        }
+        val uid = ShareUid.normalize(inputUid.text?.toString().orEmpty())
+        if (!ShareUid.isValid(uid)) {
+            Ui.message(findViewById(R.id.viewerRoot), R.string.viewer_invalid_address)
+            return
+        }
+        val user = inputUser.text?.toString().orEmpty().trim()
+        val pass = inputPass.text?.toString().orEmpty()
+        if (user.isEmpty() || pass.isEmpty()) {
+            Ui.message(findViewById(R.id.viewerRoot), R.string.viewer_credentials_required)
+            return
+        }
+        val id = childProfileId ?: settings.childProfiles().firstOrNull { it.uid == uid }?.id
+        val intent = android.content.Intent(this, ParentReportsActivity::class.java).apply {
+            putExtra(ParentReportsActivity.EXTRA_HOST, ep.host)
+            putExtra(ParentReportsActivity.EXTRA_PORT, ep.port)
+            putExtra(ParentReportsActivity.EXTRA_UID, uid)
+            putExtra(ParentReportsActivity.EXTRA_USER, user)
+            putExtra(ParentReportsActivity.EXTRA_PASS, pass)
+            putExtra(ParentReportsActivity.EXTRA_CHILD_NAME, resolveChildName(uid))
+            if (id != null) putExtra(ParentReportsActivity.EXTRA_CHILD_ID, id)
+        }
+        startActivity(intent)
     }
 
     // ---------- شنیدن زندهٔ صدای محیط گوشی فرزند (فقط در حین اشتراک زنده، بدون ذخیره) ----------
