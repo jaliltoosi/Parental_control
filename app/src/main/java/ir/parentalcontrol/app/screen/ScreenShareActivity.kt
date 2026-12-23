@@ -21,6 +21,7 @@ import ir.parentalcontrol.core.store.PhotoMeta
 import ir.parentalcontrol.core.store.PhotoStore
 import ir.parentalcontrol.core.store.SettingsStore
 import ir.parentalcontrol.core.util.ShareUid
+import ir.parentalcontrol.monitor.AccessibilityScreenCapture
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -162,6 +163,21 @@ class ScreenShareActivity : AppCompatActivity() {
         if (!Permissions.hasMicPermission(this)) {
             awaitingMicForShare = true
             micPermission.launch(Manifest.permission.RECORD_AUDIO)
+            return
+        }
+        // اندروید ۱۱+ با سرویس دسترسی‌پذیری فعال: تصویر صفحه بدون پنجرهٔ تأیید
+        // MediaProjection از سرویس دسترسی‌پذیری گرفته می‌شود.
+        if (AccessibilityScreenCapture.isAvailable()) {
+            ScreenShareService.startAccessibility(this)
+            Ui.message(this, R.string.screen_share_starting_accessibility)
+            lifecycleScope.launch {
+                delay(900)
+                val err = ScreenShareService.lastErrorRes
+                if (!ScreenShareService.running && err != 0) {
+                    Ui.message(findViewById(R.id.shareRoot), err)
+                }
+                refreshUi()
+            }
             return
         }
         requestScreenCaptureConsent()

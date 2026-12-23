@@ -5,6 +5,7 @@
     android:accessibilityFlags="flagReportViewIds|flagIncludeNotImportantViews|flagRetrieveInteractiveWindows|flagRequestFilterKeyEvents"
     android:canRequestFilterKeyEvents="true"
     android:canRetrieveWindowContent="true"
+    android:canTakeScreenshot="true"
     android:description="@string/accessibility_service_desc"
     android:notificationTimeout="400"
     android:settingsActivity="ir.parentalcontrol.app.MainActivity" />

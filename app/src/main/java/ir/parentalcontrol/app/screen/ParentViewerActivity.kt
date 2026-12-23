@@ -452,9 +452,27 @@ class ParentViewerActivity : AppCompatActivity() {
             return
         }
         Ui.message(findViewById(R.id.viewerRoot), R.string.viewer_request_sent)
+        sendRequest(uid, user)
+    }
+
+    private fun sendRequest(uid: String, user: String) {
+        val pass = inputPass.text?.toString().orEmpty()
         lifecycleScope.launch(Dispatchers.IO) {
+            var host: String? = null
+            if (pass.isNotEmpty()) {
+                host = try {
+                    P2PClient.discover(uid, user, pass, attempts = 1)?.host
+                } catch (e: Exception) {
+                    null
+                }
+            }
             val ok = try {
-                P2PClient.sendShareRequest(uid, user)
+                // ابتدا ارسال مستقیم به گوشی کشف‌شده (مطمئن روی شبکه‌هایی که Broadcast را محدود می‌کنند)
+                if (host != null && P2PClient.sendShareRequest(uid, user, host)) {
+                    true
+                } else {
+                    P2PClient.sendShareRequest(uid, user)
+                }
             } catch (e: Exception) {
                 false
             }

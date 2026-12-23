@@ -206,13 +206,41 @@ object P2PClient {
     }
 
     /**
-     * ارسال درخواست فعال‌سازی اشتراک زنده به گوشی فرزند در شبکهٔ محلی (UDP Broadcast).
+     * ارسال درخواست فعال‌سازی اشتراک زنده به گوشی فرزند در شبکهٔ محلی.
+     * اگر [targetHost] داده شود، بسته مستقیماً (Unicast UDP 8091) به همان گوشی
+     * ارسال می‌شود؛ در غیر این صورت Broadcast روی UDP 8091 فرستاده می‌شود.
      * گوشی فرزند در صورت تطابق UID و نام کاربری والدین، اعلان شروع اشتراک را نمایش می‌دهد.
      */
-    fun sendShareRequest(uid: String, username: String): Boolean {
+    fun sendShareRequest(uid: String, username: String, targetHost: String? = null): Boolean {
         val normalized = ShareUid.normalize(uid)
         if (!ShareUid.isValid(normalized) || username.isBlank()) return false
         val payload = ShareRequest.packet(normalized, username)
+        if (!targetHost.isNullOrBlank()) {
+            // ارسال مستقیم (Unicast) به آی‌پی کشف‌شدهٔ گوشی فرزند؛ روی برخی گوشی‌ها
+            // (مثل MIUI) یا روترهایی که Broadcast را محدود می‌کنند این مسیر مطمئن‌تر است.
+            return try {
+                DatagramSocket().use { socket ->
+                    val addr = InetAddress.getByName(targetHost)
+                    repeat(3) {
+                        try {
+                            socket.send(
+                                DatagramPacket(payload, payload.size, addr, ShareRequest.UDP_PORT)
+                            )
+                        } catch (e: Exception) {
+                            // تلاش بعدی
+                        }
+                        try {
+                            Thread.sleep(100)
+                        } catch (e: InterruptedException) {
+                            // نادیده
+                        }
+                    }
+                    true
+                }
+            } catch (e: Exception) {
+                false
+            }
+        }
         val targets = localBroadcastAddresses()
         if (targets.isEmpty()) return false
         return try {

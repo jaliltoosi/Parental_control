@@ -24,6 +24,8 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- فقط برای تشخیص قطع/تغییر Wi-Fi و توقف فوری اشتراک زنده صفحه -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- سرویس پیش‌زمینه انتقال دادهٔ محلی (اشتراک صفحه بدون MediaProjection) -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <!-- سرویس پیش‌زمینه اشتراک صفحه (اندروید ۱۴+، نوع mediaProjection) -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
     <!-- سرویس پیش‌زمینه دوربین برای عکس از راه دور در حین اشتراک زنده صفحه -->
@@ -225,7 +227,7 @@
         <service
             android:name=".screen.ScreenShareService"
             android:exported="false"
-            android:foregroundServiceType="mediaProjection|camera|microphone"
+            android:foregroundServiceType="mediaProjection|dataSync|camera|microphone"
             android:stopWithTask="true" />
 
         <provider

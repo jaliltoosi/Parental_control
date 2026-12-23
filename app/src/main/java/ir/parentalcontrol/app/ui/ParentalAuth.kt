@@ -89,13 +89,23 @@ object ParentalAuth {
 
     /** ورود والدین: بیومتریک (در صورت فعال بودن) یا رمز عبور */
     fun authenticate(activity: FragmentActivity, settings: SettingsStore, onResult: (Boolean) -> Unit) {
+        // هنگام قفل/احراز هویت، همهٔ پنجره‌های زیرین با پوشش مات پنهان می‌شوند
+        val shield = AuthShield(activity).also { it.show() }
+        var settled = false
+        val deliver: (Boolean) -> Unit = { ok ->
+            if (!settled) {
+                settled = true
+                shield.dismiss()
+                onResult(ok)
+            }
+        }
         if (!settings.hasPin()) {
-            showSetPin(activity, settings, onResult)
+            showSetPin(activity, settings, deliver)
             return
         }
         // در اولین ورود با رمز پیش‌فرض، بیومتریک غیرفعال است تا کاربر ابتدا رمز را تغییر دهد
         if (settings.pinResetRequired) {
-            showPin(activity, settings, onResult)
+            showPin(activity, settings, deliver)
             return
         }
 
@@ -112,15 +122,15 @@ object ParentalAuth {
                 object : BiometricPrompt.AuthenticationCallback() {
                     override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
                         ParentalGate.unlock()
-                        onResult(true)
+                        deliver(true)
                     }
 
                     override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
                         when (errorCode) {
                             BiometricPrompt.ERROR_USER_CANCELED,
                             BiometricPrompt.ERROR_NEGATIVE_BUTTON,
-                            BiometricPrompt.ERROR_CANCELED -> onResult(false)
-                            else -> showPin(activity, settings, onResult)
+                            BiometricPrompt.ERROR_CANCELED -> deliver(false)
+                            else -> showPin(activity, settings, deliver)
                         }
                     }
                 }
@@ -136,10 +146,10 @@ object ParentalAuth {
             try {
                 prompt.authenticate(info)
             } catch (e: Exception) {
-                showPin(activity, settings, onResult)
+                showPin(activity, settings, deliver)
             }
         } else {
-            showPin(activity, settings, onResult)
+            showPin(activity, settings, deliver)
         }
     }
 
@@ -153,11 +163,20 @@ object ParentalAuth {
         messageRes: Int,
         onResult: (Boolean) -> Unit
     ) {
+        val shield = AuthShield(activity).also { it.show() }
+        var settled = false
+        val result: (Boolean) -> Unit = { ok ->
+            if (!settled) {
+                settled = true
+                shield.dismiss()
+                onResult(ok)
+            }
+        }
         if (!settings.hasPin()) {
-            showSetPin(activity, settings, onResult)
+            showSetPin(activity, settings, result)
             return
         }
-        showPin(activity, settings, onResult, messageRes)
+        showPin(activity, settings, result, messageRes)
     }
 
     /** دیالوگ رمز عبور — عنوان دیالوگ همان نام نمایشی برنامه است */

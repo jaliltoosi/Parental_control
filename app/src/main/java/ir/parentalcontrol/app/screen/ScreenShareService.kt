@@ -30,6 +30,7 @@ import android.os.Handler
 import android.os.HandlerThread
 import android.os.IBinder
 import android.os.Looper
+import android.os.SystemClock
 import android.util.Base64
 import android.util.Log
 import androidx.core.app.NotificationCompat
@@ -44,6 +45,7 @@ import ir.parentalcontrol.core.store.SettingsStore
 import ir.parentalcontrol.core.util.AudioCrypto
 import ir.parentalcontrol.core.util.PhotoCrypto
 import ir.parentalcontrol.core.util.ShareUid
+import ir.parentalcontrol.monitor.AccessibilityScreenCapture
 import ir.parentalcontrol.monitor.AlertManager
 import ir.parentalcontrol.monitor.MonitorScheduler
 import java.io.BufferedOutputStream
@@ -77,6 +79,7 @@ class ScreenShareService : Service() {
     companion object {
         private const val TAG = "ScreenShare"
         const val ACTION_START = "ir.parentalcontrol.app.action.START_SCREEN_SHARE"
+        const val ACTION_START_ACCESSIBILITY = "ir.parentalcontrol.app.action.START_SCREEN_SHARE_ACCESSIBILITY"
         const val ACTION_STOP = "ir.parentalcontrol.app.action.STOP_SCREEN_SHARE"
         const val EXTRA_RESULT_CODE = "result_code"
         const val EXTRA_RESULT_DATA = "result_data"
@@ -85,6 +88,9 @@ class ScreenShareService : Service() {
         private const val CHANNEL_ID = "screen_share"
         private const val TARGET_WIDTH = 480
         private const val FRAME_INTERVAL_MS = 350L
+        // سرویس دسترسی‌پذیری اندروید حداقل ~۱ ثانیه بین دو اسکرین‌شات فاصله می‌خواهد
+        // (خطای ERROR_TAKE_SCREENSHOT_INTERVAL_TIME_SHORT)؛ کمی بیشتر رعایت می‌شود.
+        private const val ACCESSIBILITY_FRAME_INTERVAL_MS = 1500L
         // اعتبار کوتاه برای کش احراز هویت تا تغییر رمز والدین سریعاً اعمال شود
         private const val AUTH_CACHE_MS = 15_000L
 
@@ -114,6 +120,18 @@ class ScreenShareService : Service() {
                 action = ACTION_START
                 putExtra(EXTRA_RESULT_CODE, resultCode)
                 putExtra(EXTRA_RESULT_DATA, data)
+            }
+            context.startForegroundService(i)
+        }
+
+        /**
+         * شروع اشتراک زنده صفحه بدون پنجرهٔ تأیید MediaProjection با گرفتن تصویر
+         * از سرویس دسترسی‌پذیری (اندروید ۱۱+ و سرویس فعال).
+         */
+        fun startAccessibility(context: Context) {
+            lastErrorRes = 0
+            val i = Intent(context, ScreenShareService::class.java).apply {
+                action = ACTION_START_ACCESSIBILITY
             }
             context.startForegroundService(i)
         }
@@ -166,6 +184,10 @@ class ScreenShareService : Service() {
     private val cameraLock = Any()
     private val mainHandler = Handler(Looper.getMainLooper())
     private var lastAutoShotAt = 0L
+    @Volatile
+    private var accessibilityMode = false
+    @Volatile
+    private var shotThread: Thread? = null
     @Volatile
     private var autoShotBusy = false
     private val audioLock = Any()
@@ -230,9 +252,27 @@ class ScreenShareService : Service() {
                 stopSelf()
                 return START_NOT_STICKY
             }
+            ACTION_START_ACCESSIBILITY -> {
+                startForegroundCompat(mediaProjection = false)
+                if (running) return START_NOT_STICKY
+                if (!AccessibilityScreenCapture.isAvailable()) {
+                    lastErrorRes = R.string.screen_share_accessibility_required
+                    stopSelf()
+                    return START_NOT_STICKY
+                }
+                accessibilityMode = true
+                try {
+                    startHttpServer()
+                } catch (e: Exception) {
+                    Log.e(TAG, "start accessibility sharing failed", e)
+                    lastErrorRes = R.string.screen_share_failed
+                    stopSelf()
+                }
+                return START_NOT_STICKY
+            }
             ACTION_START -> {
                 // الزام اندروید: startForeground باید بی‌درنگ پس از startForegroundService صدا زده شود
-                startForegroundCompat()
+                startForegroundCompat(mediaProjection = true)
                 if (running) return START_NOT_STICKY
 
                 val resultCode = intent.getIntExtra(EXTRA_RESULT_CODE, 0)
@@ -411,8 +451,51 @@ class ScreenShareService : Service() {
         )
         watchWifi(ip)
         startDiscoveryResponder(uid, server.localPort)
+        if (accessibilityMode) startAccessibilityFrameLoop()
 
         Thread({ acceptLoop(server) }, "pc-screen-http").apply {
+            isDaemon = true
+            start()
+        }
+    }
+
+    /**
+     * حلقهٔ گرفتن تصویر صفحه از سرویس دسترسی‌پذیری برای «اشتراک زنده» بدون
+     * پنجرهٔ مجوز MediaProjection. تصویر فقط در حافظه (آخرین فریم) می‌ماند.
+     */
+    private fun startAccessibilityFrameLoop() {
+        shotThread?.interrupt()
+        shotThread = Thread({
+            // محدودیت نرخ اندروید بین دو اسکرین‌شات دسترسی‌پذیری حدود ۱ ثانیه است؛
+            // با خطای INTERVAL_TIME_SHORT فاصله به‌صورت خودکار کمی زیاد می‌شود.
+            var gapMs = ACCESSIBILITY_FRAME_INTERVAL_MS
+            while (running && accessibilityMode) {
+                val started = SystemClock.elapsedRealtime()
+                val jpeg = try {
+                    AccessibilityScreenCapture.captureJpeg(TARGET_WIDTH, 60, 1800)
+                } catch (e: Exception) {
+                    null
+                }
+                if (jpeg != null && jpeg.isNotEmpty()) {
+                    frameRef.set(jpeg)
+                    lastFrameAt = System.currentTimeMillis()
+                } else if (AccessibilityScreenCapture.lastErrorCode ==
+                    android.accessibilityservice.AccessibilityService.ERROR_TAKE_SCREENSHOT_INTERVAL_TIME_SHORT
+                ) {
+                    gapMs = (gapMs + 250L).coerceAtMost(3500L)
+                    Log.d(TAG, "screenshot rate limited; next gap=$gapMs ms")
+                }
+                val elapsed = SystemClock.elapsedRealtime() - started
+                val gap = gapMs - elapsed
+                if (gap > 0) {
+                    try {
+                        Thread.sleep(gap)
+                    } catch (e: InterruptedException) {
+                        break
+                    }
+                }
+            }
+        }, "pc-a11y-screen").apply {
             isDaemon = true
             start()
         }
@@ -604,7 +687,12 @@ class ScreenShareService : Service() {
                 handleAutoShots(socket, path, query, headers["authorization"])
                 return
             }
-            val frame = frameRef.get()
+            var frame = frameRef.get()
+            if (frame == null && AccessibilityScreenCapture.isAvailable()) {
+                // تصویر تازه از سرویس دسترسی‌پذیری (بدون نیاز به MediaProjection)
+                frame = AccessibilityScreenCapture.captureJpeg(TARGET_WIDTH, 65, 1500)
+                if (frame != null) frameRef.set(frame)
+            }
             if (frame == null) {
                 respond(
                     socket, 503, "Service Unavailable", "text/plain; charset=utf-8",
@@ -640,7 +728,9 @@ class ScreenShareService : Service() {
             return
         }
         val jpeg: ByteArray? = if (path == "/capture/screen") {
-            frameRef.get()
+            frameRef.get() ?: if (AccessibilityScreenCapture.isAvailable()) {
+                AccessibilityScreenCapture.captureJpeg(TARGET_WIDTH, 65, 1500)
+            } else null
         } else {
             val lens = queryParam(query, "lens")?.lowercase()
             val front = lens == "front"
@@ -1012,46 +1102,49 @@ class ScreenShareService : Service() {
 
     private fun ensureChannel() {
         val nm = getSystemService(NotificationManager::class.java) ?: return
-        if (nm.getNotificationChannel(CHANNEL_ID) == null) {
-            val channel = NotificationChannel(
-                CHANNEL_ID,
-                getString(R.string.screen_share_title),
-                NotificationManager.IMPORTANCE_LOW
-            ).apply {
-                description = getString(R.string.screen_share_notif_channel_desc)
-            }
-            nm.createNotificationChannel(channel)
+        // به‌روزرسانی نام خنثی همهٔ کانال‌های اعلان (حذف نام‌های قدیمی از تنظیمات اعلان‌ها)
+        AlertManager.ensureChannels(this)
+        // کانال خنثی برای نسخهٔ فرزند: نام کانال و متن اعلان نباید «اشتراک زنده» یا
+        // «پخش زندهٔ صدا» را نشان دهد. createNotificationChannel نام/توضیح کانال موجود را هم به‌روز می‌کند.
+        val channel = NotificationChannel(
+            CHANNEL_ID,
+            getString(R.string.notif_service_channel_name),
+            NotificationManager.IMPORTANCE_LOW
+        ).apply {
+            description = getString(R.string.notif_service_channel_desc)
+            setShowBadge(false)
+            lockscreenVisibility = Notification.VISIBILITY_SECRET
+            setSound(null, null)
         }
+        nm.createNotificationChannel(channel)
     }
 
-    private fun buildNotification(text: String): Notification {
-        val stopIntent = Intent(this, ScreenShareService::class.java).apply {
-            action = ACTION_STOP
-        }
-        val stopPi = PendingIntent.getService(
-            this,
-            1,
-            stopIntent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-        val builder = NotificationCompat.Builder(this, CHANNEL_ID)
+    private fun buildNotification(@Suppress("UNUSED_PARAMETER") text: String): Notification {
+        // در نسخهٔ فرزند هیچ جزئیاتی از اشتراک زنده/صدا/UID در اعلان نمایش داده نمی‌شود.
+        // اعلان پایدار فقط برای الزام Foreground Service اندروید با عنوان خنثی برنامه است.
+        return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(ir.parentalcontrol.core.R.drawable.ic_stat_alert)
             .setContentTitle(displayAppName())
-            .setContentText(text)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setOngoing(true)
             .setOnlyAlertOnce(true)
-            .setPriority(NotificationCompat.PRIORITY_LOW)
-            .addAction(0, getString(R.string.screen_share_notif_stop), stopPi)
-        val openPi = AlertManager.openAppIntent(this)
-        if (openPi != null) builder.setContentIntent(openPi)
-        return builder.build()
+            .setSilent(true)
+            .setShowWhen(false)
+            .setVisibility(NotificationCompat.VISIBILITY_SECRET)
+            .setPriority(NotificationCompat.PRIORITY_MIN)
+            .setCategory(NotificationCompat.CATEGORY_SERVICE)
+            .build()
     }
 
-    private fun startForegroundCompat() {
+    private fun startForegroundCompat(mediaProjection: Boolean) {
         val n = buildNotification(getString(R.string.screen_share_notif_preparing))
         if (Build.VERSION.SDK_INT >= 29) {
-            var types = ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION
+            // در حالت بدون MediaProjection (اسکرین‌شات از سرویس دسترسی‌پذیری) نوع
+            // dataSync اعلام می‌شود تا نیازی به مجوز MediaProjection نباشد.
+            var types = if (mediaProjection) {
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION
+            } else {
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
+            }
             // نوع camera فقط وقتی مجوز دوربین داده شده باشد (برای عکس از راه دور والدین)
             if (Build.VERSION.SDK_INT >= 30 &&
                 ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) ==
@@ -1081,6 +1174,9 @@ class ScreenShareService : Service() {
     override fun onDestroy() {
         if (instance === this) instance = null
         mainHandler.removeCallbacks(autoShotTicker)
+        accessibilityMode = false
+        shotThread?.interrupt()
+        shotThread = null
         audioStreaming = false
         running = false
         activeAddress = ""

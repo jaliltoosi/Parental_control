@@ -117,6 +117,7 @@ class BrowserAccessibilityService : AccessibilityService() {
 
     override fun onServiceConnected() {
         super.onServiceConnected()
+        AccessibilityScreenCapture.attach(this)
         bgThread = HandlerThread("pc-accessibility").apply { start() }
         bgHandler = Handler(bgThread.looper)
 
@@ -290,6 +291,7 @@ class BrowserAccessibilityService : AccessibilityService() {
     }
 
     override fun onDestroy() {
+        AccessibilityScreenCapture.detach(this)
         mainHandler.removeCallbacksAndMessages(null)
         if (this::bgThread.isInitialized) bgThread.quitSafely()
         super.onDestroy()
