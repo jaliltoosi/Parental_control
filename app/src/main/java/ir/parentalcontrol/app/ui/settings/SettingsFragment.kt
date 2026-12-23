@@ -922,13 +922,14 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
             ) {
                 notifPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
             } else {
-                Ui.message(view, R.string.status_granted)
+                // باز کردن مستقیم صفحهٔ اعلان‌های همین برنامه برای اصلاح مجوز
+                Permissions.openNotificationSettings(requireContext())
             }
         }
-        // میکروفون: درخواست مجوز سیستمی (فقط برای ضبط دستی و آشکار صدا)
+        // میکروفون: درخواست مجوز یا باز کردن مستقیم صفحهٔ مجوزهای برنامه برای اصلاح
         v.findViewById<Button>(R.id.btnPermMic).setOnClickListener {
             if (Permissions.hasMicPermission(requireContext())) {
-                Ui.message(view, R.string.perm_mic_granted)
+                Permissions.openAppDetailsSettings(requireContext())
             } else {
                 micPermission.launch(Manifest.permission.RECORD_AUDIO)
             }
@@ -944,20 +945,31 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
     private fun refreshPermissionStatuses() {
         val v = view ?: return
         if (v.findViewById<View>(R.id.settingsContent).visibility != View.VISIBLE) return
-        v.findViewById<TextView>(R.id.txtPermUsageStatus)?.text =
-            statusOf(Permissions.hasUsageAccess(requireContext()))
-        v.findViewById<TextView>(R.id.txtPermA11yStatus)?.text =
-            statusOf(BrowserAccessibilityService.isEnabled(requireContext()))
-        v.findViewById<TextView>(R.id.txtPermNotifStatus)?.text =
-            statusOf(Permissions.hasNotificationPermission(requireContext()))
-        v.findViewById<TextView>(R.id.txtPermMicStatus)?.text =
-            statusOf(Permissions.hasMicPermission(requireContext()))
+        val ctx = requireContext()
+        val usageOn = Permissions.hasUsageAccess(ctx)
+        val a11yOn = BrowserAccessibilityService.isEnabled(ctx)
+        val notifOn = Permissions.hasNotificationPermission(ctx)
+        val micOn = Permissions.hasMicPermission(ctx)
+        val batteryOk = Permissions.isIgnoringBatteryOptimizations(ctx)
+
+        v.findViewById<TextView>(R.id.txtPermUsageStatus)?.text = statusOf(usageOn)
+        v.findViewById<TextView>(R.id.txtPermA11yStatus)?.text = statusOf(a11yOn)
+        v.findViewById<TextView>(R.id.txtPermNotifStatus)?.text = statusOf(notifOn)
+        v.findViewById<TextView>(R.id.txtPermMicStatus)?.text = statusOf(micOn)
         v.findViewById<TextView>(R.id.txtPermBatteryStatus)?.text =
-            getString(
-                if (Permissions.isIgnoringBatteryOptimizations(requireContext()))
-                    R.string.perm_battery_ok
-                else R.string.perm_battery_limited
+            getString(if (batteryOk) R.string.perm_battery_ok else R.string.perm_battery_limited)
+
+        // برچسب دکمه‌ها: فعال‌سازی برای مجوز فعال‌نشده، اصلاح مجوز برای مجوز فعال
+        fun setLabel(id: Int, granted: Boolean) {
+            v.findViewById<Button>(id)?.text = getString(
+                if (granted) R.string.btn_fix_permission else R.string.btn_enable
             )
+        }
+        setLabel(R.id.btnPermUsage, usageOn)
+        setLabel(R.id.btnPermA11y, a11yOn)
+        setLabel(R.id.btnPermNotif, notifOn)
+        setLabel(R.id.btnPermMic, micOn)
+        setLabel(R.id.btnPermBattery, batteryOk)
     }
 
     private fun statusOf(granted: Boolean): String =

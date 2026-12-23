@@ -328,7 +328,8 @@
 
     <!-- مجوزها -->
     <string name="permissions_title">مجوزهای برنامه</string>
-    <string name="permissions_hint">هر مجوز را لمس کنید تا به صفحه مربوطه در تنظیمات اندروید بروید و وضعیت آن تازه می‌شود.</string>
+    <string name="permissions_hint">با زدن دکمهٔ هر مجوز، مستقیم صفحهٔ همان مجوز در تنظیمات اندروید باز می‌شود تا بتوانید آن را فعال یا اصلاح کنید؛ پس از بازگشت، وضعیت تازه می‌شود.</string>
+    <string name="btn_fix_permission">اصلاح مجوز</string>
     <string name="perm_refreshed">وضعیت مجوزها بررسی شد.</string>
 
     <!-- احراز هویت -->
@@ -546,7 +547,7 @@
     <string name="perm_mic_title">مجوز میکروفون (ضبط صدا)</string>
     <string name="perm_mic_desc">فقط برای ضبط دستی و آشکار صدا در بخش «ضبط صدا»</string>
     <string name="perm_battery_title">بهینه‌سازی باتری</string>
-    <string name="perm_battery_desc">برای جلوگیری از توقف سرویس پایش توسط سیستم در پس‌زمینه</string>
+    <string name="perm_battery_desc">برای جلوگیری از توقف سرویس پایش توسط سیستم در پس‌زمینه؛ در فهرست تنظیمات اندروید با نام controller (نه نام نمایشی دلخواه) دیده می‌شود.</string>
     <string name="perm_battery_ok">✓ بدون محدودیت</string>
     <string name="perm_battery_limited">✗ محدود شده</string>
     <string name="perm_mic_denied">مجوز میکروفون داده نشد.</string>
