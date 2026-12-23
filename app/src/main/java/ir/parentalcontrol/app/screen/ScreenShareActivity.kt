@@ -42,6 +42,7 @@ class ScreenShareActivity : AppCompatActivity() {
     private var awaitingCameraForShare = false
     private var awaitingMicForShare = false
     private var pendingLocalCapture: String? = null
+    private var refreshJob: kotlinx.coroutines.Job? = null
 
     private val cameraPermission =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -133,6 +134,21 @@ class ScreenShareActivity : AppCompatActivity() {
         findViewById<TextView>(R.id.txtShareAppName).text = displayAppName()
         ParentalAuth.GateGuard.enforce(this)
         refreshUi()
+        // سرویس اشتراک ممکن است خودکار (با درخواست والدین یا ادامهٔ قبلی) روشن شده باشد؛
+        // وضعیت صفحه به‌صورت دوره‌ای تازه می‌شود تا دکمه و متن وضعیت هم‌گام بمانند.
+        refreshJob?.cancel()
+        refreshJob = lifecycleScope.launch {
+            while (true) {
+                refreshUi()
+                delay(1000)
+            }
+        }
+    }
+
+    override fun onPause() {
+        refreshJob?.cancel()
+        refreshJob = null
+        super.onPause()
     }
 
     private fun toggle() {

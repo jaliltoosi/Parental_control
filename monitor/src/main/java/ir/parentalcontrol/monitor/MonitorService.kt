@@ -115,6 +115,15 @@ class MonitorService : Service() {
                         if (now - lastShareRequestAt < 15_000L) continue
                         lastShareRequestAt = now
                         AlertManager.notifyShareRequest(this)
+                        // تلاش برای شروع خودکار اشتراک زنده (در اندروید ۱۱+ با سرویس دسترسی‌پذیری
+                        // فعال بدون پنجرهٔ MediaProjection) تا والدین به‌محض درخواست متصل شوند.
+                        try {
+                            val resume = android.content.Intent(ShareRequest.ACTION_RESUME_SHARE)
+                                .setPackage(packageName)
+                            sendBroadcast(resume)
+                        } catch (e: Exception) {
+                            // نادیده؛ اعلان برای باز کردن دستی باقی می‌ماند
+                        }
                     } catch (e: Exception) {
                         if (sock.isClosed) break
                     }
@@ -168,12 +177,22 @@ class MonitorService : Service() {
         } else {
             startForeground(NOTIF_ID, notification)
         }
+        // در نسخهٔ فرزند اعلان نمایش داده نمی‌شود (حذف فوری اعلان FGS از نوار اعلان)
+        if (SettingsStore(this).isChildRole) {
+            try {
+                getSystemService(android.app.NotificationManager::class.java)?.cancel(NOTIF_ID)
+            } catch (e: Exception) {
+                // نادیده
+            }
+        }
     }
 
     private fun statusText(settings: SettingsStore): String =
         if (settings.isHiddenMode || settings.isChildRole) "" else "سرویس پایش فعال است"
 
     private fun updateNotification(text: String) {
+        // در نسخهٔ فرزند اعلانی نمایش داده نمی‌شود
+        if (SettingsStore(this).isChildRole) return
         val nm = getSystemService(android.app.NotificationManager::class.java) ?: return
         nm.notify(NOTIF_ID, buildNotification(text))
     }

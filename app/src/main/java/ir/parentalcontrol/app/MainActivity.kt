@@ -17,6 +17,7 @@ import ir.parentalcontrol.app.ui.alerts.AlertsFragment
 import ir.parentalcontrol.app.ui.dashboard.DashboardFragment
 import ir.parentalcontrol.app.ui.reports.ReportsFragment
 import ir.parentalcontrol.app.screen.ParentHomeActivity
+import ir.parentalcontrol.app.screen.ScreenShareResume
 import ir.parentalcontrol.app.ui.settings.SettingsFragment
 import ir.parentalcontrol.app.util.LauncherName
 import ir.parentalcontrol.core.store.SettingsStore
@@ -64,6 +65,8 @@ class MainActivity : AppCompatActivity() {
             finish()
             return
         }
+        // اگر اشتراک زنده قبلاً روشن بوده (مثلاً پیش از به‌روزرسانی برنامه)، خودکار ادامه یابد
+        ScreenShareResume.resumeIfNeeded(this)
 
         setContentView(R.layout.activity_main)
         setSupportActionBar(findViewById(R.id.toolbar))

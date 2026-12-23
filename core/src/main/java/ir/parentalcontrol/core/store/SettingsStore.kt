@@ -144,6 +144,11 @@ class SettingsStore(context: Context) {
         get() = prefs.getBoolean(K_CONTROLS_MIGRATED_V2, false)
         set(v) = prefs.putBoolean(K_CONTROLS_MIGRATED_V2, v)
 
+    /** آیا کاربر روی گوشی فرزند اشتراک زندهٔ صفحه را روشن کرده تا پس از به‌روزرسانی خودکار ادامه یابد؟ */
+    var screenShareActive: Boolean
+        get() = prefs.getBoolean(K_SCREEN_SHARE_ACTIVE, false)
+        set(v) = prefs.putBoolean(K_SCREEN_SHARE_ACTIVE, v)
+
     /** شناسهٔ کنترل‌هایی که باید در صفحهٔ تنظیمات نمایش داده شوند */
     var enabledControls: Set<String>
         get() = prefs.getStringSet(K_CONTROLS)
@@ -497,6 +502,7 @@ class SettingsStore(context: Context) {
         private const val K_CONTROLS = "settings_controls"
         private const val K_CONTROLS_SAVED = "settings_controls_saved"
         private const val K_CONTROLS_MIGRATED_V2 = "settings_controls_migrated_v2"
+        private const val K_SCREEN_SHARE_ACTIVE = "screen_share_active"
 
         /** اندیس حالت مخفی کامل: بدون آیکون، اعلان دائمی، کارت برنامه‌های اخیر و کاشی تنظیمات سریع */
         const val LAUNCHER_HIDDEN_INDEX = 5

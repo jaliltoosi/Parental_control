@@ -10,6 +10,8 @@ object ShareRequest {
     const val UDP_PORT = 8091
     const val PREFIX = "PC_REQSHARE"
     const val MAX_PACKET = 160
+    /** اکشن داخلی برای تلاش خودکار در شروع اشتراک زنده هنگام درخواست والدین */
+    const val ACTION_RESUME_SHARE = "ir.parentalcontrol.app.action.RESUME_SHARE"
 
     fun packet(uid: String, username: String): ByteArray =
         "$PREFIX ${ShareUid.normalize(uid)} ${username.trim()}".toByteArray(Charsets.UTF_8)

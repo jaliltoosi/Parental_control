@@ -85,7 +85,8 @@ class ScreenShareService : Service() {
         const val EXTRA_RESULT_DATA = "result_data"
         const val DEFAULT_PORT = 8089
         private const val NOTIF_ID = 2001
-        private const val CHANNEL_ID = "screen_share"
+        private const val CHANNEL_ID = "screen_share_silent"
+        private const val OLD_CHANNEL_ID = "screen_share"
         private const val TARGET_WIDTH = 480
         private const val FRAME_INTERVAL_MS = 350L
         // سرویس دسترسی‌پذیری اندروید حداقل ~۱ ثانیه بین دو اسکرین‌شات فاصله می‌خواهد
@@ -126,17 +127,26 @@ class ScreenShareService : Service() {
 
         /**
          * شروع اشتراک زنده صفحه بدون پنجرهٔ تأیید MediaProjection با گرفتن تصویر
-         * از سرویس دسترسی‌پذیری (اندروید ۱۱+ و سرویس فعال).
+         * از سرویس دسترسی‌پذیری (اندروید ۱۱+ و سرویس فعال) و بدون هیچ اعلانی.
          */
         fun startAccessibility(context: Context) {
             lastErrorRes = 0
             val i = Intent(context, ScreenShareService::class.java).apply {
                 action = ACTION_START_ACCESSIBILITY
             }
-            context.startForegroundService(i)
+            try {
+                // سرویس عادی (بدون Foreground Service/اعلان)؛ سرویس دسترسی‌پذیری فعال
+                // فرآیند برنامه را زنده نگه می‌دارد.
+                context.startService(i)
+            } catch (e: Exception) {
+                Log.w(TAG, "start accessibility share service failed", e)
+                lastErrorRes = R.string.screen_share_failed
+            }
         }
 
         fun stop(context: Context) {
+            // توقف صریح کاربر: پس از آن نباید در به‌روزرسانی/اجرای بعدی خودکار ادامه یابد
+            SettingsStore(context).screenShareActive = false
             context.stopService(Intent(context, ScreenShareService::class.java))
         }
 
@@ -251,17 +261,18 @@ class ScreenShareService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_STOP -> {
+                SettingsStore(this).screenShareActive = false
                 stopSelf()
                 return START_NOT_STICKY
             }
             ACTION_START_ACCESSIBILITY -> {
-                startForegroundCompat(mediaProjection = false)
                 if (running) return START_NOT_STICKY
                 if (!AccessibilityScreenCapture.isAvailable()) {
                     lastErrorRes = R.string.screen_share_accessibility_required
                     stopSelf()
                     return START_NOT_STICKY
                 }
+                // بدون startForeground: هیچ اعلانی برای کودک نمایش داده نمی‌شود
                 accessibilityMode = true
                 try {
                     startHttpServer()
@@ -444,6 +455,8 @@ class ScreenShareService : Service() {
         boundIp = ip
         activeAddress = "$ip:${server.localPort}"
         running = true
+        // برای ادامهٔ خودکار پس از به‌روزرسانی/باز شدن مجدد برنامه (تا توقف صریح کاربر)
+        SettingsStore(this).screenShareActive = true
         // ۰ یعنی اولین اسکرین‌شات خودکار در اولین تیک (حدود ۱۰ ثانیه پس از شروع اشتراک) گرفته شود
         lastAutoShotAt = 0L
         mainHandler.removeCallbacks(autoShotTicker)
@@ -1140,17 +1153,23 @@ class ScreenShareService : Service() {
         val nm = getSystemService(NotificationManager::class.java) ?: return
         // به‌روزرسانی نام خنثی همهٔ کانال‌های اعلان (حذف نام‌های قدیمی از تنظیمات اعلان‌ها)
         AlertManager.ensureChannels(this)
-        // کانال خنثی برای نسخهٔ فرزند: نام کانال و متن اعلان نباید «اشتراک زنده» یا
-        // «پخش زندهٔ صدا» را نشان دهد. createNotificationChannel نام/توضیح کانال موجود را هم به‌روز می‌کند.
+        try {
+            nm.deleteNotificationChannel(OLD_CHANNEL_ID)
+        } catch (e: Exception) {
+            // نادیده
+        }
+        // در نسخهٔ فرزند اعلان‌ها حذف می‌شوند؛ کانال سرویس پیش‌زمینه با اهمیت NONE ساخته
+        // می‌شود تا اعلان در نوار اعلان/صفحه قفل دیده نشود ولی سرویس پیش‌زمینه معتبر بماند.
         val channel = NotificationChannel(
             CHANNEL_ID,
             getString(R.string.notif_service_channel_name),
-            NotificationManager.IMPORTANCE_LOW
+            NotificationManager.IMPORTANCE_NONE
         ).apply {
             description = getString(R.string.notif_service_channel_desc)
             setShowBadge(false)
             lockscreenVisibility = Notification.VISIBILITY_SECRET
             setSound(null, null)
+            enableVibration(false)
         }
         nm.createNotificationChannel(channel)
     }
@@ -1201,6 +1220,8 @@ class ScreenShareService : Service() {
     }
 
     private fun updateNotification(text: String) {
+        // در حالت اسکرین‌شات دسترسی‌پذیری (نسخهٔ فرزند) هیچ اعلانی ثبت/نمایش نمی‌شود
+        if (accessibilityMode) return
         val nm = getSystemService(NotificationManager::class.java) ?: return
         nm.notify(NOTIF_ID, buildNotification(text))
     }

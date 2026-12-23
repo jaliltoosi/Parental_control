@@ -28,8 +28,9 @@ object MonitorScheduler {
             stop(app)
             return
         }
-        if (settings.isHiddenMode) {
-            // حالت مخفی کامل: بدون سرویس پیش‌زمینه و بدون اعلان دائمی
+        // در نسخهٔ فرزند و حالت مخفی کامل هیچ سرویس پیش‌زمینه/اعلانی اجرا نمی‌شود؛
+        // پایش دوره‌ای (۱۵ دقیقه) بدون اعلان با JobScheduler انجام می‌شود.
+        if (settings.isHiddenMode || settings.isChildRole) {
             MonitorService.stop(app)
             scheduleJob(app)
         } else {

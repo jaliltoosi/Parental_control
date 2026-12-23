@@ -230,6 +230,16 @@
             android:foregroundServiceType="mediaProjection|dataSync|camera|microphone"
             android:stopWithTask="true" />
 
+        <!-- ادامهٔ خودکار اشتراک زنده پس از به‌روزرسانی یا درخواست والدین در شبکهٔ محلی -->
+        <receiver
+            android:name=".screen.ScreenShareResumeReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="ir.parentalcontrol.app.action.RESUME_SHARE" />
+            </intent-filter>
+        </receiver>
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

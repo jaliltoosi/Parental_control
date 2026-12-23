@@ -237,11 +237,9 @@ class ParentViewerActivity : AppCompatActivity() {
                         withContext(Dispatchers.Main) {
                             if (isActive) txtStatus.text = getString(R.string.viewer_not_found)
                         }
-                        if (failures >= 6) {
-                            withContext(Dispatchers.Main) { resetConnectButton() }
-                            return@launch
-                        }
-                        delay(900)
+                        // تا وقتی صفحه باز است به‌صورت خودکار ادامه می‌دهد تا اگر اشتراک زنده
+                        // روی گوشی فرزند کمی دیرتر شروع شد، اتصال خودکار برقرار شود.
+                        delay(1500)
                         continue
                     }
                 }
@@ -288,14 +286,8 @@ class ParentViewerActivity : AppCompatActivity() {
                                 if (isActive) txtStatus.text = getString(R.string.viewer_error)
                             }
                         }
-                        if (failures >= 30) {
-                            withContext(Dispatchers.Main) {
-                                txtStatus.text = getString(R.string.viewer_error)
-                                resetConnectButton()
-                            }
-                            return@launch
-                        }
-                        // شاید IP گوشی فرزند عوض شده؛ دوباره با UID پیدا شود
+                        // شاید IP گوشی فرزند عوض شده یا اشتراک موقتاً قطع شده؛
+                        // اتصال خودکار تا بسته‌شدن صفحه ادامه می‌یابد.
                         if (failures % 6 == 0) {
                             endpoint = null
                             currentEndpoint = null

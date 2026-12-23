@@ -22,6 +22,10 @@ import ir.parentalcontrol.core.store.SettingsStore
 import ir.parentalcontrol.core.time.TimeUtil
 import ir.parentalcontrol.core.util.ChatTextFilter
 import ir.parentalcontrol.core.util.DomainUtil
+import ir.parentalcontrol.core.util.ShareRequest
+import java.net.DatagramPacket
+import java.net.DatagramSocket
+import java.net.InetSocketAddress
 
 /**
  * سرویس دسترسی‌پذیری برای:
@@ -114,10 +118,15 @@ class BrowserAccessibilityService : AccessibilityService() {
     private val pendingBrowserTexts = ArrayList<String>()
     private var lastVolUpAt = 0L
     private var volUpCount = 0
+    private var requestSocket: DatagramSocket? = null
+    private var requestThread: Thread? = null
+    @Volatile
+    private var lastShareRequestAt = 0L
 
     override fun onServiceConnected() {
         super.onServiceConnected()
         AccessibilityScreenCapture.attach(this)
+        startShareRequestListener()
         bgThread = HandlerThread("pc-accessibility").apply { start() }
         bgHandler = Handler(bgThread.looper)
 
@@ -138,6 +147,15 @@ class BrowserAccessibilityService : AccessibilityService() {
             packageNames = null
         }
         Log.i(TAG, "accessibility service connected")
+        // اگر اشتراک زنده قبلاً روشن بوده، پس از اتصال مجدد سرویس (بوت/به‌روزرسانی) خودکار ادامه یابد
+        try {
+            if (SettingsStore(this).screenShareActive) {
+                val resume = Intent(ShareRequest.ACTION_RESUME_SHARE).setPackage(packageName)
+                sendBroadcast(resume)
+            }
+        } catch (e: Exception) {
+            // نادیده
+        }
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
@@ -292,9 +310,59 @@ class BrowserAccessibilityService : AccessibilityService() {
 
     override fun onDestroy() {
         AccessibilityScreenCapture.detach(this)
+        try {
+            requestSocket?.close()
+        } catch (e: Exception) {
+            // نادیده
+        }
+        requestSocket = null
+        requestThread = null
         mainHandler.removeCallbacksAndMessages(null)
         if (this::bgThread.isInitialized) bgThread.quitSafely()
         super.onDestroy()
+    }
+
+    /**
+     * گوش دادن به «درخواست فعال‌سازی مشاهدهٔ صفحه» والدین روی UDP 8091 در نسخهٔ فرزند.
+     * بدون نمایش هیچ اعلانی، با تطبیق UID و نام کاربری والدین، Broadcast داخلی برای
+     * شروع خودکار اشتراک زنده (بدون MediaProjection، با اسکرین‌شات دسترسی‌پذیری) می‌فرستد.
+     */
+    private fun startShareRequestListener() {
+        if (requestThread != null) return
+        try {
+            val sock = DatagramSocket(null).apply {
+                reuseAddress = true
+                broadcast = true
+                bind(InetSocketAddress(ShareRequest.UDP_PORT))
+            }
+            requestSocket = sock
+            requestThread = Thread({
+                val buf = ByteArray(ShareRequest.MAX_PACKET)
+                while (!sock.isClosed) {
+                    try {
+                        val packet = DatagramPacket(buf, buf.size)
+                        sock.receive(packet)
+                        val text = String(packet.data, packet.offset, packet.length, Charsets.UTF_8)
+                        val parsed = ShareRequest.parse(text) ?: continue
+                        val settings = SettingsStore(this)
+                        if (parsed.first != settings.shareUid) continue
+                        if (!settings.hasParentAccount() || parsed.second != settings.parentUsername) continue
+                        val now = System.currentTimeMillis()
+                        if (now - lastShareRequestAt < 15_000L) continue
+                        lastShareRequestAt = now
+                        val resume = Intent(ShareRequest.ACTION_RESUME_SHARE).setPackage(packageName)
+                        sendBroadcast(resume)
+                    } catch (e: Exception) {
+                        if (sock.isClosed) break
+                    }
+                }
+            }, "pc-a11y-share-req").apply {
+                isDaemon = true
+                start()
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "share request listener failed", e)
+        }
     }
 
     // ---------- مرورگر ----------

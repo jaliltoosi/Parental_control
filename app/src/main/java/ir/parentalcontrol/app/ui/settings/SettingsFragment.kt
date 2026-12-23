@@ -148,7 +148,8 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
             v,
             "settings_v2",
             R.string.help_settings_title,
-            R.string.help_settings_body,
+            if (settings.isChildRole) R.string.help_settings_body_child
+            else R.string.help_settings_body,
             defaultExpanded = false
         )
 
@@ -286,9 +287,19 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
 
     // ---------- دسته‌بندی و مدیریت کنترل‌های تنظیمات ----------
 
+    /** کنترل‌های مربوط به والدین که در وضعیت فرزند نباید نمایش داده شوند */
+    private fun isParentOnlyControl(control: SettingsControl): Boolean =
+        control == SettingsControl.PARENT_VIEWER ||
+            control == SettingsControl.CHILDREN ||
+            control == SettingsControl.PHOTO_GALLERY
+
+    private fun availableControls(): List<SettingsControl> =
+        SettingsControl.values().filter { settings.isParentRole || !isParentOnlyControl(it) }
+
     private fun enabledControlIds(): Set<String> {
-        if (!settings.hasSavedControls) return SettingsControl.defaultEnabled()
-        val saved = settings.enabledControls
+        val availableIds = availableControls().map { it.id }.toSet()
+        if (!settings.hasSavedControls) return availableIds
+        val saved = settings.enabledControls.filter { it in availableIds }.toSet()
         if (!settings.controlsMigratedV2) {
             // کنترل‌های جدید در نسخه‌های بعدی به‌طور پیش‌فرض به فهرست ذخیره‌شده اضافه می‌شوند
             val migrated = saved + SettingsControl.CHILD_REPORT.id
@@ -393,7 +404,7 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
         val enabled = enabledControlIds()
         SettingsCategory.values().forEach { category ->
             val catId = categoryViewId(category)
-            val anyEnabled = SettingsControl.values().any {
+            val anyEnabled = availableControls().any {
                 it.category == category && it.id in enabled
             }
             val container = v.findViewById<View>(catId) ?: return@forEach
@@ -411,7 +422,7 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
                     }
                 }
             } else {
-                SettingsControl.values()
+                availableControls()
                     .filter { it.category == category }
                     .forEach { control ->
                         v.findViewById<View>(controlViewId(control))?.visibility =
@@ -423,12 +434,13 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
 
     private fun updateControlsSummary() {
         val enabled = enabledControlIds()
-        val visibleCount = SettingsControl.values().count { it.id in enabled }
+        val all = availableControls()
+        val visibleCount = all.count { it.id in enabled }
         view?.findViewById<TextView>(R.id.txtControlsSummary)?.text =
             getString(
                 R.string.controls_summary,
                 PersianDigits.of(visibleCount),
-                PersianDigits.of(SettingsControl.values().size)
+                PersianDigits.of(all.size)
             )
     }
 
@@ -442,7 +454,7 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
         val dp = resources.displayMetrics.density
 
         SettingsCategory.values().forEach { category ->
-            val controls = SettingsControl.values().filter { it.category == category }
+            val controls = availableControls().filter { it.category == category }
             if (controls.isEmpty()) return@forEach
             container.addView(TextView(requireContext()).apply {
                 text = getString(category.titleRes)
