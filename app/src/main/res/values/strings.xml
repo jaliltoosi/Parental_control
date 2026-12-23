@@ -15,7 +15,7 @@
     <string name="role_child_title">این گوشی فرزند است</string>
     <string name="role_child_desc">پایش نظارتی (آمار استفاده، مرورگر و پیام‌رسان‌ها، گزارش‌ها و هشدارها) روی این گوشی فعال می‌شود. ادامه با صفحهٔ آشناسازی شفاف و تعیین رمز والدین است.</string>
     <string name="role_parent_title">این گوشی والدین است</string>
-    <string name="role_parent_desc">هیچ پایش یا کنترلی روی این گوشی انجام نمی‌شود. این گوشی فقط برای ذخیرهٔ اطلاعات فرزندان، دیدن صفحهٔ گوشی آن‌ها، گرفتن عکس/اسکرین‌شات و مشاهدهٔ گالری خصوصی والدین است.</string>
+    <string name="role_parent_desc">هیچ پایش یا کنترلی روی این گوشی انجام نمی‌شود. این گوشی فقط برای ذخیرهٔ اطلاعات فرزندان، دیدن صفحهٔ گوشی آن‌ها، گرفتن عکس/اسکرین‌شات و مشاهدهٔ گالری خصوصی والدین است. برای محافظت از تغییر نقش در آینده، یک رمز والدین تعیین می‌شود.</string>
     <string name="role_p2p_note">ارتباط با گوشی فرزند مستقیم و نقطه‌به‌نقطه (P2P) روی شبکهٔ Wi-Fi مشترک انجام می‌شود؛ هیچ سرور یا واسطی در میان نیست.</string>
     <string name="btn_role_child">ادامه به‌عنوان گوشی فرزند</string>
     <string name="btn_role_parent">ادامه به‌عنوان گوشی والدین</string>
@@ -115,6 +115,7 @@
     <string name="ctrl_app_name">نام نمایشی و آیکون برنامه</string>
     <string name="ctrl_biometric">ورود بیومتریک</string>
     <string name="ctrl_change_pin">تغییر رمز والدین</string>
+    <string name="ctrl_change_role">تغییر نقش گوشی (والدین / فرزند)</string>
     <string name="ctrl_perm_usage">مجوز دسترسی آمار استفاده</string>
     <string name="ctrl_perm_notification">مجوز اعلان‌ها</string>
     <string name="ctrl_perm_accessibility">سرویس دسترسی‌پذیری (مرورگر و پیام‌رسان‌ها)</string>
@@ -314,6 +315,16 @@
     <string name="lock_overlay_title">برنامه قفل است</string>
     <string name="lock_overlay_desc">برای مشاهده برنامه، رمز عبور را وارد کنید.</string>
     <string name="auth_pin_hint">رمز عبور (۴ تا ۸ رقم)</string>
+    <string name="auth_role_change_title">برای تغییر نقش گوشی، رمز والدین را وارد کنید</string>
+    <string name="change_role_title">تغییر نقش گوشی</string>
+    <string name="btn_change_role_parent">تغییر نقش به گوشی والدین</string>
+    <string name="btn_change_role_child">تغییر نقش به گوشی فرزند</string>
+    <string name="role_change_confirm_parent">نقش این گوشی به «والدین» تغییر کند؟\n\nاز این پس هیچ پایش، سرویس دسترسی‌پذیری یا جمع‌آوری گزارشی روی این گوشی انجام نمی‌شود و صفحهٔ گوشی والدین (فرزندان، مشاهدهٔ صفحه، عکس و گالری) نمایش داده می‌شود.</string>
+    <string name="role_change_confirm_child">نقش این گوشی به «فرزند» تغییر کند؟\n\nپایش و کنترل‌های نظارتی روی این گوشی فعال می‌شوند (در صورت نیاز، آشناسازی و مجوزها دوباره نمایش داده می‌شود).</string>
+    <string name="role_changed_parent">نقش گوشی به والدین تغییر کرد.</string>
+    <string name="role_changed_child">نقش گوشی به فرزند تغییر کرد.</string>
+    <string name="parent_home_change_role">تغییر نقش گوشی به فرزند</string>
+    <string name="parent_home_role_note">برای تغییر نقش گوشی (والدین / فرزند) حتماً رمز والدین پرسیده می‌شود.</string>
     <string name="auth_wrong">رمز نادرست است.</string>
     <string name="auth_locked">ورود موقتاً قفل است؛ لطفاً %1$s دیگر دوباره تلاش کنید.</string>
     <string name="auth_too_many_attempts">تعداد تلاش‌های ناموفق زیاد بود؛ ورود برای %1$s قفل شد.</string>

@@ -393,6 +393,29 @@
                         android:layout_height="wrap_content"
                         android:text="@string/btn_change_pin" />
                 </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/ctrlChangeRole"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:orientation="vertical">
+
+                    <Button
+                        android:id="@+id/btnChangeRole"
+                        style="?attr/materialButtonOutlinedStyle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/btn_change_role_parent" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="@string/parent_home_role_note"
+                        android:textColor="@color/muted"
+                        android:textSize="11sp" />
+                </LinearLayout>
             </LinearLayout>
 
             <!-- ================= دسته: دسترسی‌ها و مجوزها ================= -->

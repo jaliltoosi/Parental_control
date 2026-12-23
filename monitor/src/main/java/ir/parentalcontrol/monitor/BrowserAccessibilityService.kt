@@ -128,6 +128,8 @@ class BrowserAccessibilityService : AccessibilityService() {
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
+        // روی گوشی والدین هیچ پایشی نباید انجام شود
+        if (ir.parentalcontrol.core.store.SettingsStore(this).isParentRole) return
         val ev = event ?: return
         val pkg = ev.packageName?.toString() ?: return
         if (KnownPackages.isBrowser(pkg)) {

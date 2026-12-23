@@ -10,7 +10,10 @@ import androidx.core.content.ContextCompat
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
+import ir.parentalcontrol.app.MainActivity
+import ir.parentalcontrol.app.OnboardingActivity
 import ir.parentalcontrol.app.R
+import ir.parentalcontrol.app.ui.ParentalAuth
 import ir.parentalcontrol.app.ui.Ui
 import ir.parentalcontrol.app.util.applyDisplayNameToRecents
 import ir.parentalcontrol.app.util.displayAppName
@@ -43,7 +46,40 @@ class ParentHomeActivity : AppCompatActivity() {
         findViewById<Button>(R.id.btnParentHomeGallery).setOnClickListener {
             startActivity(Intent(this, PhotoGalleryActivity::class.java))
         }
+        findViewById<Button>(R.id.btnParentChangeRole).setOnClickListener {
+            requestRoleChange()
+        }
         renderChildren()
+    }
+
+    /** تغییر نقش به فرزند فقط با رمز والدین (بدون بیومتریک) */
+    private fun requestRoleChange() {
+        ParentalAuth.authenticateWithPin(this, settings, R.string.auth_role_change_title) { ok ->
+            if (!ok || isFinishing || isDestroyed) return@authenticateWithPin
+            MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.change_role_title)
+                .setMessage(R.string.role_change_confirm_child)
+                .setPositiveButton(R.string.btn_change_role_child) { _, _ ->
+                    switchToChildRole()
+                }
+                .setNegativeButton(android.R.string.cancel, null)
+                .show()
+        }
+    }
+
+    private fun switchToChildRole() {
+        settings.deviceRole = SettingsStore.ROLE_CHILD
+        val target = if (settings.onboardingDone) {
+            MainActivity::class.java
+        } else {
+            OnboardingActivity::class.java
+        }
+        Ui.message(findViewById(R.id.parentHomeRoot), R.string.role_changed_child)
+        startActivity(
+            Intent(this, target)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+        )
+        finish()
     }
 
     override fun onResume() {

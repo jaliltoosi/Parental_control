@@ -16,9 +16,11 @@ object MonitorSync {
 
     fun run(context: Context) {
         val app = context.applicationContext
+        val settings = SettingsStore(app)
+        // لایهٔ دفاعی: روی گوشی والدین هیچ همگام‌سازی/ثبتی انجام نمی‌شود
+        if (settings.isParentRole) return
         val now = System.currentTimeMillis()
         val dateKey = TimeUtil.dayKey(now)
-        val settings = SettingsStore(app)
 
         // ۱) آمار استفاده از برنامه‌ها
         val snapshot = UsageCollector.collect(app, TimeUtil.dayStart(dateKey), now)

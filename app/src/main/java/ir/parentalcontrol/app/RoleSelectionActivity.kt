@@ -6,6 +6,7 @@ import android.widget.Button
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import ir.parentalcontrol.app.screen.ParentHomeActivity
+import ir.parentalcontrol.app.ui.ParentalAuth
 import ir.parentalcontrol.app.util.applyDisplayNameToRecents
 import ir.parentalcontrol.app.util.displayAppName
 import ir.parentalcontrol.core.store.SettingsStore
@@ -36,6 +37,19 @@ class RoleSelectionActivity : AppCompatActivity() {
     }
 
     private fun choose(role: String) {
+        val settings = SettingsStore(this)
+        // برای گوشی والدین (که آشناسازی پایش ندارد) رمز والدین تعیین می‌شود تا
+        // تغییر نقش در آینده فقط با وارد کردن رمز ممکن باشد.
+        if (role == SettingsStore.ROLE_PARENT && !settings.hasPin()) {
+            ParentalAuth.showSetPin(this, settings) { ok ->
+                if (ok && !isFinishing && !isDestroyed) finishChoice(role)
+            }
+            return
+        }
+        finishChoice(role)
+    }
+
+    private fun finishChoice(role: String) {
         val settings = SettingsStore(this)
         settings.deviceRole = role
         if (role == SettingsStore.ROLE_PARENT) {

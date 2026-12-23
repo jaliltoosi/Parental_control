@@ -27,8 +27,10 @@ import ir.parentalcontrol.app.ui.ParentalGate
 import ir.parentalcontrol.app.ui.SectionHelp
 import ir.parentalcontrol.app.ui.Ui
 import ir.parentalcontrol.app.ui.guide.GuideActivity
+import ir.parentalcontrol.app.screen.ParentHomeActivity
 import ir.parentalcontrol.app.screen.ParentViewerActivity
 import ir.parentalcontrol.app.screen.ScreenShareActivity
+import ir.parentalcontrol.app.screen.ScreenShareService
 import ir.parentalcontrol.app.util.LauncherName
 import ir.parentalcontrol.app.util.Permissions
 import ir.parentalcontrol.app.util.SecretEntry
@@ -210,6 +212,15 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
             }
         }
 
+        // تغییر نقش گوشی فقط با رمز والدین (بدون بیومتریک)
+        v.findViewById<Button>(R.id.btnChangeRole).apply {
+            text = getString(
+                if (settings.isParentRole) R.string.btn_change_role_child
+                else R.string.btn_change_role_parent
+            )
+            setOnClickListener { requestRoleChange() }
+        }
+
         v.findViewById<Button>(R.id.btnGuide).setOnClickListener {
             startActivity(Intent(requireContext(), GuideActivity::class.java))
         }
@@ -261,6 +272,7 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
         SettingsControl.APP_NAME -> R.id.ctrlAppName
         SettingsControl.BIOMETRIC -> R.id.ctrlBiometric
         SettingsControl.CHANGE_PIN -> R.id.ctrlChangePin
+        SettingsControl.CHANGE_ROLE -> R.id.ctrlChangeRole
         SettingsControl.PERM_USAGE -> R.id.ctrlPermUsage
         SettingsControl.PERM_NOTIFICATION -> R.id.ctrlPermNotification
         SettingsControl.PERM_ACCESSIBILITY -> R.id.ctrlPermAccessibility
@@ -436,6 +448,67 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
                 }
             }
         }
+    }
+
+    // ---------- تغییر نقش گوشی (والدین / فرزند) با رمز والدین ----------
+
+    /** تغییر نقش فقط پس از ورود رمز والدین (بدون بیومتریک) و تأیید نهایی انجام می‌شود */
+    private fun requestRoleChange() {
+        val activity = requireActivity()
+        ParentalAuth.authenticateWithPin(activity, settings, R.string.auth_role_change_title) { ok ->
+            if (!ok || !isAdded || view == null) return@authenticateWithPin
+            val toParent = !settings.isParentRole
+            MaterialAlertDialogBuilder(activity)
+                .setTitle(R.string.change_role_title)
+                .setMessage(
+                    if (toParent) R.string.role_change_confirm_parent
+                    else R.string.role_change_confirm_child
+                )
+                .setPositiveButton(
+                    if (toParent) R.string.btn_change_role_parent
+                    else R.string.btn_change_role_child
+                ) { _, _ ->
+                    if (toParent) switchToParentRole() else switchToChildRole()
+                }
+                .setNegativeButton(android.R.string.cancel, null)
+                .show()
+        }
+    }
+
+    private fun switchToParentRole() {
+        val ctx = requireContext().applicationContext
+        settings.deviceRole = SettingsStore.ROLE_PARENT
+        // خروج از حالت مخفی تا آیکون برنامه روی گوشی والدین نمایان شود
+        settings.launcherNameIndex = 0
+        LauncherName.apply(ctx, 0)
+        MonitorScheduler.stop(ctx)
+        try {
+            ScreenShareService.stop(ctx)
+        } catch (e: Exception) {
+            // نادیده
+        }
+        Ui.message(view, R.string.role_changed_parent)
+        startActivity(
+            Intent(ctx, ParentHomeActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+        )
+        requireActivity().finish()
+    }
+
+    private fun switchToChildRole() {
+        val ctx = requireContext().applicationContext
+        settings.deviceRole = SettingsStore.ROLE_CHILD
+        val target = if (settings.onboardingDone) {
+            ir.parentalcontrol.app.MainActivity::class.java
+        } else {
+            ir.parentalcontrol.app.OnboardingActivity::class.java
+        }
+        Ui.message(view, R.string.role_changed_child)
+        startActivity(
+            Intent(ctx, target)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+        )
+        requireActivity().finish()
     }
 
     // ---------- نام برنامه ----------

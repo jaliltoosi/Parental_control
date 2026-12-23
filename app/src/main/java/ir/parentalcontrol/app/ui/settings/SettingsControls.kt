@@ -46,6 +46,7 @@ enum class SettingsControl(
 
     BIOMETRIC("biometric", SettingsCategory.SECURITY, R.string.ctrl_biometric),
     CHANGE_PIN("change_pin", SettingsCategory.SECURITY, R.string.ctrl_change_pin),
+    CHANGE_ROLE("change_role", SettingsCategory.SECURITY, R.string.ctrl_change_role),
 
     PERM_USAGE(
         "perm_usage", SettingsCategory.PERMISSIONS, R.string.ctrl_perm_usage,

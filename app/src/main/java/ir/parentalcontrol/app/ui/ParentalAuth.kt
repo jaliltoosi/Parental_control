@@ -138,6 +138,23 @@ object ParentalAuth {
         }
     }
 
+    /**
+     * احراز هویت فقط با رمز عبور والدین (بدون بیومتریک) — برای عملیات حساس
+     * مانند تغییر نقش گوشی (والدین / فرزند).
+     */
+    fun authenticateWithPin(
+        activity: FragmentActivity,
+        settings: SettingsStore,
+        messageRes: Int,
+        onResult: (Boolean) -> Unit
+    ) {
+        if (!settings.hasPin()) {
+            showSetPin(activity, settings, onResult)
+            return
+        }
+        showPin(activity, settings, onResult, messageRes)
+    }
+
     /** دیالوگ رمز عبور — عنوان دیالوگ همان نام نمایشی برنامه است */
     private fun showPin(
         activity: FragmentActivity,
