@@ -11,12 +11,14 @@ android {
         applicationId = "ir.parentalcontrol.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 1
+        versionCode = 2
         versionName = "1.0.0"
     }
 
     buildTypes {
         release {
+            // نسخهٔ نهایی قابل نصب/دانلود با همان کلید debug پروژه امضا می‌شود
+            signingConfig = signingConfigs.getByName("debug")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
