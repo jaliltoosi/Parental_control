@@ -71,7 +71,52 @@
     <string name="help_alerts_title">راهنمای هشدارها</string>
     <string name="help_alerts_body">این بخش هشدارهای ۳۰ روز گذشته را نشان می‌دهد: عبور از سقف هشدار مصرف صفحه یا برنامه، بازدید از سایت‌های فهرست نامناسب، شناسایی حالت ناشناس مرورگر و غیرفعال‌شدن سرویس پایش.\n\nاین هشدارها فقط اطلاع‌رسانی هستند؛ برنامه هیچ برنامه یا سایتی را نمی‌بندد و مسدود نمی‌کند. برای دیدن متن کامل هر هشدار، روی آن بزنید.</string>
     <string name="help_settings_title">راهنمای تنظیمات</string>
-    <string name="help_settings_body">در این بخش می‌توانید سرویس پایش را روشن/خاموش کنید، نام نمایشی و آیکون برنامه و «اجرای مخفی» را تنظیم کنید، سقف‌های هشدار مصرف و برنامه‌های تحت پایش را تغییر دهید، فهرست سایت‌های نامناسب (فقط برای هشدار)، ورود بیومتریک، مجوزها، رمز والدین، حساب نمایش زندهٔ صفحه، شناسه اتصال (UID) این گوشی و فهرست فرزندان ذخیره‌شده را مدیریت کنید.\n\nتغییرات و حذف گزارش‌ها پشت رمز والدین محافظت می‌شوند. همهٔ امکانات فقط نظارتی است و در کار گوشی دخالت نمی‌کند.</string>
+    <string name="help_settings_body">در این بخش می‌توانید سرویس پایش را روشن/خاموش کنید، نام نمایشی و آیکون برنامه و «اجرای مخفی» را تنظیم کنید، سقف‌های هشدار مصرف و برنامه‌های تحت پایش را تغییر دهید، فهرست سایت‌های نامناسب (فقط برای هشدار)، ورود بیومتریک، مجوزها، رمز والدین، حساب نمایش زندهٔ صفحه، شناسه اتصال (UID) این گوشی و فهرست فرزندان ذخیره‌شده را مدیریت کنید.\n\nتنظیمات در دسته‌های جداگانه مرتب شده‌اند. با دکمهٔ «مدیریت کنترل‌ها» می‌توانید هر کنترل را به تنظیمات اضافه یا از آن حذف کنید؛ هنگام افزودن کنترل‌هایی که به مجوز نیاز دارند، دسترسی لازم از شما گرفته می‌شود.\n\nتغییرات و حذف گزارش‌ها پشت رمز والدین محافظت می‌شوند. همهٔ امکانات فقط نظارتی است و در کار گوشی دخالت نمی‌کند.</string>
+
+    <!-- دسته‌بندی و مدیریت کنترل‌های تنظیمات -->
+    <string name="btn_manage_settings_controls">مدیریت کنترل‌ها (افزودن / حذف)</string>
+    <string name="manage_controls_title">مدیریت کنترل‌های تنظیمات</string>
+    <string name="manage_controls_hint">کنترل‌هایی را که می‌خواهید در صفحهٔ تنظیمات ببینید انتخاب کنید؛ کنترل‌های حذف‌شده پنهان می‌شوند و با افزودن دوباره، دسترسی‌های لازم برای آن‌ها درخواست می‌شود.</string>
+    <string name="controls_saved">کنترل‌های تنظیمات ذخیره شد.</string>
+    <string name="controls_summary">کنترل‌های نمایش‌داده‌شده: %1$s از %2$s</string>
+    <string name="btn_enable_all_controls">فعال‌کردن همه</string>
+    <string name="ctrl_needs_access">%1$s (نیاز به: %2$s)</string>
+    <string name="settings_cat_monitoring">پایش و محدودیت‌ها</string>
+    <string name="settings_cat_appearance">نام و ظاهر برنامه</string>
+    <string name="settings_cat_security">امنیت و ورود</string>
+    <string name="settings_cat_permissions">دسترسی‌ها و مجوزها</string>
+    <string name="settings_cat_live">نمایش زندهٔ صفحه</string>
+    <string name="settings_cat_tools">ابزارها، داده‌ها و راهنما</string>
+    <string name="ctrl_monitoring">سرویس پایش (روشن/خاموش)</string>
+    <string name="ctrl_hidden">اجرای مخفی کامل برنامه</string>
+    <string name="ctrl_limits">سقف‌های هشدار مصرف</string>
+    <string name="ctrl_social">برنامه‌های اجتماعی تحت پایش</string>
+    <string name="ctrl_blocklist">فهرست سایت‌های نامناسب و دسته‌بندی خودکار</string>
+    <string name="ctrl_app_name">نام نمایشی و آیکون برنامه</string>
+    <string name="ctrl_biometric">ورود بیومتریک</string>
+    <string name="ctrl_change_pin">تغییر رمز والدین</string>
+    <string name="ctrl_perm_usage">مجوز دسترسی آمار استفاده</string>
+    <string name="ctrl_perm_notification">مجوز اعلان‌ها</string>
+    <string name="ctrl_perm_accessibility">سرویس دسترسی‌پذیری (مرورگر و پیام‌رسان‌ها)</string>
+    <string name="ctrl_perm_mic">مجوز میکروفون (ضبط صدا)</string>
+    <string name="ctrl_perm_battery">بهینه‌سازی باتری (پایداری پایش)</string>
+    <string name="ctrl_parent_account">حساب والدین برای نمایش زنده</string>
+    <string name="ctrl_device_uid">شناسه اتصال یکتای (UID) این گوشی</string>
+    <string name="ctrl_screen_share">اشتراک زنده صفحهٔ این گوشی</string>
+    <string name="ctrl_parent_viewer">مشاهده صفحه گوشی فرزند</string>
+    <string name="ctrl_children">فرزندان ذخیره‌شده</string>
+    <string name="ctrl_recorder">ضبط صدا</string>
+    <string name="ctrl_guide">راهنمای حریم خصوصی و قانونی</string>
+    <string name="ctrl_storage">حجم گزارش‌ها و حذف همه</string>
+    <string name="ctrl_about">دربارهٔ برنامه</string>
+    <string name="access_usage">دسترسی آمار استفاده</string>
+    <string name="access_notification">مجوز اعلان</string>
+    <string name="access_accessibility">سرویس دسترسی‌پذیری</string>
+    <string name="access_mic">مجوز میکروفون</string>
+    <string name="access_battery">بهینه‌سازی باتری</string>
+    <string name="access_opening_usage">در حال باز کردن صفحهٔ دسترسی آمار استفاده…</string>
+    <string name="access_opening_a11y">در حال باز کردن صفحهٔ سرویس دسترسی‌پذیری…</string>
+    <string name="access_opening_battery">در حال باز کردن صفحهٔ بهینه‌سازی باتری…</string>
 
     <!-- گزارش‌ها -->
     <string name="search_hint">جست‌وجو در گزارش‌ها…</string>

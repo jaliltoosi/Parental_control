@@ -107,6 +107,20 @@ class SettingsStore(context: Context) {
         }
     }
 
+    // ---------- کنترل‌های نمایش‌داده‌شده در صفحهٔ تنظیمات ----------
+
+    /** آیا والدین تاکنون فهرست کنترل‌های تنظیمات را سفارشی کرده‌اند؟ */
+    val hasSavedControls: Boolean
+        get() = prefs.getBoolean(K_CONTROLS_SAVED, false)
+
+    /** شناسهٔ کنترل‌هایی که باید در صفحهٔ تنظیمات نمایش داده شوند */
+    var enabledControls: Set<String>
+        get() = prefs.getStringSet(K_CONTROLS)
+        set(v) {
+            prefs.putStringSet(K_CONTROLS, v)
+            prefs.putBoolean(K_CONTROLS_SAVED, true)
+        }
+
     /** شناسه اتصال (UID) یکتای این گوشی؛ یک بار تولید و ماندگار می‌شود */
     val shareUid: String
         get() {
@@ -296,6 +310,8 @@ class SettingsStore(context: Context) {
         private const val K_VIEWER_UID = "viewer_uid"
         private const val K_VIEWER_USERNAME = "viewer_username"
         private const val K_CHILDREN = "child_profiles"
+        private const val K_CONTROLS = "settings_controls"
+        private const val K_CONTROLS_SAVED = "settings_controls_saved"
 
         /** اندیس حالت مخفی کامل: بدون آیکون، اعلان دائمی، کارت برنامه‌های اخیر و کاشی تنظیمات سریع */
         const val LAUNCHER_HIDDEN_INDEX = 5

@@ -4,10 +4,12 @@ import android.Manifest
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
+import android.graphics.Typeface
 import android.os.Build
 import android.os.Bundle
 import android.view.View
 import android.widget.Button
+import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -48,10 +50,15 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
 
     private lateinit var settings: SettingsStore
 
+    /** صف دسترسی‌هایی که هنگام افزودن کنترل‌های جدید باید گرفته شوند */
+    private val pendingAccess = java.util.ArrayDeque<SettingsAccess>()
+    private var awaitingSettingsReturn = false
+
     /** درخواست مجوز اعلان‌ها (Android 13+) — باید قبل از ساخت فرگمنت ثبت شود */
     private val notifPermission =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) {
             refreshPermissionStatuses()
+            processNextAccess()
         }
 
     /** درخواست مجوز میکروفون (فقط برای ضبط دستی و آشکار صدا) */
@@ -62,6 +69,7 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
                 if (granted) R.string.perm_mic_granted else R.string.perm_mic_denied
             )
             refreshPermissionStatuses()
+            processNextAccess()
         }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -97,6 +105,11 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
         refreshGateState()
         // بازگشت از صفحه‌های مجوز اندروید → تازه‌سازی وضعیت‌ها
         refreshPermissionStatuses()
+        // ادامهٔ گرفتن دسترسی‌های کنترل‌های تازه‌افزوده‌شده پس از بازگشت از صفحهٔ تنظیمات
+        if (awaitingSettingsReturn) {
+            awaitingSettingsReturn = false
+            view?.post { processNextAccess() }
+        }
     }
 
     /** پس از باز شدن قفل والدین (از دیالوگ اصلی برنامه) محتوای تنظیمات نمایش داده می‌شود */
@@ -118,6 +131,13 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
             R.string.help_settings_title,
             R.string.help_settings_body
         )
+
+        // دسته‌بندی و مدیریت کنترل‌های تنظیمات
+        v.findViewById<Button>(R.id.btnManageControls).setOnClickListener {
+            showManageControlsDialog()
+        }
+        applyControlsVisibility()
+        updateControlsSummary()
 
         // سرویس پایش
         v.findViewById<SwitchMaterial>(R.id.switchMonitoring).apply {
@@ -221,6 +241,197 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
                 settings.displayNameOrDefault(getString(R.string.app_display_name)),
                 versionName()
             )
+    }
+
+    // ---------- دسته‌بندی و مدیریت کنترل‌های تنظیمات ----------
+
+    private fun enabledControlIds(): Set<String> =
+        if (settings.hasSavedControls) settings.enabledControls
+        else SettingsControl.defaultEnabled()
+
+    private fun controlViewId(control: SettingsControl): Int = when (control) {
+        SettingsControl.MONITORING -> R.id.ctrlMonitoring
+        SettingsControl.HIDDEN -> R.id.ctrlHidden
+        SettingsControl.LIMITS -> R.id.ctrlLimits
+        SettingsControl.SOCIAL -> R.id.ctrlSocial
+        SettingsControl.BLOCKLIST -> R.id.ctrlBlocklist
+        SettingsControl.APP_NAME -> R.id.ctrlAppName
+        SettingsControl.BIOMETRIC -> R.id.ctrlBiometric
+        SettingsControl.CHANGE_PIN -> R.id.ctrlChangePin
+        SettingsControl.PERM_USAGE -> R.id.ctrlPermUsage
+        SettingsControl.PERM_NOTIFICATION -> R.id.ctrlPermNotification
+        SettingsControl.PERM_ACCESSIBILITY -> R.id.ctrlPermAccessibility
+        SettingsControl.PERM_MIC -> R.id.ctrlPermMic
+        SettingsControl.PERM_BATTERY -> R.id.ctrlPermBattery
+        SettingsControl.PARENT_ACCOUNT -> R.id.ctrlParentAccount
+        SettingsControl.DEVICE_UID -> R.id.ctrlDeviceUid
+        SettingsControl.SCREEN_SHARE -> R.id.ctrlScreenShare
+        SettingsControl.PARENT_VIEWER -> R.id.ctrlParentViewer
+        SettingsControl.CHILDREN -> R.id.ctrlChildren
+        SettingsControl.RECORDER -> R.id.ctrlRecorder
+        SettingsControl.GUIDE -> R.id.ctrlGuide
+        SettingsControl.STORAGE -> R.id.ctrlStorage
+        SettingsControl.ABOUT -> R.id.ctrlAbout
+    }
+
+    private fun categoryViewId(category: SettingsCategory): Int = when (category) {
+        SettingsCategory.MONITORING -> R.id.catMonitoring
+        SettingsCategory.APPEARANCE -> R.id.catAppearance
+        SettingsCategory.SECURITY -> R.id.catSecurity
+        SettingsCategory.PERMISSIONS -> R.id.catPermissions
+        SettingsCategory.LIVE_SCREEN -> R.id.catLive
+        SettingsCategory.TOOLS_DATA -> R.id.catTools
+    }
+
+    /** نمایش/پنهان‌کردن کنترل‌ها و دسته‌ها بر اساس انتخاب والدین */
+    private fun applyControlsVisibility() {
+        val v = view ?: return
+        val enabled = enabledControlIds()
+        SettingsControl.values().forEach { control ->
+            v.findViewById<View>(controlViewId(control))?.visibility =
+                if (control.id in enabled) View.VISIBLE else View.GONE
+        }
+        SettingsCategory.values().forEach { category ->
+            val anyVisible = SettingsControl.values().any {
+                it.category == category && it.id in enabled
+            }
+            v.findViewById<View>(categoryViewId(category))?.visibility =
+                if (anyVisible) View.VISIBLE else View.GONE
+        }
+    }
+
+    private fun updateControlsSummary() {
+        val enabled = enabledControlIds()
+        val visibleCount = SettingsControl.values().count { it.id in enabled }
+        view?.findViewById<TextView>(R.id.txtControlsSummary)?.text =
+            getString(
+                R.string.controls_summary,
+                PersianDigits.of(visibleCount),
+                PersianDigits.of(SettingsControl.values().size)
+            )
+    }
+
+    /** دیالوگ افزودن/حذف کنترل‌ها؛ با افزودن کنترل‌های نیازمند مجوز، دسترسی آن‌ها درخواست می‌شود */
+    private fun showManageControlsDialog() {
+        val current = enabledControlIds()
+        val selected = current.toMutableSet()
+        val dialogView = layoutInflater.inflate(R.layout.dialog_manage_controls, null)
+        val container = dialogView.findViewById<LinearLayout>(R.id.containerControls)
+        val boxes = LinkedHashMap<SettingsControl, CheckBox>()
+        val dp = resources.displayMetrics.density
+
+        SettingsCategory.values().forEach { category ->
+            val controls = SettingsControl.values().filter { it.category == category }
+            if (controls.isEmpty()) return@forEach
+            container.addView(TextView(requireContext()).apply {
+                text = getString(category.titleRes)
+                textSize = 14f
+                setTypeface(typeface, Typeface.BOLD)
+                setTextColor(ContextCompat.getColor(requireContext(), R.color.primary))
+                setPadding(0, (10 * dp).toInt(), 0, (2 * dp).toInt())
+            })
+            controls.forEach { control ->
+                val label = if (control.accesses.isEmpty()) {
+                    getString(control.labelRes)
+                } else {
+                    getString(
+                        R.string.ctrl_needs_access,
+                        getString(control.labelRes),
+                        control.accesses.joinToString("، ") { getString(it.labelRes) }
+                    )
+                }
+                val cb = CheckBox(requireContext()).apply {
+                    text = label
+                    textSize = 13f
+                    isChecked = control.id in selected
+                    setOnCheckedChangeListener { _, checked ->
+                        if (checked) selected.add(control.id) else selected.remove(control.id)
+                    }
+                }
+                boxes[control] = cb
+                container.addView(cb)
+            }
+        }
+
+        val dialog = MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.manage_controls_title)
+            .setView(dialogView)
+            .setPositiveButton(R.string.btn_save, null)
+            .setNegativeButton(android.R.string.cancel, null)
+            .setNeutralButton(R.string.btn_enable_all_controls, null)
+            .show()
+
+        dialog.getButton(android.content.DialogInterface.BUTTON_POSITIVE)?.setOnClickListener {
+            val newlyAdded = selected - current
+            settings.enabledControls = selected
+            applyControlsVisibility()
+            updateControlsSummary()
+            refreshPermissionStatuses()
+            dialog.dismiss()
+            Ui.message(view, R.string.controls_saved)
+            if (newlyAdded.isNotEmpty()) requestAccessForControls(newlyAdded)
+        }
+        dialog.getButton(android.content.DialogInterface.BUTTON_NEUTRAL)?.setOnClickListener {
+            boxes.values.forEach { it.isChecked = true }
+        }
+    }
+
+    /** افزودن دسترسی‌های لازم برای کنترل‌های تازه‌افزوده‌شده به صف */
+    private fun requestAccessForControls(controlIds: Set<String>) {
+        val accesses = LinkedHashSet<SettingsAccess>()
+        controlIds.mapNotNull { SettingsControl.fromId(it) }
+            .forEach { accesses.addAll(it.accesses) }
+        pendingAccess.clear()
+        pendingAccess.addAll(accesses)
+        awaitingSettingsReturn = false
+        processNextAccess()
+    }
+
+    /** گرفتن دسترسی‌های صف به‌ترتیب؛ صفحه‌های سیستمی یکی‌یکی باز می‌شوند و پس از بازگشت ادامه می‌یابد */
+    private fun processNextAccess() {
+        if (awaitingSettingsReturn || !isAdded) return
+        val ctx = context ?: return
+        while (true) {
+            val access = pendingAccess.pollFirst() ?: return
+            when (access) {
+                SettingsAccess.USAGE -> if (!Permissions.hasUsageAccess(ctx)) {
+                    Ui.message(view, R.string.access_opening_usage)
+                    try {
+                        awaitingSettingsReturn = true
+                        Permissions.openUsageSettings(ctx)
+                        return
+                    } catch (e: Exception) {
+                        awaitingSettingsReturn = false
+                    }
+                }
+                SettingsAccess.ACCESSIBILITY -> if (!BrowserAccessibilityService.isEnabled(ctx)) {
+                    Ui.message(view, R.string.access_opening_a11y)
+                    try {
+                        awaitingSettingsReturn = true
+                        Permissions.openAccessibilitySettings(ctx)
+                        return
+                    } catch (e: Exception) {
+                        awaitingSettingsReturn = false
+                    }
+                }
+                SettingsAccess.BATTERY -> if (!Permissions.isIgnoringBatteryOptimizations(ctx)) {
+                    Ui.message(view, R.string.access_opening_battery)
+                    awaitingSettingsReturn = true
+                    Permissions.openBatteryOptimizationSettings(ctx)
+                    return
+                }
+                SettingsAccess.NOTIFICATION -> if (Build.VERSION.SDK_INT >= 33 &&
+                    !Permissions.hasNotificationPermission(ctx)
+                ) {
+                    notifPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    return
+                }
+                SettingsAccess.MIC -> if (!Permissions.hasMicPermission(ctx)) {
+                    micPermission.launch(Manifest.permission.RECORD_AUDIO)
+                    return
+                }
+            }
+        }
     }
 
     // ---------- نام برنامه ----------
