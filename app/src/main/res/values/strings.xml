@@ -523,6 +523,11 @@
     <string name="viewer_capture_back">عکس دوربین عقب</string>
     <string name="viewer_listen_audio">شنیدن زندهٔ صدای محیط</string>
     <string name="viewer_report">گزارش عملکرد گوشی فرزند</string>
+    <string name="viewer_request_share">درخواست فعال‌سازی اشتراک زنده صفحه</string>
+    <string name="viewer_request_sent">درخواست ارسال شد؛ روی گوشی فرزند اعلان «درخواست مشاهدهٔ صفحه» را لمس کرده و اشتراک زنده را شروع کنید.</string>
+    <string name="viewer_request_failed">ارسال درخواست ناموفق بود؛ اتصال Wi-Fi و وارد بودن نام کاربری والدین را بررسی کنید.</string>
+    <string name="auto_shot_status_on">اسکرین‌شات خودکار: %1$s (فقط در حین اشتراک زنده)</string>
+    <string name="auto_shot_status_off">اسکرین‌شات خودکار: خاموش</string>
     <string name="viewer_stop_audio">قطع شنیدن زندهٔ صدا</string>
     <string name="audio_listening">در حال شنیدن زندهٔ صدای گوشی فرزند…</string>
     <string name="audio_stopped">شنیدن زندهٔ صدا قطع شد.</string>

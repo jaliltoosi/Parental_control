@@ -48,6 +48,41 @@ class PhotoGalleryActivity : AppCompatActivity() {
         findViewById<Button>(R.id.btnGalleryBack).setOnClickListener { finish() }
         btnDeleteAll.setOnClickListener { confirmDeleteAll() }
         loadPhotos()
+        syncAutoShotsFromChildren()
+    }
+
+    /**
+     * دریافت خودکار اسکرین‌شات‌های خودکار در انتظار از گوشی فرزندان (در صورت در دسترس بودن
+     * در شبکهٔ محلی) تا بدون باز کردن صفحهٔ مشاهدهٔ زنده در گالری والدین ظاهر شوند.
+     */
+    private fun syncAutoShotsFromChildren() {
+        val children = settings.childProfiles()
+        if (children.isEmpty()) return
+        lifecycleScope.launch {
+            val count = withContext(Dispatchers.IO) {
+                var total = 0
+                for (child in children) {
+                    try {
+                        val ep = P2PClient.discover(
+                            child.uid, child.username, child.password, attempts = 1
+                        ) ?: continue
+                        total += AutoShotSync.fetchPending(
+                            ep, child.uid, child.username, child.password, child.name
+                        )
+                    } catch (e: Exception) {
+                        // فرزند بعدی امتحان می‌شود
+                    }
+                }
+                total
+            }
+            if (count > 0 && !isFinishing && !isDestroyed) {
+                Ui.message(
+                    findViewById(R.id.galleryRoot),
+                    getString(R.string.auto_shots_synced, PersianDigits.of(count))
+                )
+                loadPhotos()
+            }
+        }
     }
 
     override fun onResume() {

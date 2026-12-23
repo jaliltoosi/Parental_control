@@ -28,6 +28,8 @@ object AlertManager {
     const val CHANNEL_ALERTS = "alerts"
     const val CHANNEL_MONITOR = "monitor"
     const val CHANNEL_MONITOR_HIDDEN = "monitor_hidden"
+    const val CHANNEL_SHARE_REQUEST = "share_request"
+    private const val SHARE_REQUEST_NOTIF_ID = 3001
 
     /** محاسبه هشدارهای جدید بر اساس وضعیت فعلی (بدون تکرار) */
     fun compute(settings: SettingsStore, report: DailyReport, accessibilityOn: Boolean): List<AlertEntry> {
@@ -183,6 +185,43 @@ object AlertManager {
         }
     }
 
+    /** اعلان درخواست والدین برای فعال‌سازی اشتراک زندهٔ صفحه روی گوشی فرزند */
+    fun notifyShareRequest(context: Context) {
+        if (Build.VERSION.SDK_INT >= 33 &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
+            PackageManager.PERMISSION_GRANTED
+        ) return
+        ensureChannels(context)
+        val launch = Intent().apply {
+            setClassName(
+                context.packageName,
+                "ir.parentalcontrol.app.screen.ScreenShareActivity"
+            )
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        }
+        val pi = PendingIntent.getActivity(
+            context,
+            77,
+            launch,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val body = context.getString(R.string.notif_share_request_body)
+        val notification = NotificationCompat.Builder(context, CHANNEL_SHARE_REQUEST)
+            .setSmallIcon(ir.parentalcontrol.core.R.drawable.ic_stat_alert)
+            .setContentTitle(context.getString(R.string.notif_share_request_title))
+            .setContentText(body)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setContentIntent(pi)
+            .setAutoCancel(true)
+            .build()
+        try {
+            NotificationManagerCompat.from(context).notify(SHARE_REQUEST_NOTIF_ID, notification)
+        } catch (e: SecurityException) {
+            // مجوز اعلان داده نشده
+        }
+    }
+
     fun ensureChannels(context: Context) {
         val nm = context.getSystemService(NotificationManager::class.java) ?: return
         if (nm.getNotificationChannel(CHANNEL_ALERTS) == null) {
@@ -199,6 +238,14 @@ object AlertManager {
                     CHANNEL_MONITOR, "سرویس پایش",
                     NotificationManager.IMPORTANCE_LOW
                 ).apply { description = "نمایش وضعیت سرویس پایش در پس‌زمینه" }
+            )
+        }
+        if (nm.getNotificationChannel(CHANNEL_SHARE_REQUEST) == null) {
+            nm.createNotificationChannel(
+                android.app.NotificationChannel(
+                    CHANNEL_SHARE_REQUEST, "درخواست مشاهدهٔ صفحه",
+                    NotificationManager.IMPORTANCE_HIGH
+                ).apply { description = "درخواست والدین برای فعال‌سازی اشتراک زندهٔ صفحه" }
             )
         }
         // کانال بی‌صدا و بدون آیکون نوار وضعیت برای حالت مخفی کامل

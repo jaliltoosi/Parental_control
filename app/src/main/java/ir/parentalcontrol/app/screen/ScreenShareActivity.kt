@@ -256,5 +256,14 @@ class ScreenShareActivity : AppCompatActivity() {
             if (active) R.string.screen_share_stop else R.string.screen_share_start
         )
         btnToggle.isEnabled = active || hasAccount
+        val interval = settings.autoScreenshotIntervalMin
+        findViewById<TextView>(R.id.txtAutoShotStatus)?.text = if (interval <= 0) {
+            getString(R.string.auto_shot_status_off)
+        } else {
+            getString(
+                R.string.auto_shot_status_on,
+                "${ir.parentalcontrol.core.time.PersianDigits.of(interval)} دقیقه"
+            )
+        }
     }
 }

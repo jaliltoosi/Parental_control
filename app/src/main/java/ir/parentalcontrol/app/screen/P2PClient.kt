@@ -1,6 +1,7 @@
 package ir.parentalcontrol.app.screen
 
 import android.util.Base64
+import ir.parentalcontrol.core.util.ShareRequest
 import ir.parentalcontrol.core.util.ShareUid
 import java.net.DatagramPacket
 import java.net.DatagramSocket
@@ -201,6 +202,44 @@ object P2PClient {
             } catch (e: Exception) {
                 // نادیده
             }
+        }
+    }
+
+    /**
+     * ارسال درخواست فعال‌سازی اشتراک زنده به گوشی فرزند در شبکهٔ محلی (UDP Broadcast).
+     * گوشی فرزند در صورت تطابق UID و نام کاربری والدین، اعلان شروع اشتراک را نمایش می‌دهد.
+     */
+    fun sendShareRequest(uid: String, username: String): Boolean {
+        val normalized = ShareUid.normalize(uid)
+        if (!ShareUid.isValid(normalized) || username.isBlank()) return false
+        val payload = ShareRequest.packet(normalized, username)
+        val targets = localBroadcastAddresses()
+        if (targets.isEmpty()) return false
+        return try {
+            DatagramSocket().use { socket ->
+                socket.broadcast = true
+                var sent = false
+                repeat(3) {
+                    for (addr in targets) {
+                        try {
+                            socket.send(
+                                DatagramPacket(payload, payload.size, addr, ShareRequest.UDP_PORT)
+                            )
+                            sent = true
+                        } catch (e: Exception) {
+                            // نادیده
+                        }
+                    }
+                    try {
+                        Thread.sleep(120)
+                    } catch (e: InterruptedException) {
+                        // نادیده
+                    }
+                }
+                sent
+            }
+        } catch (e: Exception) {
+            false
         }
     }
 

@@ -106,6 +106,7 @@ class ParentViewerActivity : AppCompatActivity() {
 
         findViewById<Button>(R.id.btnViewerBack).setOnClickListener { finish() }
         btnConnect.setOnClickListener { toggleConnect() }
+        findViewById<Button>(R.id.btnRequestShare).setOnClickListener { requestShareFromChild() }
         findViewById<Button>(R.id.btnCaptureScreen).setOnClickListener {
             captureRemote("screen")
         }
@@ -434,6 +435,37 @@ class ParentViewerActivity : AppCompatActivity() {
                 }
             } finally {
                 captureBusy = false
+            }
+        }
+    }
+
+    /** ارسال درخواست به گوشی فرزند برای فعال‌سازی اشتراک زندهٔ صفحه (اعلان روی گوشی فرزند) */
+    private fun requestShareFromChild() {
+        val uid = ShareUid.normalize(inputUid.text?.toString().orEmpty())
+        if (!ShareUid.isValid(uid)) {
+            Ui.message(findViewById(R.id.viewerRoot), R.string.viewer_invalid_address)
+            return
+        }
+        val user = inputUser.text?.toString().orEmpty().trim()
+        if (user.isEmpty()) {
+            Ui.message(findViewById(R.id.viewerRoot), R.string.viewer_credentials_required)
+            return
+        }
+        Ui.message(findViewById(R.id.viewerRoot), R.string.viewer_request_sent)
+        lifecycleScope.launch(Dispatchers.IO) {
+            val ok = try {
+                P2PClient.sendShareRequest(uid, user)
+            } catch (e: Exception) {
+                false
+            }
+            withContext(Dispatchers.Main) {
+                if (isFinishing || isDestroyed) return@withContext
+                if (!ok) {
+                    Ui.message(findViewById(R.id.viewerRoot), R.string.viewer_request_failed)
+                } else if (viewJob?.isActive != true) {
+                    // شروع جست‌وجو برای اتصال به‌محض فعال شدن اشتراک روی گوشی فرزند
+                    toggleConnect()
+                }
             }
         }
     }

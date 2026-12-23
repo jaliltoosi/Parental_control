@@ -10,6 +10,10 @@ import android.util.Log
 import androidx.core.app.NotificationCompat
 import ir.parentalcontrol.core.store.ReportRepository
 import ir.parentalcontrol.core.store.SettingsStore
+import ir.parentalcontrol.core.util.ShareRequest
+import java.net.DatagramPacket
+import java.net.DatagramSocket
+import java.net.InetSocketAddress
 import java.util.concurrent.Executors
 
 /**
@@ -46,6 +50,10 @@ class MonitorService : Service() {
     private val worker = Executors.newSingleThreadExecutor { r ->
         Thread(r, "pc-monitor").apply { isDaemon = true }
     }
+    private var requestSocket: DatagramSocket? = null
+    private var requestThread: Thread? = null
+    @Volatile
+    private var lastShareRequestAt = 0L
 
     private val ticker = object : Runnable {
         override fun run() {
@@ -71,13 +79,64 @@ class MonitorService : Service() {
         if (intent?.action == ACTION_SYNC) {
             worker.execute { syncAndUpdate() }
         }
+        startShareRequestListener()
         mainHandler.removeCallbacks(ticker)
         mainHandler.post(ticker)
         return START_STICKY
     }
 
+    /**
+     * گوش دادن به درخواست والدین برای فعال‌سازی «اشتراک زندهٔ صفحه» (UDP 8091).
+     * فقط درخواستِ دارای UID همین گوشی و نام کاربری حساب والدین پذیرفته می‌شود و
+     * به‌صورت اعلان قابل لمس نمایش داده می‌شود؛ شروع ضبط صفحه همچنان با تأیید
+     * صریح کاربر در پنجرهٔ MediaProjection انجام می‌گیرد.
+     */
+    private fun startShareRequestListener() {
+        if (requestThread != null) return
+        try {
+            val sock = DatagramSocket(null).apply {
+                reuseAddress = true
+                broadcast = true
+                bind(InetSocketAddress(ShareRequest.UDP_PORT))
+            }
+            requestSocket = sock
+            requestThread = Thread({
+                val buf = ByteArray(ShareRequest.MAX_PACKET)
+                while (!sock.isClosed) {
+                    try {
+                        val packet = DatagramPacket(buf, buf.size)
+                        sock.receive(packet)
+                        val text = String(packet.data, packet.offset, packet.length, Charsets.UTF_8)
+                        val parsed = ShareRequest.parse(text) ?: continue
+                        val settings = SettingsStore(this)
+                        if (parsed.first != settings.shareUid) continue
+                        if (!settings.hasParentAccount() || parsed.second != settings.parentUsername) continue
+                        val now = System.currentTimeMillis()
+                        if (now - lastShareRequestAt < 15_000L) continue
+                        lastShareRequestAt = now
+                        AlertManager.notifyShareRequest(this)
+                    } catch (e: Exception) {
+                        if (sock.isClosed) break
+                    }
+                }
+            }, "pc-share-request").apply {
+                isDaemon = true
+                start()
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "share request listener failed", e)
+        }
+    }
+
     override fun onDestroy() {
         mainHandler.removeCallbacks(ticker)
+        try {
+            requestSocket?.close()
+        } catch (e: Exception) {
+            // نادیده
+        }
+        requestSocket = null
+        requestThread = null
         worker.shutdownNow()
         super.onDestroy()
     }
