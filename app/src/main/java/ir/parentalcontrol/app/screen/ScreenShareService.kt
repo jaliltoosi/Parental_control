@@ -33,6 +33,8 @@ import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import ir.parentalcontrol.app.R
 import ir.parentalcontrol.app.util.displayAppName
+import ir.parentalcontrol.core.store.ReportCodec
+import ir.parentalcontrol.core.store.ReportRepository
 import ir.parentalcontrol.core.store.SettingsStore
 import ir.parentalcontrol.core.util.PhotoCrypto
 import ir.parentalcontrol.core.util.ShareUid
@@ -161,6 +163,7 @@ class ScreenShareService : Service() {
     override fun onCreate() {
         super.onCreate()
         instance = this
+        ReportRepository.attach(applicationContext)
         ensureChannel()
     }
 
@@ -486,7 +489,8 @@ class ScreenShareService : Service() {
                 return
             }
             val isCapture = path == "/capture/screen" || path == "/capture/camera"
-            if (!isCapture && path != "/frame.jpg" && path != "/frame" && path != "/") {
+            val isReport = path == "/reports/dates" || path == "/reports/day"
+            if (!isCapture && !isReport && path != "/frame.jpg" && path != "/frame" && path != "/") {
                 respond(socket, 404, "Not Found", null, null)
                 return
             }
@@ -500,6 +504,10 @@ class ScreenShareService : Service() {
             }
             if (isCapture) {
                 handleCapture(socket, path, query, headers["authorization"])
+                return
+            }
+            if (isReport) {
+                handleReport(socket, path, query, headers["authorization"])
                 return
             }
             val frame = frameRef.get()
@@ -555,6 +563,53 @@ class ScreenShareService : Service() {
         }
         val uid = SettingsStore(this).shareUid
         val encrypted = PhotoCrypto.encrypt(jpeg, creds.first, creds.second, uid)
+        if (encrypted == null) {
+            respond(socket, 500, "Internal Server Error", null, null)
+            return
+        }
+        respond(socket, 200, "OK", "application/octet-stream", encrypted)
+    }
+
+    /**
+     * ارسال گزارش‌های روزانه برای گوشی والدین (فقط با احراز هویت والدین).
+     * محتوای گزارش (JSON) پیش از ارسال با کلید مشتق‌شده از حساب والدین + UID
+     * همین گوشی رمزگذاری می‌شود؛ هیچ داده خامی روی شبکه نمی‌رود.
+     */
+    private fun handleReport(socket: Socket, path: String, query: String, authHeader: String?) {
+        val creds = parseBasicAuth(authHeader)
+        if (creds == null) {
+            respond(
+                socket, 401, "Unauthorized", "text/plain; charset=utf-8",
+                "unauthorized".toByteArray(Charsets.UTF_8),
+                "WWW-Authenticate: Basic realm=\"ParentalControl\"\r\n"
+            )
+            return
+        }
+        val payload: String? = when (path) {
+            "/reports/dates" -> {
+                val dates = ReportRepository.listDates("0000-01-01", "9999-12-31")
+                org.json.JSONArray(dates).toString()
+            }
+            "/reports/day" -> {
+                val date = queryParam(query, "date").orEmpty()
+                if (!date.matches(Regex("^\\d{4}-\\d{2}-\\d{2}$")) ||
+                    ReportRepository.listDates(date, date).isEmpty()
+                ) {
+                    null
+                } else {
+                    ReportCodec.toJson(ReportRepository.get(date))
+                }
+            }
+            else -> null
+        }
+        if (payload == null) {
+            respond(socket, 404, "Not Found", "text/plain; charset=utf-8", "not_found".toByteArray(Charsets.UTF_8))
+            return
+        }
+        val uid = SettingsStore(this).shareUid
+        val encrypted = PhotoCrypto.encrypt(
+            payload.toByteArray(Charsets.UTF_8), creds.first, creds.second, uid
+        )
         if (encrypted == null) {
             respond(socket, 500, "Internal Server Error", null, null)
             return

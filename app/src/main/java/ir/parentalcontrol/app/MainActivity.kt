@@ -71,22 +71,14 @@ class MainActivity : AppCompatActivity() {
             override fun handleOnBackPressed() { finishAndRemoveTask() }
         })
 
+        // در نقش فرزند، بخش‌های نمایشی (داشبورد/گزارش‌ها/هشدارها) حذف شده‌اند و
+        // مشاهدهٔ گزارش‌ها فقط از طریق نقش والدین (با رمز) انجام می‌شود.
         val bottom = findViewById<BottomNavigationView>(R.id.bottomNav)
-        bottom.setOnItemSelectedListener { item ->
-            val fragment: Fragment = when (item.itemId) {
-                R.id.nav_dashboard -> DashboardFragment()
-                R.id.nav_reports -> ReportsFragment()
-                R.id.nav_alerts -> AlertsFragment()
-                else -> SettingsFragment()
-            }
-            supportFragmentManager.beginTransaction()
-                .replace(R.id.container, fragment)
-                .commit()
-            true
-        }
-
+        bottom.visibility = View.GONE
         if (savedInstanceState == null) {
-            bottom.selectedItemId = R.id.nav_dashboard
+            supportFragmentManager.beginTransaction()
+                .replace(R.id.container, SettingsFragment())
+                .commit()
         }
 
         // انتخاب خودکار بین سرویس پیش‌زمینه (نمایش عادی) و JobScheduler (حالت مخفی کامل)

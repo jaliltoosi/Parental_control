@@ -27,6 +27,27 @@
     <string name="parent_home_p2p">اتصال به گوشی فرزند مستقیم و نقطه‌به‌نقطه (P2P) روی شبکهٔ Wi-Fi مشترک است؛ بدون سرور واسط.</string>
     <string name="parent_home_children_title">فرزندان ذخیره‌شده</string>
     <string name="parent_home_gallery">گالری عکس‌های والدین</string>
+    <string name="parent_home_reports">گزارش‌های فرزند</string>
+    <string name="parent_reports_title">گزارش‌ها</string>
+    <string name="parent_reports_local_title">گزارش‌های ذخیره‌شده روی همین گوشی</string>
+    <string name="parent_reports_local_empty">گزارشی روی این گوشی ذخیره نشده است.</string>
+    <string name="parent_reports_local_child_name">همین گوشی</string>
+    <string name="parent_reports_children_title">دریافت گزارش از گوشی فرزند (P2P)</string>
+    <string name="parent_reports_children_hint">برای دریافت گزارش از گوشی فرزند، روی آن گوشی «اشتراک زنده صفحه» باید فعال باشد و هر دو گوشی روی یک Wi-Fi مشترک باشند. اطلاعات مستقیم و رمزگذاری‌شده منتقل می‌شود؛ هیچ سرور واسطی وجود ندارد.</string>
+    <string name="parent_reports_no_children">هنوز فرزندی ذخیره نشده است. از صفحهٔ اصلی والدین فرزند را اضافه کنید.</string>
+    <string name="btn_fetch_child_reports">دریافت گزارش‌ها از این فرزند</string>
+    <string name="reports_fetching">در حال دریافت گزارش‌ها از گوشی فرزند…</string>
+    <string name="reports_child_not_found">گوشی فرزند در شبکه پیدا نشد؛ Wi-Fi مشترک و فعال بودن اشتراک زنده صفحه روی گوشی فرزند را بررسی کنید.</string>
+    <string name="reports_fetch_failed">دریافت گزارش‌ها ناموفق بود؛ نام کاربری/رمز والدین و فعال بودن اشتراک زنده صفحه را بررسی کنید.</string>
+    <string name="reports_fetched_count">%1$s گزارش دریافت شد.</string>
+    <string name="reports_no_reports">گزارشی برای این فرزند ثبت نشده است.</string>
+    <string name="report_item_title">%1$s — %2$s</string>
+    <string name="report_summary_line">مصرف صفحه: %1$s • برنامه‌ها: %2$s • سایت‌ها: %3$s • هشدارها: %4$s • پیام‌ها: %5$s • جست‌وجوها: %6$s</string>
+    <string name="report_apps_title">پرمصرف‌ترین برنامه‌ها:</string>
+    <string name="report_alerts_title">هشدارها:</string>
+    <string name="report_sites_title">سایت‌ها:</string>
+    <string name="report_messages_title">پیام‌های ثبت‌شده:</string>
+    <string name="report_searches_title">جست‌وجوها:</string>
     <string name="parent_home_guide_hint">برای اتصال، روی گوشی فرزند در تنظیمات «حساب والدین» را تعریف و «اشتراک زنده صفحه» را فعال کنید و شناسه اتصال (UID) آن گوشی را هنگام افزودن فرزند وارد کنید.</string>
 
     <!-- آشناسازی -->

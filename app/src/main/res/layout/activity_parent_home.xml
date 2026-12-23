@@ -64,11 +64,19 @@
         </LinearLayout>
 
         <Button
-            android:id="@+id/btnParentHomeGallery"
+            android:id="@+id/btnParentHomeReports"
             style="?attr/materialButtonOutlinedStyle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
+            android:text="@string/parent_home_reports" />
+
+        <Button
+            android:id="@+id/btnParentHomeGallery"
+            style="?attr/materialButtonOutlinedStyle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
             android:text="@string/parent_home_gallery" />
 
         <TextView

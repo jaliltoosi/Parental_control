@@ -200,6 +200,12 @@
             android:exported="false"
             android:label="@string/parent_viewer_title" />
 
+        <!-- نمایش گزارش‌ها در نقش والدین (محلی + دریافت مستقیم P2P از گوشی فرزند)؛ فقط پشت قفل والدین -->
+        <activity
+            android:name=".screen.ParentReportsActivity"
+            android:exported="false"
+            android:label="@string/parent_reports_title" />
+
         <!-- گالری خصوصی عکس‌ها و اسکرین‌شات‌های گرفته‌شده؛ فقط پشت قفل والدین -->
         <activity
             android:name=".screen.PhotoGalleryActivity"

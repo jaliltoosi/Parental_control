@@ -43,6 +43,9 @@ class ParentHomeActivity : AppCompatActivity() {
         findViewById<Button>(R.id.btnParentHomeAddChild).setOnClickListener {
             editChildProfile(null)
         }
+        findViewById<Button>(R.id.btnParentHomeReports).setOnClickListener {
+            startActivity(Intent(this, ParentReportsActivity::class.java))
+        }
         findViewById<Button>(R.id.btnParentHomeGallery).setOnClickListener {
             startActivity(Intent(this, PhotoGalleryActivity::class.java))
         }
