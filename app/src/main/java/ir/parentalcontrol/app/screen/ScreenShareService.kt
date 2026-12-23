@@ -33,12 +33,15 @@ import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import ir.parentalcontrol.app.R
 import ir.parentalcontrol.app.util.displayAppName
+import ir.parentalcontrol.core.store.PhotoMeta
+import ir.parentalcontrol.core.store.PhotoStore
 import ir.parentalcontrol.core.store.ReportCodec
 import ir.parentalcontrol.core.store.ReportRepository
 import ir.parentalcontrol.core.store.SettingsStore
 import ir.parentalcontrol.core.util.PhotoCrypto
 import ir.parentalcontrol.core.util.ShareUid
 import ir.parentalcontrol.monitor.AlertManager
+import ir.parentalcontrol.monitor.MonitorScheduler
 import java.io.BufferedOutputStream
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
@@ -157,6 +160,18 @@ class ScreenShareService : Service() {
 
     private var lastFrameAt: Long = 0L
     private val cameraLock = Any()
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private var lastAutoShotAt = 0L
+    @Volatile
+    private var autoShotBusy = false
+
+    /** هر ۱۰ ثانیه بررسی می‌کند آیا زمان اسکرین‌شات خودکار (فقط در حین اشتراک زنده) رسیده است */
+    private val autoShotTicker = object : Runnable {
+        override fun run() {
+            maybeAutoShot()
+            mainHandler.postDelayed(this, 10_000L)
+        }
+    }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -164,7 +179,40 @@ class ScreenShareService : Service() {
         super.onCreate()
         instance = this
         ReportRepository.attach(applicationContext)
+        PhotoStore.attach(applicationContext)
         ensureChannel()
+    }
+
+    private fun maybeAutoShot() {
+        val intervalMin = try {
+            SettingsStore(this).autoScreenshotIntervalMin
+        } catch (e: Exception) {
+            0
+        }
+        val now = System.currentTimeMillis()
+        if (intervalMin <= 0) {
+            lastAutoShotAt = now
+            return
+        }
+        if (now - lastAutoShotAt < intervalMin * 60_000L) return
+        lastAutoShotAt = now
+        val frame = frameRef.get() ?: return
+        if (autoShotBusy) return
+        autoShotBusy = true
+        Thread({
+            try {
+                PhotoStore.save(
+                    PhotoMeta.KIND_AUTO_SCREENSHOT,
+                    now,
+                    getString(R.string.local_photo_child_name),
+                    frame
+                )
+            } catch (e: Exception) {
+                Log.w(TAG, "auto screenshot save failed", e)
+            } finally {
+                autoShotBusy = false
+            }
+        }, "pc-auto-shot").apply { isDaemon = true }.start()
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -344,6 +392,9 @@ class ScreenShareService : Service() {
         serverSocket = server
         activeAddress = "$ip:${server.localPort}"
         running = true
+        lastAutoShotAt = System.currentTimeMillis()
+        mainHandler.removeCallbacks(autoShotTicker)
+        mainHandler.postDelayed(autoShotTicker, 10_000L)
         val uid = SettingsStore(this).shareUid
         updateNotification(
             getString(R.string.screen_share_notif_active, ShareUid.format(uid))
@@ -484,13 +535,20 @@ class ScreenShareService : Service() {
                 )
                 return
             }
-            if (method != "GET") {
+            val isConfigApplyPost = method == "POST" && path == "/config/apply"
+            if (method != "GET" && !isConfigApplyPost) {
                 respond(socket, 405, "Method Not Allowed", null, null)
                 return
             }
             val isCapture = path == "/capture/screen" || path == "/capture/camera"
             val isReport = path == "/reports/dates" || path == "/reports/day"
-            if (!isCapture && !isReport && path != "/frame.jpg" && path != "/frame" && path != "/") {
+            val isAutoShots = path == "/auto-shots/list" ||
+                path == "/auto-shots/get" || path == "/auto-shots/ack"
+            val isConfigGet = method == "GET" && path == "/config/get"
+            if (!isConfigApplyPost && !isConfigGet &&
+                !isCapture && !isReport && !isAutoShots &&
+                path != "/frame.jpg" && path != "/frame" && path != "/"
+            ) {
                 respond(socket, 404, "Not Found", null, null)
                 return
             }
@@ -502,12 +560,24 @@ class ScreenShareService : Service() {
                 )
                 return
             }
+            if (isConfigApplyPost) {
+                handleConfigApply(socket, input, headers, headers["authorization"])
+                return
+            }
+            if (isConfigGet) {
+                handleConfigGet(socket, headers["authorization"])
+                return
+            }
             if (isCapture) {
                 handleCapture(socket, path, query, headers["authorization"])
                 return
             }
             if (isReport) {
                 handleReport(socket, path, query, headers["authorization"])
+                return
+            }
+            if (isAutoShots) {
+                handleAutoShots(socket, path, query, headers["authorization"])
                 return
             }
             val frame = frameRef.get()
@@ -615,6 +685,129 @@ class ScreenShareService : Service() {
             return
         }
         respond(socket, 200, "OK", "application/octet-stream", encrypted)
+    }
+
+    /**
+     * تحویل اسکرین‌شات‌های خودکار (که فقط در حین اشتراک زنده گرفته شده‌اند) به گوشی والدین.
+     * همهٔ پاسخ‌ها با کلید مشتق‌شده از حساب والدین + UID رمزگذاری می‌شوند و پس از
+     * دریافت موفق (ack) نسخهٔ موقت روی گوشی فرزند حذف می‌شود.
+     */
+    private fun handleAutoShots(socket: Socket, path: String, query: String, authHeader: String?) {
+        val creds = parseBasicAuth(authHeader)
+        if (creds == null) {
+            respond(
+                socket, 401, "Unauthorized", "text/plain; charset=utf-8",
+                "unauthorized".toByteArray(Charsets.UTF_8),
+                "WWW-Authenticate: Basic realm=\"ParentalControl\"\r\n"
+            )
+            return
+        }
+        val uid = SettingsStore(this).shareUid
+        when (path) {
+            "/auto-shots/list" -> {
+                val shots = PhotoStore.list().filter { it.isAutoScreenshot }
+                val arr = org.json.JSONArray()
+                shots.forEach { meta ->
+                    arr.put(org.json.JSONObject().apply {
+                        put("id", meta.id)
+                        put("takenAt", meta.takenAt)
+                    })
+                }
+                val encrypted = PhotoCrypto.encrypt(
+                    arr.toString().toByteArray(Charsets.UTF_8), creds.first, creds.second, uid
+                )
+                if (encrypted == null) respond(socket, 500, "Internal Server Error", null, null)
+                else respond(socket, 200, "OK", "application/octet-stream", encrypted)
+            }
+            "/auto-shots/get" -> {
+                val id = queryParam(query, "id").orEmpty()
+                val meta = PhotoStore.list().firstOrNull { it.id == id && it.isAutoScreenshot }
+                val jpeg = if (meta != null) PhotoStore.loadJpeg(id) else null
+                val encrypted = if (jpeg != null) {
+                    PhotoCrypto.encrypt(jpeg, creds.first, creds.second, uid)
+                } else null
+                if (encrypted == null) respond(socket, 404, "Not Found", null, null)
+                else respond(socket, 200, "OK", "application/octet-stream", encrypted)
+            }
+            "/auto-shots/ack" -> {
+                val id = queryParam(query, "id").orEmpty()
+                val meta = PhotoStore.list().firstOrNull { it.id == id && it.isAutoScreenshot }
+                if (meta != null) PhotoStore.delete(id)
+                respond(socket, 200, "OK", "text/plain; charset=utf-8", "ok".toByteArray(Charsets.UTF_8))
+            }
+            else -> respond(socket, 404, "Not Found", null, null)
+        }
+    }
+
+    /** دریافت تنظیمات فعلی گوشی فرزند برای گوشی والدین (رمزگذاری‌شده) */
+    private fun handleConfigGet(socket: Socket, authHeader: String?) {
+        val creds = parseBasicAuth(authHeader)
+        if (creds == null) {
+            respond(socket, 401, "Unauthorized", null, null)
+            return
+        }
+        val settings = SettingsStore(this)
+        val encrypted = PhotoCrypto.encrypt(
+            ChildConfigCodec.toJson(settings.currentConfig()).toByteArray(Charsets.UTF_8),
+            creds.first, creds.second, settings.shareUid
+        )
+        if (encrypted == null) respond(socket, 500, "Internal Server Error", null, null)
+        else respond(socket, 200, "OK", "application/octet-stream", encrypted)
+    }
+
+    /** اعمال تنظیمات اختصاصی فرزند که والدین از گوشی خود ارسال کرده‌اند (رمزگذاری‌شده) */
+    private fun handleConfigApply(
+        socket: Socket,
+        input: InputStream,
+        headers: Map<String, String>,
+        authHeader: String?
+    ) {
+        val creds = parseBasicAuth(authHeader)
+        if (creds == null) {
+            respond(socket, 401, "Unauthorized", null, null)
+            return
+        }
+        val length = headers["content-length"]?.toIntOrNull() ?: 0
+        if (length !in 1..65536) {
+            respond(socket, 400, "Bad Request", null, null)
+            return
+        }
+        val body = ByteArray(length)
+        var read = 0
+        try {
+            while (read < length) {
+                val n = input.read(body, read, length - read)
+                if (n <= 0) break
+                read += n
+            }
+        } catch (e: Exception) {
+            respond(socket, 400, "Bad Request", null, null)
+            return
+        }
+        if (read != length) {
+            respond(socket, 400, "Bad Request", null, null)
+            return
+        }
+        val settings = SettingsStore(this)
+        val plain = PhotoCrypto.decrypt(body, creds.first, creds.second, settings.shareUid)
+            ?: run {
+                respond(socket, 400, "Bad Request", null, null)
+                return
+            }
+        val config = ChildConfigCodec.fromJson(String(plain, Charsets.UTF_8))
+            ?: run {
+                respond(socket, 400, "Bad Request", null, null)
+                return
+            }
+        try {
+            settings.applyConfig(config)
+            MonitorScheduler.sync(applicationContext)
+        } catch (e: Exception) {
+            Log.w(TAG, "apply config failed", e)
+            respond(socket, 500, "Internal Server Error", null, null)
+            return
+        }
+        respond(socket, 200, "OK", "text/plain; charset=utf-8", "ok".toByteArray(Charsets.UTF_8))
     }
 
     private fun parseBasicAuth(header: String?): Pair<String, String>? {
@@ -764,6 +957,7 @@ class ScreenShareService : Service() {
 
     override fun onDestroy() {
         if (instance === this) instance = null
+        mainHandler.removeCallbacks(autoShotTicker)
         running = false
         activeAddress = ""
         frameRef.set(null)

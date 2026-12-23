@@ -22,6 +22,7 @@ class RoleSelectionActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_role_selection)
+        findViewById<Button>(R.id.btnRoleBack).setOnClickListener { finish() }
         findViewById<Button>(R.id.btnRoleChild).setOnClickListener {
             choose(SettingsStore.ROLE_CHILD)
         }

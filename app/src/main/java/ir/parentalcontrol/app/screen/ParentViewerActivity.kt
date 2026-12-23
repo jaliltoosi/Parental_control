@@ -17,6 +17,7 @@ import ir.parentalcontrol.app.util.displayAppName
 import ir.parentalcontrol.core.store.PhotoMeta
 import ir.parentalcontrol.core.store.PhotoStore
 import ir.parentalcontrol.core.store.SettingsStore
+import ir.parentalcontrol.core.time.PersianDigits
 import ir.parentalcontrol.core.util.PhotoCrypto
 import ir.parentalcontrol.core.util.ShareUid
 import kotlinx.coroutines.Dispatchers
@@ -67,7 +68,12 @@ class ParentViewerActivity : AppCompatActivity() {
     private var currentEndpoint: Endpoint? = null
     @Volatile
     private var captureBusy = false
+    @Volatile
+    private var autoSyncBusy = false
+    private var lastAutoSyncAt = 0L
     private var childName: String = ""
+    private var childProfileId: String? = null
+    private var configPushed = false
 
     private sealed class FetchResult {
         class Frame(val bytes: ByteArray) : FetchResult()
@@ -104,6 +110,7 @@ class ParentViewerActivity : AppCompatActivity() {
 
         if (savedInstanceState == null) {
             val childId = intent.getStringExtra(EXTRA_CHILD_ID)
+            childProfileId = childId
             val child = childId?.let { id -> settings.childProfiles().firstOrNull { it.id == id } }
             if (child != null) {
                 childName = child.name
@@ -185,6 +192,7 @@ class ParentViewerActivity : AppCompatActivity() {
                         endpoint = found
                         currentEndpoint = found
                         failures = 0
+                        pushPendingConfig()
                         withContext(Dispatchers.Main) {
                             if (isActive) txtStatus.text = getString(R.string.viewer_connecting)
                         }
@@ -214,7 +222,9 @@ class ParentViewerActivity : AppCompatActivity() {
                                 if (isActive) {
                                     image.setImageBitmap(bmp)
                                     txtStatus.text = getString(R.string.viewer_connected)
-                                } else {
+                                }
+                                if (isActive) maybeSyncAutoShots(ep, uid, user, pass)
+                                if (!isActive) {
                                     bmp.recycle()
                                 }
                             }
@@ -408,6 +418,54 @@ class ParentViewerActivity : AppCompatActivity() {
                 }
             } finally {
                 captureBusy = false
+            }
+        }
+    }
+
+    /** اعمال تنظیمات ذخیره‌شدهٔ والدین برای این فرزند در اولین اتصال P2P */
+    private fun pushPendingConfig() {
+        if (configPushed) return
+        val id = childProfileId ?: return
+        val child = settings.childProfiles().firstOrNull { it.id == id } ?: return
+        configPushed = true
+        lifecycleScope.launch(Dispatchers.IO) {
+            try {
+                ChildConfigSync.pushIfConfigured(settings, child, attempts = 1)
+            } catch (e: Exception) {
+                // اتصال بعدی دوباره تلاش می‌کند
+            }
+        }
+    }
+
+    /** دریافت دوره‌ای اسکرین‌شات‌های خودکار گوشی فرزند در حین اتصال زنده */
+    private fun maybeSyncAutoShots(ep: Endpoint, uid: String, user: String, pass: String) {
+        val now = System.currentTimeMillis()
+        if (autoSyncBusy || now - lastAutoSyncAt < 15_000L) return
+        autoSyncBusy = true
+        lastAutoSyncAt = now
+        val name = resolveChildName(uid)
+        lifecycleScope.launch(Dispatchers.IO) {
+            try {
+                val count = AutoShotSync.fetchPending(
+                    P2PClient.Endpoint(ep.host, ep.port), uid, user, pass, name
+                )
+                if (count > 0) {
+                    withContext(Dispatchers.Main) {
+                        if (!isFinishing && !isDestroyed) {
+                            Ui.message(
+                                findViewById(R.id.viewerRoot),
+                                getString(
+                                    R.string.auto_shots_synced,
+                                    PersianDigits.of(count)
+                                )
+                            )
+                        }
+                    }
+                }
+            } catch (e: Exception) {
+                // اتصال بعدی دوباره تلاش می‌کند
+            } finally {
+                autoSyncBusy = false
             }
         }
     }

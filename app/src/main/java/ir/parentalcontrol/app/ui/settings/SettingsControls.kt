@@ -75,6 +75,7 @@ enum class SettingsControl(
     PARENT_VIEWER("parent_viewer", SettingsCategory.LIVE_SCREEN, R.string.ctrl_parent_viewer),
     CHILDREN("children", SettingsCategory.LIVE_SCREEN, R.string.ctrl_children),
     PHOTO_GALLERY("photos", SettingsCategory.LIVE_SCREEN, R.string.ctrl_photo_gallery),
+    AUTO_SCREENSHOT("auto_screenshot", SettingsCategory.LIVE_SCREEN, R.string.ctrl_auto_screenshot),
 
     RECORDER(
         "recorder", SettingsCategory.TOOLS_DATA, R.string.ctrl_recorder,

@@ -206,6 +206,12 @@
             android:exported="false"
             android:label="@string/parent_reports_title" />
 
+        <!-- تنظیمات اختصاصی هر فرزند در نقش والدین (سایت‌ها، شبکه‌های اجتماعی و تنظیمات عمومی) -->
+        <activity
+            android:name=".screen.ChildConfigActivity"
+            android:exported="false"
+            android:label="@string/child_config_title" />
+
         <!-- گالری خصوصی عکس‌ها و اسکرین‌شات‌های گرفته‌شده؛ فقط پشت قفل والدین -->
         <activity
             android:name=".screen.PhotoGalleryActivity"

@@ -40,6 +40,7 @@ class ParentHomeActivity : AppCompatActivity() {
         setContentView(R.layout.activity_parent_home)
         settings = SettingsStore(this)
         container = findViewById(R.id.containerParentChildren)
+        findViewById<Button>(R.id.btnParentHomeBack).setOnClickListener { finish() }
         findViewById<Button>(R.id.btnParentHomeAddChild).setOnClickListener {
             editChildProfile(null)
         }
@@ -106,13 +107,28 @@ class ParentHomeActivity : AppCompatActivity() {
             return
         }
         children.forEach { child ->
-            val item = layoutInflater.inflate(R.layout.item_child_profile, container, false)
+            val item = layoutInflater.inflate(R.layout.item_child_profile_parent, container, false)
             item.findViewById<TextView>(R.id.txtChildName).apply {
                 text = child.name
                 setOnClickListener { openChildViewer(child) }
             }
             item.findViewById<TextView>(R.id.txtChildInfo).text =
                 getString(R.string.child_item_info, ShareUid.format(child.uid), child.username)
+            item.findViewById<Button>(R.id.btnChildViewScreen).setOnClickListener {
+                openChildViewer(child)
+            }
+            item.findViewById<Button>(R.id.btnChildReport).setOnClickListener {
+                startActivity(
+                    Intent(this, ParentReportsActivity::class.java)
+                        .putExtra(ParentReportsActivity.EXTRA_CHILD_ID, child.id)
+                )
+            }
+            item.findViewById<Button>(R.id.btnChildSettings).setOnClickListener {
+                startActivity(
+                    Intent(this, ChildConfigActivity::class.java)
+                        .putExtra(ChildConfigActivity.EXTRA_CHILD_ID, child.id)
+                )
+            }
             item.findViewById<Button>(R.id.btnChildEdit).setOnClickListener { editChildProfile(child) }
             item.findViewById<Button>(R.id.btnChildDelete).setOnClickListener { confirmDeleteChild(child) }
             container.addView(item)

@@ -77,6 +77,9 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         settings = SettingsStore(requireContext())
 
+        view.findViewById<Button>(R.id.btnSettingsBack).setOnClickListener {
+            requireActivity().finish()
+        }
         view.findViewById<Button>(R.id.btnUnlock).setOnClickListener {
             ParentalAuth.authenticate(requireActivity(), settings) { ok ->
                 if (ok) showContent()
@@ -245,6 +248,10 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
         v.findViewById<Button>(R.id.btnPhotoGallery).setOnClickListener {
             startActivity(Intent(requireContext(), ir.parentalcontrol.app.screen.PhotoGalleryActivity::class.java))
         }
+        updateAutoShotLabel()
+        v.findViewById<Button>(R.id.btnAutoShotInterval).setOnClickListener {
+            pickAutoShotInterval()
+        }
 
         updateStorageLabel()
         v.findViewById<Button>(R.id.btnDeleteAll).setOnClickListener { confirmDeleteAll() }
@@ -284,6 +291,7 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
         SettingsControl.PARENT_VIEWER -> R.id.ctrlParentViewer
         SettingsControl.CHILDREN -> R.id.ctrlChildren
         SettingsControl.PHOTO_GALLERY -> R.id.ctrlPhotoGallery
+        SettingsControl.AUTO_SCREENSHOT -> R.id.ctrlAutoScreenshot
         SettingsControl.RECORDER -> R.id.ctrlRecorder
         SettingsControl.GUIDE -> R.id.ctrlGuide
         SettingsControl.STORAGE -> R.id.ctrlStorage
@@ -448,6 +456,44 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
                 }
             }
         }
+    }
+
+    // ---------- فاصلهٔ اسکرین‌شات خودکار در حین اشتراک زنده ----------
+
+    private val autoShotMinutes = intArrayOf(0, 1, 5, 15, 30, 60)
+    private val autoShotLabelRes = intArrayOf(
+        R.string.auto_shot_interval_off,
+        R.string.auto_shot_interval_1,
+        R.string.auto_shot_interval_5,
+        R.string.auto_shot_interval_15,
+        R.string.auto_shot_interval_30,
+        R.string.auto_shot_interval_60
+    )
+
+    private fun autoShotLabel(minutes: Int): String {
+        val idx = autoShotMinutes.indexOf(minutes)
+        return getString(autoShotLabelRes[if (idx >= 0) idx else 0])
+    }
+
+    private fun updateAutoShotLabel() {
+        view?.findViewById<TextView>(R.id.txtAutoShotInterval)?.text =
+            getString(R.string.auto_shot_interval_current, autoShotLabel(settings.autoScreenshotIntervalMin))
+    }
+
+    private fun pickAutoShotInterval() {
+        val current = settings.autoScreenshotIntervalMin
+        var checked = autoShotMinutes.indexOf(current).coerceAtLeast(0)
+        val labels = autoShotLabelRes.map { getString(it) }.toTypedArray()
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.auto_shot_interval_title)
+            .setSingleChoiceItems(labels, checked) { _, i -> checked = i }
+            .setPositiveButton(R.string.btn_save) { _, _ ->
+                settings.autoScreenshotIntervalMin = autoShotMinutes[checked]
+                updateAutoShotLabel()
+                Ui.message(view, R.string.auto_shot_interval_saved)
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
     }
 
     // ---------- تغییر نقش گوشی (والدین / فرزند) با رمز والدین ----------

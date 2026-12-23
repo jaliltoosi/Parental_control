@@ -61,9 +61,12 @@ class PhotoGalleryActivity : AppCompatActivity() {
         loadJob?.cancel()
         loadJob = lifecycleScope.launch {
             val items = withContext(Dispatchers.IO) {
-                PhotoStore.list().map { meta ->
-                    meta to decodeThumb(PhotoStore.loadJpeg(meta.id))
-                }
+                // اسکرین‌شات‌های خودکارِ در انتظار انتقال، در گوشی فرزند نمایش داده نمی‌شوند
+                PhotoStore.list()
+                    .filter { settings.isParentRole || !it.isAutoScreenshot }
+                    .map { meta ->
+                        meta to decodeThumb(PhotoStore.loadJpeg(meta.id))
+                    }
             }
             if (isFinishing || isDestroyed) return@launch
             render(items)
@@ -149,6 +152,7 @@ class PhotoGalleryActivity : AppCompatActivity() {
 
     private fun kindLabel(meta: PhotoMeta): String = getString(
         when {
+            meta.isAutoScreenshot -> R.string.photo_kind_auto_screen
             meta.isScreenshot -> R.string.photo_kind_screen
             meta.isFrontCamera -> R.string.photo_kind_camera_front
             else -> R.string.photo_kind_camera_back

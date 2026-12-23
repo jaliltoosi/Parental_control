@@ -157,6 +157,15 @@ class SettingsStore(context: Context) {
             return created
         }
 
+    /**
+     * فاصلهٔ اسکرین‌شات خودکار در حین فعال بودن «اشتراک زندهٔ صفحه» روی گوشی فرزند
+     * (دقیقه؛ ۰ = خاموش). اسکرین‌شات‌ها موقتاً رمزگذاری‌شده روی گوشی فرزند می‌مانند و
+     * هنگام اتصال گوشی والد به گالری خصوصی والدین منتقل می‌شوند.
+     */
+    var autoScreenshotIntervalMin: Int
+        get() = prefs.getInt(K_AUTO_SCREENSHOT_MIN, 0).coerceIn(0, 24 * 60)
+        set(v) = prefs.putInt(K_AUTO_SCREENSHOT_MIN, v.coerceIn(0, 24 * 60))
+
     /** آخرین شناسه اتصال (UID) و نام کاربری واردشده در صفحه «مشاهده صفحه فرزند» */
     var viewerUid: String
         get() = prefs.getString(K_VIEWER_UID) ?: ""
@@ -209,9 +218,117 @@ class SettingsStore(context: Context) {
         writeChildProfiles(list)
     }
 
-    /** حذف فرزند ذخیره‌شده */
+    /** حذف فرزند ذخیره‌شده (و تنظیمات اختصاصی او روی گوشی والدین) */
     fun deleteChildProfile(id: String) {
         writeChildProfiles(childProfiles().filterNot { it.id == id })
+        deleteChildConfig(id)
+    }
+
+    // ---------- تنظیمات اختصاصی هر فرزند (روی گوشی والدین) ----------
+
+    /** تنظیمات فعلی همین گوشی به‌صورت [ChildConfig] (برای ارسال از گوشی فرزند به والدین) */
+    fun currentConfig(): ChildConfig = ChildConfig(
+        screenLimitMin = screenDailyLimitMin,
+        socialLimitMin = socialDailyLimitMin,
+        blockCategories = blockCategoriesEnabled,
+        monitoringEnabled = monitoringEnabled,
+        socialPackages = socialPackages,
+        blocklist = blocklist
+    )
+
+    /** اعمال یک [ChildConfig] روی تنظیمات همین گوشی (روی گوشی فرزند) */
+    fun applyConfig(config: ChildConfig) {
+        screenDailyLimitMin = config.screenLimitMin
+        socialDailyLimitMin = config.socialLimitMin
+        blockCategoriesEnabled = config.blockCategories
+        monitoringEnabled = config.monitoringEnabled
+        setSocialPackages(config.socialPackages)
+        setBlocklist(config.blocklist)
+    }
+
+    fun hasChildConfig(childId: String): Boolean = readChildConfigs().containsKey(childId)
+
+    /** تنظیمات ذخیره‌شدهٔ یک فرزند؛ اگر ذخیره نشده باشد، تنظیمات پیش‌فرض/همین گوشی برمی‌گردد */
+    fun childConfig(childId: String): ChildConfig {
+        readChildConfigs()[childId]?.let { return it }
+        return ChildConfig(
+            screenLimitMin = screenDailyLimitMin,
+            socialLimitMin = socialDailyLimitMin,
+            blockCategories = blockCategoriesEnabled,
+            monitoringEnabled = monitoringEnabled,
+            socialPackages = defaultSocialPackages,
+            blocklist = emptySet()
+        )
+    }
+
+    fun saveChildConfig(childId: String, config: ChildConfig) {
+        val clean = config.copy(
+            screenLimitMin = config.screenLimitMin.coerceIn(10, 24 * 60),
+            socialLimitMin = config.socialLimitMin.coerceIn(5, 24 * 60),
+            socialPackages = config.socialPackages.map { it.trim() }.filter { it.isNotEmpty() }.toSet(),
+            blocklist = config.blocklist.map { it.trim().lowercase().removePrefix("www.") }
+                .filter { it.isNotEmpty() }.toSet()
+        )
+        val map = readChildConfigs().toMutableMap()
+        map[childId] = clean
+        writeChildConfigs(map)
+    }
+
+    fun deleteChildConfig(childId: String) {
+        val map = readChildConfigs()
+        if (!map.containsKey(childId)) return
+        writeChildConfigs(map - childId)
+    }
+
+    private fun readChildConfigs(): Map<String, ChildConfig> {
+        val raw = prefs.getString(K_CHILD_CONFIGS) ?: return emptyMap()
+        if (raw.isBlank()) return emptyMap()
+        return raw.split('\n').mapNotNull { line ->
+            if (line.isBlank()) return@mapNotNull null
+            val p = line.split('|')
+            if (p.size != 7) return@mapNotNull null
+            try {
+                decodeField(p[0]) to ChildConfig(
+                    screenLimitMin = p[1].toIntOrNull() ?: 240,
+                    socialLimitMin = p[2].toIntOrNull() ?: 120,
+                    blockCategories = p[3] == "1",
+                    monitoringEnabled = p[4] == "1",
+                    socialPackages = decodeSet(p[5]),
+                    blocklist = decodeSet(p[6])
+                )
+            } catch (e: Exception) {
+                null
+            }
+        }.toMap()
+    }
+
+    private fun writeChildConfigs(map: Map<String, ChildConfig>) {
+        val raw = map.entries.joinToString("\n") { (id, c) ->
+            listOf(
+                encodeField(id),
+                c.screenLimitMin.toString(),
+                c.socialLimitMin.toString(),
+                if (c.blockCategories) "1" else "0",
+                if (c.monitoringEnabled) "1" else "0",
+                encodeSet(c.socialPackages),
+                encodeSet(c.blocklist)
+            ).joinToString("|")
+        }
+        prefs.putString(K_CHILD_CONFIGS, raw)
+    }
+
+    private fun encodeSet(set: Set<String>): String =
+        set.joinToString(",") { encodeField(it) }
+
+    private fun decodeSet(value: String): Set<String> {
+        if (value.isBlank()) return emptySet()
+        return value.split(',').mapNotNull { item ->
+            if (item.isBlank()) null else try {
+                decodeField(item)
+            } catch (e: Exception) {
+                null
+            }
+        }.toSet()
     }
 
     private fun writeChildProfiles(list: List<ChildProfile>) {
@@ -370,6 +487,8 @@ class SettingsStore(context: Context) {
         private const val K_VIEWER_UID = "viewer_uid"
         private const val K_VIEWER_USERNAME = "viewer_username"
         private const val K_CHILDREN = "child_profiles"
+        private const val K_AUTO_SCREENSHOT_MIN = "auto_screenshot_interval_min"
+        private const val K_CHILD_CONFIGS = "child_configs"
         private const val K_CONTROLS = "settings_controls"
         private const val K_CONTROLS_SAVED = "settings_controls_saved"
 

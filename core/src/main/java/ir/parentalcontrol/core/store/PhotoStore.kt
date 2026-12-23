@@ -17,11 +17,13 @@ data class PhotoMeta(
     val isScreenshot: Boolean get() = kind == KIND_SCREENSHOT
     val isFrontCamera: Boolean get() = kind == KIND_CAMERA_FRONT
     val isBackCamera: Boolean get() = kind == KIND_CAMERA_BACK
+    val isAutoScreenshot: Boolean get() = kind == KIND_AUTO_SCREENSHOT
 
     companion object {
         const val KIND_SCREENSHOT = "screen"
         const val KIND_CAMERA_FRONT = "camera_front"
         const val KIND_CAMERA_BACK = "camera_back"
+        const val KIND_AUTO_SCREENSHOT = "auto_screen"
     }
 }
 

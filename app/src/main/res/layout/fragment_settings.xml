@@ -46,6 +46,16 @@
                 android:text="@string/settings_unlock" />
         </LinearLayout>
 
+        <Button
+            android:id="@+id/btnSettingsBack"
+            style="?attr/materialButtonOutlinedStyle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="8dp"
+            android:minWidth="0dp"
+            android:text="@string/back"
+            android:textSize="13sp" />
+
         <!-- محتوای تنظیمات -->
         <LinearLayout
             android:id="@+id/settingsContent"
@@ -770,6 +780,39 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="@string/btn_photo_gallery" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/ctrlAutoScreenshot"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/txtAutoShotInterval"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:textColor="@color/on_surface"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+
+                    <Button
+                        android:id="@+id/btnAutoShotInterval"
+                        style="?attr/materialButtonOutlinedStyle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:text="@string/btn_auto_shot_interval" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:lineSpacingExtra="2dp"
+                        android:text="@string/auto_shot_interval_hint"
+                        android:textColor="@color/muted"
+                        android:textSize="11sp" />
                 </LinearLayout>
             </LinearLayout>
 

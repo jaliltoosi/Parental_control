@@ -45,6 +45,7 @@ class OnboardingActivity : AppCompatActivity() {
         }
         setContentView(R.layout.activity_onboarding)
         settings = SettingsStore(this)
+        findViewById<Button>(R.id.btnOnboardingBack).setOnClickListener { finish() }
 
         findViewById<Button>(R.id.btnUsage).setOnClickListener {
             Permissions.openUsageSettings(this)

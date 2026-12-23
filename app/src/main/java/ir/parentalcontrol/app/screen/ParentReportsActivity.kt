@@ -34,6 +34,11 @@ import org.json.JSONArray
  */
 class ParentReportsActivity : AppCompatActivity() {
 
+    companion object {
+        /** اگر از دکمهٔ «گزارش عملکرد» یک فرزند باز شود، گزارش همان فرزند خودکار دریافت می‌شود */
+        const val EXTRA_CHILD_ID = "child_id"
+    }
+
     private sealed class FetchOutcome {
         class Success(val reports: List<DailyReport>) : FetchOutcome()
         class Error(val messageRes: Int) : FetchOutcome()
@@ -49,6 +54,12 @@ class ParentReportsActivity : AppCompatActivity() {
         findViewById<Button>(R.id.btnReportsBack).setOnClickListener { finish() }
         loadLocalReports()
         renderChildSources()
+        val requestedChildId = intent.getStringExtra(EXTRA_CHILD_ID)
+        if (requestedChildId != null) {
+            settings.childProfiles().firstOrNull { it.id == requestedChildId }?.let { child ->
+                window.decorView.post { if (!isFinishing && !isDestroyed) fetchChildReports(child) }
+            }
+        }
     }
 
     override fun onResume() {
@@ -139,6 +150,19 @@ class ParentReportsActivity : AppCompatActivity() {
                         } catch (e: Exception) {
                             // گزارش خراب/ناسازگار نادیده گرفته می‌شود
                         }
+                    }
+                    // اعمال تنظیمات ذخیره‌شدهٔ والدین و انتقال اسکرین‌شات‌های خودکار در انتظار
+                    try {
+                        ChildConfigSync.pushIfConfigured(settings, child, attempts = 1)
+                    } catch (e: Exception) {
+                        // نادیده
+                    }
+                    try {
+                        AutoShotSync.fetchPending(
+                            endpoint, child.uid, child.username, child.password, child.name
+                        )
+                    } catch (e: Exception) {
+                        // نادیده؛ اتصال بعدی دوباره تلاش می‌کند
                     }
                     FetchOutcome.Success(reports)
                 } catch (e: Exception) {

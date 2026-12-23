@@ -98,6 +98,41 @@ object P2PClient {
         }
     }
 
+    /** ارسال POST مستقیم (برای اعمال تنظیمات روی گوشی فرزند) */
+    fun postBytes(
+        endpoint: Endpoint,
+        path: String,
+        auth: String,
+        body: ByteArray,
+        readTimeoutMs: Int = 8000
+    ): Boolean {
+        var conn: HttpURLConnection? = null
+        return try {
+            val c = (URL("http://${endpoint.host}:${endpoint.port}$path").openConnection() as HttpURLConnection).apply {
+                connectTimeout = 3000
+                readTimeout = readTimeoutMs
+                requestMethod = "POST"
+                doOutput = true
+                useCaches = false
+                setRequestProperty("Authorization", auth)
+                setRequestProperty("Content-Type", "application/octet-stream")
+                setRequestProperty("Content-Length", body.size.toString())
+                setRequestProperty("Cache-Control", "no-store")
+            }
+            conn = c
+            c.outputStream.use { it.write(body) }
+            c.responseCode in 200..299
+        } catch (e: Exception) {
+            false
+        } finally {
+            try {
+                conn?.disconnect()
+            } catch (e: Exception) {
+                // نادیده
+            }
+        }
+    }
+
     private fun localBroadcastAddresses(): List<InetAddress> {
         val out = LinkedHashSet<InetAddress>()
         try {

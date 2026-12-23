@@ -61,7 +61,7 @@
     <string name="onboard_item_do_4">• ثبت بازدید از سایت‌های فهرست نامناسب (فقط هشدار، بدون مسدودسازی)</string>
     <string name="onboard_item_do_5">• هشدار عبور از سقف‌های مصرف و شناسایی حالت ناشناس (بدون قطع یا بستن برنامه)</string>
     <string name="onboard_monitor_only">فقط نظارتی: این برنامه هیچ برنامه یا سایتی را نمی‌بندد، مسدود یا فیلتر نمی‌کند و در استفاده از گوشی دخالت نمی‌کند؛ فقط ثبت و هشدار می‌دهد.</string>
-    <string name="onboard_item_do_6">• نمایش زنده صفحه و گرفتن عکس/اسکرین‌شات فقط با اقدام صریح والدین، با حساب والدین و روی شبکه محلی؛ تصویر صفحه در حین نمایش ذخیره نمی‌شود، اما عکس/اسکرین‌شات‌های گرفته‌شده فقط به‌صورت رمزگذاری‌شده روی گوشی والد نگهداری می‌شوند</string>
+    <string name="onboard_item_do_6">• نمایش زنده صفحه و گرفتن عکس/اسکرین‌شات فقط با اقدام صریح والدین، با حساب والدین و روی شبکه محلی؛ تصویر صفحه در حین نمایش ذخیره نمی‌شود، اما عکس/اسکرین‌شات‌های گرفته‌شده (و در صورت فعال بودن تنظیم «اسکرین‌شات خودکار» توسط والدین، فقط در حین اشتراک زندهٔ صفحه) به‌صورت رمزگذاری‌شده به گالری خصوصی والدین منتقل و نگهداری می‌شوند</string>
     <string name="onboard_item_dont_1">• رمزهای عبور، اطلاعات بانکی و داده‌های ورود</string>
     <string name="onboard_item_dont_2">• تصاویر و فایل‌های کاربران به‌صورت خودکار یا مخفیانه، یا محتوای صفحات وب (فقط عکس/اسکرین‌شات صریح والدین به‌صورت رمزگذاری‌شده)</string>
     <string name="onboard_item_dont_3">• ارسال گزارش‌ها به سرور یا اینترنت — گزارش‌ها محلی و رمزگذاری‌شده‌اند</string>
@@ -112,7 +112,7 @@
     <string name="help_alerts_title">راهنمای هشدارها</string>
     <string name="help_alerts_body">این بخش هشدارهای ۳۰ روز گذشته را نشان می‌دهد: عبور از سقف هشدار مصرف صفحه یا برنامه، بازدید از سایت‌های فهرست نامناسب، شناسایی حالت ناشناس مرورگر و غیرفعال‌شدن سرویس پایش.\n\nاین هشدارها فقط اطلاع‌رسانی هستند؛ برنامه هیچ برنامه یا سایتی را نمی‌بندد و مسدود نمی‌کند. برای دیدن متن کامل هر هشدار، روی آن بزنید.</string>
     <string name="help_settings_title">راهنمای تنظیمات</string>
-    <string name="help_settings_body">در این بخش می‌توانید سرویس پایش را روشن/خاموش کنید، نام نمایشی و آیکون برنامه و «اجرای مخفی» را تنظیم کنید، سقف‌های هشدار مصرف و برنامه‌های تحت پایش را تغییر دهید، فهرست سایت‌های نامناسب (فقط برای هشدار)، ورود بیومتریک، مجوزها، رمز والدین، حساب نمایش زندهٔ صفحه، شناسه اتصال (UID) این گوشی، فهرست فرزندان ذخیره‌شده و گالری عکس‌های والدین را مدیریت کنید.\n\nتنظیمات در دسته‌های جداگانه مرتب شده‌اند. با دکمهٔ «مدیریت کنترل‌ها» می‌توانید هر کنترل را به تنظیمات اضافه یا از آن حذف کنید؛ هنگام افزودن کنترل‌هایی که به مجوز نیاز دارند، دسترسی لازم از شما گرفته می‌شود.\n\nتغییرات و حذف گزارش‌ها پشت رمز والدین محافظت می‌شوند. همهٔ امکانات فقط نظارتی است و در کار گوشی دخالت نمی‌کند.</string>
+    <string name="help_settings_body">در این بخش می‌توانید سرویس پایش را روشن/خاموش کنید، نام نمایشی و آیکون برنامه و «اجرای مخفی» را تنظیم کنید، سقف‌های هشدار مصرف و برنامه‌های تحت پایش را تغییر دهید، فهرست سایت‌های نامناسب (فقط برای هشدار)، ورود بیومتریک، مجوزها، رمز والدین، حساب نمایش زندهٔ صفحه، شناسه اتصال (UID) این گوشی، فهرست فرزندان ذخیره‌شده، گالری عکس‌های والدین و فاصلهٔ اسکرین‌شات خودکار در حین اشتراک زنده را مدیریت کنید.\n\nتنظیمات در دسته‌های جداگانه مرتب شده‌اند. با دکمهٔ «مدیریت کنترل‌ها» می‌توانید هر کنترل را به تنظیمات اضافه یا از آن حذف کنید؛ هنگام افزودن کنترل‌هایی که به مجوز نیاز دارند، دسترسی لازم از شما گرفته می‌شود.\n\nتغییرات و حذف گزارش‌ها پشت رمز والدین محافظت می‌شوند. همهٔ امکانات فقط نظارتی است و در کار گوشی دخالت نمی‌کند.</string>
 
     <!-- دسته‌بندی و مدیریت کنترل‌های تنظیمات -->
     <string name="btn_manage_settings_controls">مدیریت کنترل‌ها (افزودن / حذف)</string>
@@ -148,6 +148,7 @@
     <string name="ctrl_parent_viewer">مشاهده صفحه گوشی فرزند</string>
     <string name="ctrl_children">فرزندان ذخیره‌شده</string>
     <string name="ctrl_photo_gallery">گالری عکس‌ها و اسکرین‌شات‌های والدین</string>
+    <string name="ctrl_auto_screenshot">اسکرین‌شات خودکار در حین اشتراک زنده</string>
     <string name="ctrl_recorder">ضبط صدا</string>
     <string name="ctrl_guide">راهنمای حریم خصوصی و قانونی</string>
     <string name="ctrl_storage">حجم گزارش‌ها و حذف همه</string>
@@ -431,6 +432,25 @@
     <string name="btn_child_delete">حذف</string>
     <string name="child_delete_title">حذف فرزند</string>
     <string name="child_delete_confirm">اطلاعات ذخیره‌شدهٔ «%1$s» حذف شود؟</string>
+    <string name="child_view_screen">نمایش صفحه فرزند</string>
+    <string name="child_report">گزارش عملکرد</string>
+    <string name="child_settings">تنظیمات فرزند</string>
+    <string name="child_config_title">تنظیمات فرزند</string>
+    <string name="child_config_header">تنظیمات فرزند: %1$s</string>
+    <string name="child_config_general">تنظیمات عمومی</string>
+    <string name="child_config_screen_limit">سقف هشدار زمان صفحه (دقیقه)</string>
+    <string name="child_config_social_limit">سقف هشدار شبکه‌های اجتماعی (دقیقه)</string>
+    <string name="child_config_block_categories">دسته‌بندی خودکار سایت‌های نامناسب (فقط هشدار)</string>
+    <string name="child_config_monitoring">سرویس پایش روی گوشی فرزند فعال باشد</string>
+    <string name="child_config_social_title">شبکه‌های اجتماعی تحت پایش</string>
+    <string name="child_config_social_hint">برنامه‌هایی را که می‌خواهید مصرفشان پایش و هشدار داده شود انتخاب کنید.</string>
+    <string name="child_config_sites_title">سایت‌های نامناسب (فقط برای هشدار، بدون مسدودسازی)</string>
+    <string name="child_config_sites_hint">هر دامنه را در یک خط وارد کنید؛ مثلاً example.com</string>
+    <string name="btn_save_child_config">ذخیره و ارسال به گوشی فرزند</string>
+    <string name="child_config_saving">در حال ارسال تنظیمات به گوشی فرزند…</string>
+    <string name="child_config_applied">تنظیمات ذخیره و روی گوشی فرزند اعمال شد.</string>
+    <string name="child_config_pending">تنظیمات ذخیره شد؛ گوشی فرزند در دسترس نبود و تنظیمات در اولین اتصال P2P اعمال می‌شود.</string>
+    <string name="child_config_child_not_found">فرزند انتخاب‌شده پیدا نشد.</string>
     <string name="onboard_parent_viewer">والدین هستید؟ برای مشاهده صفحه فرزند وارد شوید</string>
     <string name="screen_share_title">اشتراک زنده صفحه</string>
     <string name="screen_share_desc">با لمس دکمه زیر و تأیید صریح اندروید، صفحه این گوشی به‌صورت زنده فقط برای کسانی که شناسه اتصال (UID) این گوشی، نام کاربری و رمز عبور والدین را دارند، روی همان شبکه Wi-Fi مشترک نمایش داده می‌شود. تصویر صفحه ذخیره نمی‌شود و با توقف اشتراک، پخش فوراً قطع می‌شود.</string>
@@ -477,6 +497,19 @@
     <string name="photo_deleted">عکس حذف شد.</string>
     <string name="photos_deleted">همه عکس‌ها حذف شدند.</string>
     <string name="photo_kind_screen">اسکرین‌شات صفحه</string>
+    <string name="photo_kind_auto_screen">اسکرین‌شات خودکار (حین اشتراک زنده)</string>
+    <string name="auto_shot_interval_title">فاصلهٔ اسکرین‌شات خودکار</string>
+    <string name="auto_shot_interval_current">فاصلهٔ اسکرین‌شات خودکار: %1$s</string>
+    <string name="btn_auto_shot_interval">تنظیم فاصلهٔ اسکرین‌شات خودکار</string>
+    <string name="auto_shot_interval_hint">فقط وقتی «اشتراک زندهٔ صفحه» روی گوشی فرزند فعال است، از صفحه اسکرین‌شات گرفته می‌شود و هنگام اتصال گوشی والد به‌صورت رمزگذاری‌شده به گالری خصوصی والدین منتقل می‌شود. خاموش = هیچ اسکرین‌شات خودکاری گرفته نمی‌شود.</string>
+    <string name="auto_shot_interval_off">خاموش</string>
+    <string name="auto_shot_interval_1">هر ۱ دقیقه</string>
+    <string name="auto_shot_interval_5">هر ۵ دقیقه</string>
+    <string name="auto_shot_interval_15">هر ۱۵ دقیقه</string>
+    <string name="auto_shot_interval_30">هر ۳۰ دقیقه</string>
+    <string name="auto_shot_interval_60">هر ۶۰ دقیقه</string>
+    <string name="auto_shot_interval_saved">فاصلهٔ اسکرین‌شات خودکار ذخیره شد.</string>
+    <string name="auto_shots_synced">%1$s اسکرین‌شات خودکار به گالری والدین منتقل شد.</string>
     <string name="photo_kind_camera_front">عکس دوربین جلو</string>
     <string name="photo_kind_camera_back">عکس دوربین عقب</string>
     <string name="photo_tap_hint">برای مشاهدهٔ کامل لمس کنید</string>

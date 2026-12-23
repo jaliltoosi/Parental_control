@@ -12,6 +12,7 @@ class GuideActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_guide)
+        findViewById<android.widget.Button>(R.id.btnGuideBack).setOnClickListener { finish() }
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
         title = getString(R.string.guide_title)
     }
