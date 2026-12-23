@@ -38,6 +38,7 @@ class PhotoGalleryActivity : AppCompatActivity() {
     private lateinit var container: LinearLayout
     private lateinit var btnDeleteAll: Button
     private var loadJob: Job? = null
+    private var lastAutoSyncAt = 0L
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -58,6 +59,9 @@ class PhotoGalleryActivity : AppCompatActivity() {
     private fun syncAutoShotsFromChildren() {
         val children = settings.childProfiles()
         if (children.isEmpty()) return
+        val now = System.currentTimeMillis()
+        if (now - lastAutoSyncAt < 12_000L) return
+        lastAutoSyncAt = now
         lifecycleScope.launch {
             val count = withContext(Dispatchers.IO) {
                 var total = 0
@@ -90,6 +94,7 @@ class PhotoGalleryActivity : AppCompatActivity() {
         applyDisplayNameToRecents()
         findViewById<TextView>(R.id.txtGalleryAppName).text = displayAppName()
         ParentalAuth.GateGuard.enforce(this)
+        syncAutoShotsFromChildren()
     }
 
     private fun loadPhotos() {

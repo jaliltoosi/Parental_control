@@ -208,12 +208,14 @@ class ScreenShareService : Service() {
         autoShotBusy = true
         Thread({
             try {
-                PhotoStore.save(
+                val saved = PhotoStore.save(
                     PhotoMeta.KIND_AUTO_SCREENSHOT,
                     now,
                     getString(R.string.local_photo_child_name),
                     frame
                 )
+                if (saved != null) Log.i(TAG, "auto screenshot saved interval=$intervalMin min")
+                else Log.w(TAG, "auto screenshot save returned null")
             } catch (e: Exception) {
                 Log.w(TAG, "auto screenshot save failed", e)
             } finally {
@@ -399,7 +401,8 @@ class ScreenShareService : Service() {
         serverSocket = server
         activeAddress = "$ip:${server.localPort}"
         running = true
-        lastAutoShotAt = System.currentTimeMillis()
+        // ۰ یعنی اولین اسکرین‌شات خودکار در اولین تیک (حدود ۱۰ ثانیه پس از شروع اشتراک) گرفته شود
+        lastAutoShotAt = 0L
         mainHandler.removeCallbacks(autoShotTicker)
         mainHandler.postDelayed(autoShotTicker, 10_000L)
         val uid = SettingsStore(this).shareUid
