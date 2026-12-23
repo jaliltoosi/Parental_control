@@ -696,7 +696,7 @@ class ParentViewerActivity : AppCompatActivity() {
     /** دریافت دوره‌ای اسکرین‌شات‌های خودکار گوشی فرزند در حین اتصال زنده */
     private fun maybeSyncAutoShots(ep: Endpoint, uid: String, user: String, pass: String) {
         val now = System.currentTimeMillis()
-        if (autoSyncBusy || now - lastAutoSyncAt < 15_000L) return
+        if (autoSyncBusy || now - lastAutoSyncAt < 8_000L) return
         autoSyncBusy = true
         lastAutoSyncAt = now
         val name = resolveChildName(uid)
@@ -794,7 +794,7 @@ class ParentViewerActivity : AppCompatActivity() {
         return try {
             val c = (URL(url).openConnection() as HttpURLConnection).apply {
                 connectTimeout = 3000
-                readTimeout = 5000
+                readTimeout = 8000
                 requestMethod = "GET"
                 useCaches = false
                 setRequestProperty("Authorization", auth)

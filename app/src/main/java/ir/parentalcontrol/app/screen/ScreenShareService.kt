@@ -50,6 +50,7 @@ import ir.parentalcontrol.monitor.AlertManager
 import ir.parentalcontrol.monitor.MonitorScheduler
 import java.io.BufferedOutputStream
 import java.io.ByteArrayOutputStream
+import java.io.DataOutputStream
 import java.io.InputStream
 import java.net.DatagramPacket
 import java.net.DatagramSocket
@@ -87,11 +88,11 @@ class ScreenShareService : Service() {
         private const val NOTIF_ID = 2001
         private const val CHANNEL_ID = "screen_share_silent"
         private const val OLD_CHANNEL_ID = "screen_share"
-        private const val TARGET_WIDTH = 480
+        private const val TARGET_WIDTH = 420
         private const val FRAME_INTERVAL_MS = 350L
-        // سرویس دسترسی‌پذیری اندروید حداقل ~۱ ثانیه بین دو اسکرین‌شات فاصله می‌خواهد
-        // (خطای ERROR_TAKE_SCREENSHOT_INTERVAL_TIME_SHORT)؛ کمی بیشتر رعایت می‌شود.
-        private const val ACCESSIBILITY_FRAME_INTERVAL_MS = 1500L
+        private const val ACCESSIBILITY_FRAME_INTERVAL_MIN_MS = 1200L
+        private const val ACCESSIBILITY_FRAME_INTERVAL_MAX_MS = 3000L
+        private const val FRAME_JPEG_QUALITY = 55
         // اعتبار کوتاه برای کش احراز هویت تا تغییر رمز والدین سریعاً اعمال شود
         private const val AUTH_CACHE_MS = 15_000L
 
@@ -184,7 +185,7 @@ class ScreenShareService : Service() {
     private var networkCallback: ConnectivityManager.NetworkCallback? = null
     private var discoverySocket: DatagramSocket? = null
     private var discoveryThread: Thread? = null
-    private var clientExecutor = Executors.newFixedThreadPool(3)
+    private var clientExecutor = Executors.newFixedThreadPool(6)
     private val frameRef = AtomicReference<ByteArray?>(null)
 
     @Volatile
@@ -399,7 +400,7 @@ class ScreenShareService : Service() {
             bitmap.copyPixelsFromBuffer(buffer)
             val cropped = Bitmap.createBitmap(bitmap, 0, 0, width, height)
             val out = ByteArrayOutputStream()
-            cropped.compress(Bitmap.CompressFormat.JPEG, 65, out)
+            cropped.compress(Bitmap.CompressFormat.JPEG, FRAME_JPEG_QUALITY, out)
             if (cropped !== bitmap) cropped.recycle()
             bitmap.recycle()
             out.toByteArray()
@@ -482,23 +483,29 @@ class ScreenShareService : Service() {
     private fun startAccessibilityFrameLoop() {
         shotThread?.interrupt()
         shotThread = Thread({
-            // محدودیت نرخ اندروید بین دو اسکرین‌شات دسترسی‌پذیری حدود ۱ ثانیه است؛
-            // با خطای INTERVAL_TIME_SHORT فاصله به‌صورت خودکار کمی زیاد می‌شود.
-            var gapMs = ACCESSIBILITY_FRAME_INTERVAL_MS
+            var gapMs = 1300L
+            var okStreak = 0
             while (running && accessibilityMode) {
                 val started = SystemClock.elapsedRealtime()
                 val jpeg = try {
-                    AccessibilityScreenCapture.captureJpeg(TARGET_WIDTH, 60, 1800)
+                    AccessibilityScreenCapture.captureJpeg(TARGET_WIDTH, FRAME_JPEG_QUALITY, 1800)
                 } catch (e: Exception) {
                     null
                 }
                 if (jpeg != null && jpeg.isNotEmpty()) {
                     frameRef.set(jpeg)
                     lastFrameAt = System.currentTimeMillis()
+                    okStreak++
+                    // پس از چند موفقیت پیاپی، فاصله به حداقل مجاز نزدیک می‌شود
+                    if (okStreak >= 3 && gapMs > ACCESSIBILITY_FRAME_INTERVAL_MIN_MS) {
+                        gapMs = (gapMs - 100L).coerceAtLeast(ACCESSIBILITY_FRAME_INTERVAL_MIN_MS)
+                        okStreak = 0
+                    }
                 } else if (AccessibilityScreenCapture.lastErrorCode ==
                     android.accessibilityservice.AccessibilityService.ERROR_TAKE_SCREENSHOT_INTERVAL_TIME_SHORT
                 ) {
-                    gapMs = (gapMs + 250L).coerceAtMost(3500L)
+                    okStreak = 0
+                    gapMs = (gapMs + 250L).coerceAtMost(ACCESSIBILITY_FRAME_INTERVAL_MAX_MS)
                     Log.d(TAG, "screenshot rate limited; next gap=$gapMs ms")
                 }
                 val elapsed = SystemClock.elapsedRealtime() - started
@@ -672,7 +679,8 @@ class ScreenShareService : Service() {
             val isCapture = path == "/capture/screen" || path == "/capture/camera"
             val isReport = path == "/reports/dates" || path == "/reports/day"
             val isAutoShots = path == "/auto-shots/list" ||
-                path == "/auto-shots/get" || path == "/auto-shots/ack"
+                path == "/auto-shots/get" || path == "/auto-shots/ack" ||
+                path == "/auto-shots/batch" || path == "/auto-shots/ack-batch"
             val isConfigGet = method == "GET" && path == "/config/get"
             val isAudioStream = method == "GET" && path == "/audio/stream"
             if (!isConfigApplyPost && !isConfigGet && !isAudioStream &&
@@ -726,7 +734,7 @@ class ScreenShareService : Service() {
             var frame = frameRef.get()
             if (frame == null && AccessibilityScreenCapture.isAvailable()) {
                 // تصویر تازه از سرویس دسترسی‌پذیری (بدون نیاز به MediaProjection)
-                frame = AccessibilityScreenCapture.captureJpeg(TARGET_WIDTH, 65, 1500)
+                frame = AccessibilityScreenCapture.captureJpeg(TARGET_WIDTH, FRAME_JPEG_QUALITY, 1500)
                 if (frame != null) frameRef.set(frame)
             }
             if (frame == null) {
@@ -778,13 +786,16 @@ class ScreenShareService : Service() {
         }
         val jpeg: ByteArray? = if (path == "/capture/screen") {
             frameRef.get() ?: if (AccessibilityScreenCapture.isAvailable()) {
-                AccessibilityScreenCapture.captureJpeg(TARGET_WIDTH, 65, 1500)
+                AccessibilityScreenCapture.captureJpeg(TARGET_WIDTH, FRAME_JPEG_QUALITY, 1500)
             } else null
         } else {
             val lens = queryParam(query, "lens")?.lowercase()
             val front = lens == "front"
             synchronized(cameraLock) {
-                CameraCapture.capture(applicationContext, front)
+                CameraCapture.capture(applicationContext, front)?.let { raw ->
+                    // فشرده‌سازی سریع عکس دوربین پیش از رمزگذاری/انتقال
+                    ImageCompressor.compressJpeg(raw, 720, 55)
+                }
             }
         }
         if (jpeg == null || jpeg.isEmpty()) {
@@ -896,6 +907,54 @@ class ScreenShareService : Service() {
                 val id = queryParam(query, "id").orEmpty()
                 val meta = PhotoStore.list().firstOrNull { it.id == id && it.isAutoScreenshot }
                 if (meta != null) PhotoStore.delete(id)
+                respond(socket, 200, "OK", "text/plain; charset=utf-8", "ok".toByteArray(Charsets.UTF_8))
+            }
+            "/auto-shots/batch" -> {
+                // ارسال گروهی و فشردهٔ اسکرین‌شات‌های خودکار در انتظار (تا ۲۰ مورد در هر پاسخ)
+                val limit = (queryParam(query, "limit")?.toIntOrNull() ?: 12).coerceIn(1, 20)
+                val items = ArrayList<Triple<String, Long, ByteArray>>()
+                val metas = PhotoStore.list()
+                    .filter { it.isAutoScreenshot }
+                    .sortedBy { it.takenAt }
+                for (meta in metas) {
+                    if (items.size >= limit) break
+                    val jpeg = PhotoStore.loadJpeg(meta.id) ?: continue
+                    val small = ImageCompressor.compressJpeg(jpeg, 420, 50)
+                    items.add(Triple(meta.id, meta.takenAt, small))
+                }
+                val baos = ByteArrayOutputStream()
+                val dos = DataOutputStream(baos)
+                dos.writeInt(items.size)
+                for ((id, takenAt, jpg) in items) {
+                    val idBytes = id.toByteArray(Charsets.UTF_8)
+                    dos.writeShort(idBytes.size)
+                    dos.write(idBytes)
+                    dos.writeLong(takenAt)
+                    dos.writeInt(jpg.size)
+                    dos.write(jpg)
+                }
+                dos.flush()
+                val encrypted = PhotoCrypto.encrypt(
+                    baos.toByteArray(), creds.first, creds.second, uid
+                )
+                if (encrypted == null) {
+                    respond(socket, 500, "Internal Server Error", null, null)
+                } else {
+                    respond(socket, 200, "OK", "application/octet-stream", encrypted)
+                }
+            }
+            "/auto-shots/ack-batch" -> {
+                val ids = queryParam(query, "ids").orEmpty()
+                    .split(',')
+                    .map { it.trim() }
+                    .filter { it.isNotEmpty() }
+                if (ids.isNotEmpty()) {
+                    val valid = PhotoStore.list()
+                        .filter { it.isAutoScreenshot }
+                        .map { it.id }
+                        .toSet()
+                    ids.forEach { if (it in valid) PhotoStore.delete(it) }
+                }
                 respond(socket, 200, "OK", "text/plain; charset=utf-8", "ok".toByteArray(Charsets.UTF_8))
             }
             else -> respond(socket, 404, "Not Found", null, null)

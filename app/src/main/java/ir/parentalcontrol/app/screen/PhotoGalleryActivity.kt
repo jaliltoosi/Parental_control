@@ -60,7 +60,7 @@ class PhotoGalleryActivity : AppCompatActivity() {
         val children = settings.childProfiles()
         if (children.isEmpty()) return
         val now = System.currentTimeMillis()
-        if (now - lastAutoSyncAt < 12_000L) return
+        if (now - lastAutoSyncAt < 5_000L) return
         lastAutoSyncAt = now
         lifecycleScope.launch {
             val count = withContext(Dispatchers.IO) {
