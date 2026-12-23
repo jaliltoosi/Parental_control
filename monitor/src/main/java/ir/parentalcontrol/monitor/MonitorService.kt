@@ -63,8 +63,8 @@ class MonitorService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val settings = SettingsStore(this)
-        // در حالت مخفی کامل یا خاموش بودن پایش، سرویس پیش‌زمینه نباید ادامه یابد
-        if (!settings.monitoringEnabled || settings.isHiddenMode) {
+        // روی گوشی والدین، حالت مخفی کامل یا خاموش بودن پایش، سرویس پیش‌زمینه نباید ادامه یابد
+        if (settings.isParentRole || !settings.monitoringEnabled || settings.isHiddenMode) {
             stopSelf()
             return START_NOT_STICKY
         }

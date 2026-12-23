@@ -26,6 +26,32 @@ class SettingsStore(context: Context) {
         get() = prefs.getInt(K_SOCIAL_LIMIT, DEFAULT_SOCIAL_LIMIT_MIN)
         set(v) = prefs.putInt(K_SOCIAL_LIMIT, v.coerceIn(5, 24 * 60))
 
+    /** نقش این گوشی: والدین (فقط مشاهده/مدیریت فرزندان) یا فرزند (پایش می‌شود) */
+    var deviceRole: String
+        get() {
+            val r = prefs.getString(K_ROLE) ?: ""
+            return if (r == ROLE_PARENT || r == ROLE_CHILD) r else ""
+        }
+        set(v) {
+            prefs.putString(
+                K_ROLE,
+                when (v) {
+                    ROLE_PARENT -> ROLE_PARENT
+                    ROLE_CHILD -> ROLE_CHILD
+                    else -> ""
+                }
+            )
+        }
+
+    val hasRole: Boolean
+        get() = deviceRole == ROLE_PARENT || deviceRole == ROLE_CHILD
+
+    val isParentRole: Boolean
+        get() = deviceRole == ROLE_PARENT
+
+    val isChildRole: Boolean
+        get() = deviceRole == ROLE_CHILD
+
     var onboardingDone: Boolean
         get() = prefs.getBoolean(K_ONBOARDING, false)
         set(v) = prefs.putBoolean(K_ONBOARDING, v)
@@ -286,6 +312,11 @@ class SettingsStore(context: Context) {
         private const val K_SCREEN_LIMIT = "screen_limit_min"
         private const val K_SOCIAL_LIMIT = "social_limit_min"
         private const val K_ONBOARDING = "onboarding_done"
+        private const val K_ROLE = "device_role"
+
+        /** نقش‌های گوشی: والدین (بدون پایش) و فرزند (تحت پایش) */
+        const val ROLE_PARENT = "parent"
+        const val ROLE_CHILD = "child"
         private const val K_MONITORING = "monitoring_enabled"
         private const val K_BIOMETRIC = "biometric_enabled"
         private const val K_BLOCK_CATEGORIES = "block_categories"

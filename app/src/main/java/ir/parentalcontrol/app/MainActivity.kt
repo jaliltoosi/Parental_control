@@ -16,6 +16,7 @@ import ir.parentalcontrol.app.ui.ParentalGate
 import ir.parentalcontrol.app.ui.alerts.AlertsFragment
 import ir.parentalcontrol.app.ui.dashboard.DashboardFragment
 import ir.parentalcontrol.app.ui.reports.ReportsFragment
+import ir.parentalcontrol.app.screen.ParentHomeActivity
 import ir.parentalcontrol.app.ui.settings.SettingsFragment
 import ir.parentalcontrol.app.util.LauncherName
 import ir.parentalcontrol.core.store.SettingsStore
@@ -30,6 +31,18 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
 
         val settings = SettingsStore(this)
+        // بار اول: انتخاب نقش گوشی (والدین / فرزند)
+        if (!settings.hasRole) {
+            startActivity(Intent(this, RoleSelectionActivity::class.java))
+            finish()
+            return
+        }
+        // گوشی والدین: هیچ پایشی روی آن انجام نمی‌شود؛ فقط صفحهٔ والدین
+        if (settings.isParentRole) {
+            startActivity(Intent(this, ParentHomeActivity::class.java))
+            finish()
+            return
+        }
         if (!settings.onboardingDone) {
             startActivity(Intent(this, OnboardingActivity::class.java))
             finish()

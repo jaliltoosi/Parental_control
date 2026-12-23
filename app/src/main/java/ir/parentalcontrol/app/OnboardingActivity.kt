@@ -37,6 +37,12 @@ class OnboardingActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // گوشی والدین هرگز نباید وارد آشناسازی و پایش شود
+        if (SettingsStore(this).isParentRole) {
+            startActivity(Intent(this, ir.parentalcontrol.app.screen.ParentHomeActivity::class.java))
+            finish()
+            return
+        }
         setContentView(R.layout.activity_onboarding)
         settings = SettingsStore(this)
 

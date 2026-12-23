@@ -87,6 +87,13 @@ BrowserAccessibilityService (همیشه؛ فیلتر بسته در کد: مرو�
 
 **طراحی کم‌مصرف باتری:** بدون WakeLock، همگام‌سازی هر ۱۵ دقیقه روی Executor جدا، کوئری‌های تجمیعی (نه رهگیری لحظه‌ای)، پیمایش محدود گره‌های UI.
 
+## نقش گوشی و ارتباط P2P
+
+- `SettingsStore.deviceRole` (`device_role` در SecurePrefs): `parent` یا `child`؛ فقط یک‌بار در اولین اجرا توسط `RoleSelectionActivity` انتخاب می‌شود.
+- `MainActivity` نقش را بررسی می‌کند: بدون نقش → `RoleSelectionActivity`؛ نقش والدین → `ParentHomeActivity` (بدون داشبورد/گزارش محلی و بدون شروع پایش)؛ نقش فرزند → آشناسازی/صفحهٔ اصلی پایش.
+- `ParentHomeActivity` فقط مدیریت فرزندان ذخیره‌شده، `ParentViewerActivity`، عکس/اسکرین‌شات از راه دور و `PhotoGalleryActivity` را ارائه می‌دهد و در `onCreate` هم `MonitorScheduler.stop` را صدا می‌زند. `MonitorScheduler.sync` و `MonitorService.onStartCommand` در نقش والدین هر پایشی را متوقف می‌کنند؛ `BootReceiver` نیز از همین مسیر استفاده می‌کند.
+- **P2P بدون واسط:** `ShareDiscovery` (UDP Broadcast روی پورت ۸۰۹۰ با `PC_DISCOVER <UID>` / `PC_HERE <UID> <PORT>`) و سپس اتصال مستقیم HTTP بین دو گوشی روی Wi-Fi مشترک (`ScreenShareService` روی گوشی فرزند و `ParentViewerActivity` روی گوشی والدین). صفحه (`/frame.jpg`)، اسکرین‌شات/عکس (`/capture/...` با `PhotoCrypto`) و تنظیمات/کنترل‌های محلی گوشی فرزند همه بدون سرور واسط یا Relay انجام می‌شوند.
+
 ## تصمیم‌های کلیدی
 
 1. **بدون کتابخانه چارت سنگین** → `BarChartView` اختصاصی با Canvas (کم‌حجم و بدون وابستگی).

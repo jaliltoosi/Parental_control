@@ -160,8 +160,18 @@
 
         <!-- فقط از داخل خود برنامه باز می‌شود؛ برنامه‌های دیگر نباید بتوانند رمز جدید تعیین کنند -->
         <activity
+            android:name=".RoleSelectionActivity"
+            android:exported="false" />
+
+        <activity
             android:name=".OnboardingActivity"
             android:exported="false" />
+
+        <!-- صفحهٔ اصلی گوشی والدین (بدون هیچ پایشی روی این گوشی) -->
+        <activity
+            android:name=".screen.ParentHomeActivity"
+            android:exported="false"
+            android:label="@string/parent_home_title" />
 
         <activity
             android:name=".ui.guide.GuideActivity"

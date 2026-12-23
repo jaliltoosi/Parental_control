@@ -23,7 +23,8 @@ object MonitorScheduler {
     fun sync(context: Context) {
         val app = context.applicationContext
         val settings = SettingsStore(app)
-        if (!settings.monitoringEnabled) {
+        // روی گوشی والدین هیچ پایشی نباید اجرا شود
+        if (settings.isParentRole || !settings.monitoringEnabled) {
             stop(app)
             return
         }
