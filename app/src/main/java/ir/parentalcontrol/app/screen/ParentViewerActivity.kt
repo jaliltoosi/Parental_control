@@ -108,7 +108,6 @@ class ParentViewerActivity : AppCompatActivity() {
 
         findViewById<Button>(R.id.btnViewerBack).setOnClickListener { finish() }
         btnConnect.setOnClickListener { toggleConnect() }
-        findViewById<Button>(R.id.btnRequestShare).setOnClickListener { requestShareFromChild() }
         findViewById<Button>(R.id.btnCaptureScreen).setOnClickListener {
             captureRemote("screen")
         }
@@ -219,7 +218,24 @@ class ParentViewerActivity : AppCompatActivity() {
             )
             var endpoint: Endpoint? = directEndpoint
             var failures = 0
+            var lastShareRequestAt = 0L
             while (isActive) {
+                // مرحله ۰: در صورت عدم دسترسی به گوشی فرزند، هر چند ثانیه به‌صورت خودکار
+                // درخواست فعال‌سازی اشتراک زنده ارسال می‌شود (بدون نیاز به دکمهٔ دستی)
+                val nowReq = System.currentTimeMillis()
+                if (nowReq - lastShareRequestAt > 8_000L) {
+                    lastShareRequestAt = nowReq
+                    try {
+                        val targetHost = endpoint?.host ?: directEndpoint?.host
+                        if (targetHost != null) {
+                            P2PClient.sendShareRequest(uid, user, targetHost)
+                        } else {
+                            P2PClient.sendShareRequest(uid, user)
+                        }
+                    } catch (e: Exception) {
+                        // تلاش بعدی
+                    }
+                }
                 // مرحله ۱: پیدا کردن گوشی فرزند با UID در شبکه محلی
                 if (endpoint == null) {
                     val found = P2PClient.discover(uid, user, pass, attempts = 1)
@@ -286,9 +302,8 @@ class ParentViewerActivity : AppCompatActivity() {
                                 if (isActive) txtStatus.text = getString(R.string.viewer_error)
                             }
                         }
-                        // شاید IP گوشی فرزند عوض شده یا اشتراک موقتاً قطع شده؛
-                        // اتصال خودکار تا بسته‌شدن صفحه ادامه می‌یابد.
-                        if (failures % 6 == 0) {
+                        // شاید IP گوشی فرزند عوض شده؛ (برای نشانی مستقیم، همان نشانی حفظ می‌شود)
+                        if (directEndpoint == null && failures % 6 == 0) {
                             endpoint = null
                             currentEndpoint = null
                         }
@@ -448,55 +463,6 @@ class ParentViewerActivity : AppCompatActivity() {
                 }
             } finally {
                 captureBusy = false
-            }
-        }
-    }
-
-    /** ارسال درخواست به گوشی فرزند برای فعال‌سازی اشتراک زندهٔ صفحه (اعلان روی گوشی فرزند) */
-    private fun requestShareFromChild() {
-        val uid = ShareUid.normalize(inputUid.text?.toString().orEmpty())
-        if (!ShareUid.isValid(uid)) {
-            Ui.message(findViewById(R.id.viewerRoot), R.string.viewer_invalid_address)
-            return
-        }
-        val user = inputUser.text?.toString().orEmpty().trim()
-        if (user.isEmpty()) {
-            Ui.message(findViewById(R.id.viewerRoot), R.string.viewer_credentials_required)
-            return
-        }
-        Ui.message(findViewById(R.id.viewerRoot), R.string.viewer_request_sent)
-        sendRequest(uid, user)
-    }
-
-    private fun sendRequest(uid: String, user: String) {
-        val pass = inputPass.text?.toString().orEmpty()
-        lifecycleScope.launch(Dispatchers.IO) {
-            var host: String? = null
-            if (pass.isNotEmpty()) {
-                host = try {
-                    P2PClient.discover(uid, user, pass, attempts = 1)?.host
-                } catch (e: Exception) {
-                    null
-                }
-            }
-            val ok = try {
-                // ابتدا ارسال مستقیم به گوشی کشف‌شده (مطمئن روی شبکه‌هایی که Broadcast را محدود می‌کنند)
-                if (host != null && P2PClient.sendShareRequest(uid, user, host)) {
-                    true
-                } else {
-                    P2PClient.sendShareRequest(uid, user)
-                }
-            } catch (e: Exception) {
-                false
-            }
-            withContext(Dispatchers.Main) {
-                if (isFinishing || isDestroyed) return@withContext
-                if (!ok) {
-                    Ui.message(findViewById(R.id.viewerRoot), R.string.viewer_request_failed)
-                } else if (viewJob?.isActive != true) {
-                    // شروع جست‌وجو برای اتصال به‌محض فعال شدن اشتراک روی گوشی فرزند
-                    toggleConnect()
-                }
             }
         }
     }

@@ -137,16 +137,6 @@
         android:layout_marginTop="8dp"
         android:text="@string/viewer_connect" />
 
-    <Button
-        android:id="@+id/btnRequestShare"
-        style="?attr/materialButtonOutlinedStyle"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
-        android:padding="6dp"
-        android:text="@string/viewer_request_share"
-        android:textSize="12sp" />
-
     <TextView
         android:id="@+id/txtViewerStatus"
         android:layout_width="match_parent"
