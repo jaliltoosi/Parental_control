@@ -2,13 +2,10 @@ package ir.parentalcontrol.app.screen
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
-import android.graphics.Color
-import android.graphics.drawable.ColorDrawable
 import android.os.Bundle
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
-import android.view.WindowManager
 import android.widget.Button
 import android.widget.FrameLayout
 import android.widget.ImageView
@@ -20,8 +17,8 @@ import androidx.lifecycle.lifecycleScope
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import ir.parentalcontrol.app.R
 import ir.parentalcontrol.app.ui.ParentalAuth
+import ir.parentalcontrol.app.ui.PhotoZoomDialog
 import ir.parentalcontrol.app.ui.Ui
-import ir.parentalcontrol.app.ui.ZoomImageView
 import ir.parentalcontrol.app.util.applyDisplayNameToRecents
 import ir.parentalcontrol.app.util.displayAppName
 import ir.parentalcontrol.core.store.PhotoMeta
@@ -159,55 +156,19 @@ class PhotoGalleryActivity : AppCompatActivity() {
                 return@launch
             }
             // نمایش تمام‌صفحهٔ عکس با پس‌زمینهٔ مشکی؛ زوم دو انگشتی/دوبار لمس و جابه‌جایی با کشیدن؛ لمس کوتاه پنجره را می‌بندد
-            var dialogRef: android.app.Dialog? = null
-            val imageView = ZoomImageView(activity).apply {
-                layoutParams = FrameLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.MATCH_PARENT
-                )
-                setImageBitmap(bmp)
-                setBackgroundColor(Color.BLACK)
-                contentDescription = "${kindLabel(meta)} — ${meta.childName}"
-                onSingleTap = { dialogRef?.dismiss() }
-            }
-            val root = FrameLayout(activity).apply {
-                setBackgroundColor(Color.BLACK)
-                addView(imageView)
-            }
-            val dialog = android.app.Dialog(
-                activity,
-                android.R.style.Theme_Black_NoTitleBar_Fullscreen
-            )
-            dialogRef = dialog
-            dialog.setContentView(root)
-            dialog.setCanceledOnTouchOutside(true)
-            dialog.window?.let { w ->
-                w.setBackgroundDrawable(ColorDrawable(Color.BLACK))
-                w.setLayout(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.MATCH_PARENT
-                )
-                w.setFlags(
-                    WindowManager.LayoutParams.FLAG_FULLSCREEN,
-                    WindowManager.LayoutParams.FLAG_FULLSCREEN
-                )
-                @Suppress("DEPRECATION")
-                w.decorView.systemUiVisibility =
-                    View.SYSTEM_UI_FLAG_FULLSCREEN or
-                        View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
-                        View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
-                        View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
-            }
-            dialog.setOnDismissListener {
-                // آزادسازی حافظهٔ تصویر تمام‌صفحه
-                try {
-                    imageView.setImageDrawable(null)
-                    bmp.recycle()
-                } catch (e: Exception) {
-                    // نادیده
+            PhotoZoomDialog.show(
+                activity = activity,
+                bitmap = bmp,
+                contentDescription = "${kindLabel(meta)} — ${meta.childName}",
+                onDismiss = {
+                    // آزادسازی حافظهٔ تصویر تمام‌صفحه
+                    try {
+                        bmp.recycle()
+                    } catch (e: Exception) {
+                        // نادیده
+                    }
                 }
-            }
-            dialog.show()
+            )
         }
     }
 

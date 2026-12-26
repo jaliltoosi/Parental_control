@@ -1,5 +1,6 @@
 package ir.parentalcontrol.app.screen
 
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.media.AudioAttributes
 import android.media.AudioFormat
@@ -14,6 +15,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import ir.parentalcontrol.app.R
 import ir.parentalcontrol.app.ui.ParentalAuth
+import ir.parentalcontrol.app.ui.PhotoZoomDialog
 import ir.parentalcontrol.app.ui.Ui
 import ir.parentalcontrol.app.util.applyDisplayNameToRecents
 import ir.parentalcontrol.app.util.displayAppName
@@ -69,6 +71,7 @@ class ParentViewerActivity : AppCompatActivity() {
     private lateinit var btnConnect: Button
     private lateinit var txtStatus: TextView
     private lateinit var image: ImageView
+    private var lastFrame: Bitmap? = null
     private var viewJob: Job? = null
     @Volatile
     private var currentEndpoint: Endpoint? = null
@@ -105,6 +108,7 @@ class ParentViewerActivity : AppCompatActivity() {
         btnConnect = findViewById(R.id.btnViewerConnect)
         txtStatus = findViewById(R.id.txtViewerStatus)
         image = findViewById(R.id.imgViewerFrame)
+        image.setOnClickListener { openZoomedFrame() }
 
         findViewById<Button>(R.id.btnViewerBack).setOnClickListener { finish() }
         btnConnect.setOnClickListener { toggleConnect() }
@@ -273,6 +277,7 @@ class ParentViewerActivity : AppCompatActivity() {
                             withContext(Dispatchers.Main) {
                                 if (isActive) {
                                     image.setImageBitmap(bmp)
+                                    lastFrame = bmp
                                     txtStatus.text = getString(R.string.viewer_connected)
                                 }
                                 if (isActive) maybeSyncAutoShots(ep, uid, user, pass)
@@ -390,6 +395,7 @@ class ParentViewerActivity : AppCompatActivity() {
         currentEndpoint = null
         btnConnect.text = getString(R.string.viewer_connect)
         image.setImageDrawable(null)
+        lastFrame = null
         if (clearStatus) txtStatus.text = getString(R.string.viewer_idle)
     }
 
@@ -397,6 +403,34 @@ class ParentViewerActivity : AppCompatActivity() {
         currentEndpoint = null
         btnConnect.text = getString(R.string.viewer_connect)
         image.setImageDrawable(null)
+        lastFrame = null
+    }
+
+    /** با لمس تصویر صفحهٔ فرزند، همان تصویر به‌صورت تمام‌صفحه و قابل زوم باز می‌شود. */
+    private fun openZoomedFrame() {
+        val bmp = lastFrame
+        if (bmp == null || bmp.isRecycled) {
+            Ui.message(findViewById(R.id.viewerRoot), R.string.viewer_waiting)
+            return
+        }
+        val title = childName.ifBlank { resolveChildName(ShareUid.normalize(inputUid.text?.toString().orEmpty())) }
+        val snapshot = try {
+            bmp.copy(Bitmap.Config.ARGB_8888, false)
+        } catch (e: Exception) {
+            null
+        } ?: return
+        PhotoZoomDialog.show(
+            activity = this,
+            bitmap = snapshot,
+            contentDescription = title.ifBlank { getString(R.string.parent_viewer_title) },
+            onDismiss = {
+                try {
+                    snapshot.recycle()
+                } catch (e: Exception) {
+                    // نادیده
+                }
+            }
+        )
     }
 
     // ---------- گرفتن عکس/اسکرین‌شات از راه دور (انتقال و ذخیرهٔ رمزگذاری‌شده) ----------
