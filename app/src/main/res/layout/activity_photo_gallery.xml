@@ -51,11 +51,21 @@
         android:textSize="12sp" />
 
     <Button
-        android:id="@+id/btnDeleteAllPhotos"
+        android:id="@+id/btnSaveAllPhotos"
         style="?attr/materialButtonOutlinedStyle"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
+        android:text="@string/btn_save_all_photos"
+        android:textColor="@color/primary"
+        android:textSize="13sp" />
+
+    <Button
+        android:id="@+id/btnDeleteAllPhotos"
+        style="?attr/materialButtonOutlinedStyle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
         android:text="@string/photo_gallery_delete_all"
         android:textColor="@color/danger"
         android:textSize="13sp" />

@@ -34,6 +34,13 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
     <!-- نمایش مستقیم پنجرهٔ معافیت از بهینه‌سازی باتری برای همین برنامه -->
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+    <!-- ذخیرهٔ صریح عکس‌ها در گالری گوشی والد؛ فقط اندروید ۸ و ۹ به این مجوز نیاز دارند -->
+    <uses-permission
+        android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+        android:maxSdkVersion="28" />
+    <uses-permission
+        android:name="android.permission.READ_EXTERNAL_STORAGE"
+        android:maxSdkVersion="28" />
 
     <!-- نمایش فهرست برنامه‌های نصب‌شده بدون QUERY_ALL_PACKAGES -->
     <queries>

@@ -1,16 +1,17 @@
 package ir.parentalcontrol.app.screen
 
+import android.Manifest
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.os.Build
 import android.os.Bundle
-import android.view.Gravity
 import android.view.View
-import android.view.ViewGroup
 import android.widget.Button
-import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
@@ -19,6 +20,7 @@ import ir.parentalcontrol.app.R
 import ir.parentalcontrol.app.ui.ParentalAuth
 import ir.parentalcontrol.app.ui.PhotoZoomDialog
 import ir.parentalcontrol.app.ui.Ui
+import ir.parentalcontrol.app.util.PhotoExporter
 import ir.parentalcontrol.app.util.applyDisplayNameToRecents
 import ir.parentalcontrol.app.util.displayAppName
 import ir.parentalcontrol.core.store.PhotoMeta
@@ -34,15 +36,33 @@ import kotlinx.coroutines.withContext
 /**
  * گالری خصوصی والدین برای عکس‌ها و اسکرین‌شات‌های گرفته‌شده از گوشی فرزند.
  * همهٔ فایل‌ها رمزگذاری‌شده در فضای خصوصی برنامه‌اند و بدون عبور از قفل والدین
- * ([ParentalAuth.GateGuard]) نمایش داده نمی‌شوند.
+ * ([ParentalAuth.GateGuard]) نمایش داده نمی‌شوند. والد می‌تواند هر عکس یا همه را
+ * به‌صورت صریح در گالری گوشی خود ذخیره و از گالری برنامه/گوشی حذف کند.
  */
 class PhotoGalleryActivity : AppCompatActivity() {
 
     private lateinit var settings: SettingsStore
     private lateinit var container: LinearLayout
     private lateinit var btnDeleteAll: Button
+    private lateinit var btnSaveAll: Button
     private var loadJob: Job? = null
     private var lastAutoSyncAt = 0L
+    private var galleryMetas: List<PhotoMeta> = emptyList()
+    private var pendingStorageAction: (() -> Unit)? = null
+
+    private val storagePermissionLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            val action = pendingStorageAction
+            pendingStorageAction = null
+            if (granted) {
+                action?.invoke()
+            } else if (!isFinishing && !isDestroyed) {
+                Ui.message(
+                    findViewById(R.id.galleryRoot),
+                    R.string.photo_storage_permission_denied
+                )
+            }
+        }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -50,8 +70,10 @@ class PhotoGalleryActivity : AppCompatActivity() {
         settings = SettingsStore(this)
         container = findViewById(R.id.containerPhotos)
         btnDeleteAll = findViewById(R.id.btnDeleteAllPhotos)
+        btnSaveAll = findViewById(R.id.btnSaveAllPhotos)
         findViewById<Button>(R.id.btnGalleryBack).setOnClickListener { finish() }
         btnDeleteAll.setOnClickListener { confirmDeleteAll() }
+        btnSaveAll.setOnClickListener { saveAllPhotosToPhone() }
         loadPhotos()
         syncAutoShotsFromChildren()
     }
@@ -119,8 +141,11 @@ class PhotoGalleryActivity : AppCompatActivity() {
 
     private fun render(items: List<Pair<PhotoMeta, Bitmap?>>) {
         container.removeAllViews()
-        btnDeleteAll.visibility = if (items.isEmpty()) View.GONE else View.VISIBLE
-        if (items.isEmpty()) {
+        galleryMetas = items.map { it.first }
+        val hasItems = items.isNotEmpty()
+        btnDeleteAll.visibility = if (hasItems) View.VISIBLE else View.GONE
+        btnSaveAll.visibility = if (hasItems) View.VISIBLE else View.GONE
+        if (!hasItems) {
             container.addView(TextView(this).apply {
                 text = getString(R.string.photo_gallery_empty)
                 textSize = 13f
@@ -137,6 +162,9 @@ class PhotoGalleryActivity : AppCompatActivity() {
             item.findViewById<TextView>(R.id.txtPhotoInfo).text = info
             image.setOnClickListener { openFullView(meta) }
             item.findViewById<View>(R.id.txtPhotoTapHint).setOnClickListener { openFullView(meta) }
+            item.findViewById<Button>(R.id.btnSavePhoto).setOnClickListener {
+                savePhotoToPhone(meta)
+            }
             item.findViewById<Button>(R.id.btnDeletePhoto).setOnClickListener {
                 confirmDelete(meta)
             }
@@ -160,6 +188,8 @@ class PhotoGalleryActivity : AppCompatActivity() {
                 activity = activity,
                 bitmap = bmp,
                 contentDescription = "${kindLabel(meta)} — ${meta.childName}",
+                onSave = { savePhotoToPhone(meta) },
+                onDelete = { confirmDelete(meta) },
                 onDismiss = {
                     // آزادسازی حافظهٔ تصویر تمام‌صفحه
                     try {
@@ -172,17 +202,114 @@ class PhotoGalleryActivity : AppCompatActivity() {
         }
     }
 
+    // ---------- ذخیره در گالری گوشی والد و حذف ----------
+
+    private fun withStoragePermission(action: () -> Unit) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q ||
+            ContextCompat.checkSelfPermission(
+                this,
+                Manifest.permission.WRITE_EXTERNAL_STORAGE
+            ) == PackageManager.PERMISSION_GRANTED
+        ) {
+            action()
+            return
+        }
+        pendingStorageAction = action
+        try {
+            storagePermissionLauncher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+        } catch (e: Exception) {
+            pendingStorageAction = null
+            Ui.message(
+                findViewById(R.id.galleryRoot),
+                R.string.photo_storage_permission_denied
+            )
+        }
+    }
+
+    private fun savePhotoToPhone(meta: PhotoMeta) {
+        withStoragePermission {
+            lifecycleScope.launch {
+                val saved = withContext(Dispatchers.IO) {
+                    try {
+                        val jpeg = PhotoStore.loadJpeg(meta.id) ?: return@withContext false
+                        PhotoExporter.saveToGallery(applicationContext, meta, jpeg) != null
+                    } catch (e: Exception) {
+                        false
+                    }
+                }
+                if (!isFinishing && !isDestroyed) {
+                    Ui.message(
+                        findViewById(R.id.galleryRoot),
+                        if (saved) R.string.photo_saved_to_phone
+                        else R.string.photo_save_to_phone_failed
+                    )
+                }
+            }
+        }
+    }
+
+    private fun saveAllPhotosToPhone() {
+        val metas = galleryMetas
+        if (metas.isEmpty()) {
+            Ui.message(findViewById(R.id.galleryRoot), R.string.photo_gallery_empty)
+            return
+        }
+        withStoragePermission {
+            lifecycleScope.launch {
+                val saved = withContext(Dispatchers.IO) {
+                    var ok = 0
+                    for (meta in metas) {
+                        try {
+                            val jpeg = PhotoStore.loadJpeg(meta.id) ?: continue
+                            if (PhotoExporter.saveToGallery(applicationContext, meta, jpeg) != null) {
+                                ok++
+                            }
+                        } catch (e: Exception) {
+                            // عکس بعدی امتحان می‌شود
+                        }
+                    }
+                    ok
+                }
+                if (isFinishing || isDestroyed) return@launch
+                val msg = if (saved == metas.size) {
+                    getString(R.string.photos_saved_to_phone, PersianDigits.of(saved))
+                } else {
+                    getString(
+                        R.string.photos_saved_to_phone_partial,
+                        PersianDigits.of(saved),
+                        PersianDigits.of(metas.size)
+                    )
+                }
+                Ui.message(findViewById(R.id.galleryRoot), msg)
+            }
+        }
+    }
+
     private fun confirmDelete(meta: PhotoMeta) {
         MaterialAlertDialogBuilder(this)
             .setTitle(R.string.btn_delete_photo)
             .setMessage(R.string.photo_delete_confirm)
             .setPositiveButton(R.string.btn_delete_photo) { _, _ ->
-                PhotoStore.delete(meta.id)
-                Ui.message(findViewById(R.id.galleryRoot), R.string.photo_deleted)
-                loadPhotos()
+                performDelete(meta)
             }
             .setNegativeButton(android.R.string.cancel, null)
             .show()
+    }
+
+    private fun performDelete(meta: PhotoMeta) {
+        lifecycleScope.launch {
+            val exported = withContext(Dispatchers.IO) {
+                PhotoStore.delete(meta.id)
+                PhotoExporter.deleteExported(applicationContext, meta)
+            }
+            if (isFinishing || isDestroyed) return@launch
+            Ui.message(
+                findViewById(R.id.galleryRoot),
+                if (exported > 0) R.string.photo_deleted_with_phone_copy
+                else R.string.photo_deleted
+            )
+            loadPhotos()
+        }
     }
 
     private fun confirmDeleteAll() {
@@ -190,9 +317,20 @@ class PhotoGalleryActivity : AppCompatActivity() {
             .setTitle(R.string.photo_gallery_delete_all)
             .setMessage(R.string.photo_delete_all_confirm)
             .setPositiveButton(R.string.photo_gallery_delete_all) { _, _ ->
-                val count = PhotoStore.deleteAll()
-                Ui.message(findViewById(R.id.galleryRoot), R.string.photos_deleted)
-                if (count > 0) loadPhotos()
+                lifecycleScope.launch {
+                    val (count, exported) = withContext(Dispatchers.IO) {
+                        val removed = PhotoStore.deleteAll()
+                        val exportedCount = PhotoExporter.deleteAllExported(applicationContext)
+                        removed to exportedCount
+                    }
+                    if (isFinishing || isDestroyed) return@launch
+                    Ui.message(
+                        findViewById(R.id.galleryRoot),
+                        if (exported > 0) R.string.photos_deleted_with_phone_copy
+                        else R.string.photos_deleted
+                    )
+                    if (count > 0) loadPhotos()
+                }
             }
             .setNegativeButton(android.R.string.cancel, null)
             .show()

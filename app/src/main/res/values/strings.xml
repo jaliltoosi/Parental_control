@@ -521,13 +521,22 @@
     <!-- عکس و اسکرین‌شات از گوشی فرزند (فقط والدین) -->
     <string name="photo_gallery_title">گالری عکس‌های والدین</string>
     <string name="btn_photo_gallery">گالری عکس‌ها و اسکرین‌شات‌ها</string>
-    <string name="photo_gallery_privacy">همهٔ عکس‌ها و اسکرین‌شات‌ها با AES-256-GCM در فضای خصوصی برنامه ذخیره شده‌اند؛ هیچ نسخه‌ای در گالری سیستم یا حافظهٔ مشترک نیست و مشاهدهٔ آن‌ها فقط پس از احراز هویت والدین ممکن است.</string>
+    <string name="photo_gallery_privacy">همهٔ عکس‌ها و اسکرین‌شات‌ها با AES-256-GCM در فضای خصوصی برنامه ذخیره شده‌اند و مشاهدهٔ آن‌ها فقط پس از احراز هویت والدین ممکن است. با زدن دکمهٔ «ذخیره در گالری گوشی»، یک نسخه از عکس به‌صورت صریح و با تصمیم والد در گالری گوشی (پوشهٔ Pictures/ParentalControl) ذخیره می‌شود؛ حذف عکس از این گالری، نسخهٔ ذخیره‌شده در گالری گوشی را هم پاک می‌کند.</string>
     <string name="photo_gallery_empty">هنوز عکسی ذخیره نشده است. از صفحهٔ مشاهده زندهٔ صفحه یا صفحهٔ اشتراک زندهٔ صفحه عکس بگیرید.</string>
     <string name="photo_gallery_delete_all">حذف همه عکس‌ها</string>
-    <string name="photo_delete_confirm">این عکس برای همیشه حذف شود؟</string>
-    <string name="photo_delete_all_confirm">همه عکس‌ها برای همیشه حذف شوند؟ این عمل برگشت‌پذیر نیست.</string>
+    <string name="btn_save_photo">ذخیره در گالری گوشی</string>
+    <string name="btn_save_all_photos">ذخیره همه در گالری گوشی</string>
+    <string name="photo_saved_to_phone">عکس در گالری گوشی ذخیره شد.</string>
+    <string name="photo_save_to_phone_failed">ذخیرهٔ عکس در گالری گوشی ناموفق بود.</string>
+    <string name="photos_saved_to_phone">%1$s عکس در گالری گوشی ذخیره شد.</string>
+    <string name="photos_saved_to_phone_partial">%1$s از %2$s عکس در گالری گوشی ذخیره شد؛ بقیه ذخیره نشدند.</string>
+    <string name="photo_storage_permission_denied">بدون اجازهٔ دسترسی به حافظه، ذخیره در گالری گوشی ممکن نیست.</string>
+    <string name="photo_delete_confirm">این عکس برای همیشه حذف شود؟ در صورت ذخیره در گالری گوشی، نسخهٔ آنجا هم پاک می‌شود.</string>
+    <string name="photo_delete_all_confirm">همه عکس‌ها برای همیشه حذف شوند؟ این عمل برگشت‌پذیر نیست و نسخه‌های ذخیره‌شده در گالری گوشی هم پاک می‌شوند.</string>
     <string name="photo_deleted">عکس حذف شد.</string>
+    <string name="photo_deleted_with_phone_copy">عکس حذف شد و نسخهٔ ذخیره‌شده در گالری گوشی هم پاک شد.</string>
     <string name="photos_deleted">همه عکس‌ها حذف شدند.</string>
+    <string name="photos_deleted_with_phone_copy">همه عکس‌ها و نسخه‌های ذخیره‌شده در گالری گوشی حذف شدند.</string>
     <string name="photo_kind_screen">اسکرین‌شات صفحه</string>
     <string name="photo_kind_auto_screen">اسکرین‌شات خودکار (حین اشتراک زنده)</string>
     <string name="auto_shot_interval_title">فاصلهٔ اسکرین‌شات خودکار</string>
